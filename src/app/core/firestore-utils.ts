@@ -1,5 +1,5 @@
 import { Signal, signal } from '@angular/core';
-import { DocumentData, Query, Timestamp, onSnapshot } from 'firebase/firestore';
+import { DocumentData, DocumentReference, Query, Timestamp, onSnapshot } from 'firebase/firestore';
 import { t } from './i18n/i18n';
 
 /** Convierte un Timestamp de Firestore (o null) a Date. */
@@ -16,8 +16,14 @@ export interface LiveQuery<T> {
   stop: () => void;
 }
 
-/** Escucha una consulta en tiempo real y la expone como signals. Se cierra con `stop()`. */
-export function liveQuery<T>(query: Query<DocumentData>, map: (id: string, data: DocumentData) => T): LiveQuery<T> {
+/**
+ * Escucha una consulta en tiempo real y la expone como signals. Se cierra con `stop()`.
+ * `map` recibe también la referencia del documento (en una consulta de grupo, su ruta dice de qué empresa es).
+ */
+export function liveQuery<T>(
+  query: Query<DocumentData>,
+  map: (id: string, data: DocumentData, ref: DocumentReference) => T,
+): LiveQuery<T> {
   const data = signal<T[]>([]);
   const loading = signal(true);
   const error = signal<string | null>(null);
@@ -25,7 +31,7 @@ export function liveQuery<T>(query: Query<DocumentData>, map: (id: string, data:
     query,
     { includeMetadataChanges: false },
     (snap) => {
-      data.set(snap.docs.map((d) => map(d.id, d.data({ serverTimestamps: 'estimate' }))));
+      data.set(snap.docs.map((d) => map(d.id, d.data({ serverTimestamps: 'estimate' }), d.ref)));
       loading.set(false);
       error.set(null);
     },

@@ -38,8 +38,25 @@ export const routes: Routes = [
     // Super-admin: empresas de la plataforma (fuera del riel: no es de ninguna empresa).
     path: 'platform',
     canActivate: [platformGuard],
-    title: 'platform.title',
     loadComponent: () => import('./features/platform/platform-page').then((m) => m.PlatformPage),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'companies' },
+      {
+        path: 'companies',
+        title: 'platform.title',
+        loadComponent: () => import('./features/platform/platform-companies').then((m) => m.PlatformCompanies),
+      },
+      {
+        path: 'users',
+        title: 'platform.tabUsers',
+        loadComponent: () => import('./features/platform/platform-users').then((m) => m.PlatformUsers),
+      },
+      {
+        path: 'deals',
+        title: 'platform.tabDeals',
+        loadComponent: () => import('./features/platform/platform-deals').then((m) => m.PlatformDeals),
+      },
+    ],
   },
   {
     path: '',

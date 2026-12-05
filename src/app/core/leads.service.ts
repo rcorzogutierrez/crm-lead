@@ -25,7 +25,7 @@ import { CascadeCounts, DeletionsService, cascadeDetail } from './deletions.serv
 import { ContactChannel, ContactDraft, Lead, LeadDraft, LeadPricing, LeadSource, LostCode, PriceTier, Stage, isClosed, lostReasonLabel, stageMeta } from './models';
 import { teamQuery } from './team-query';
 
-function mapLead(id: string, d: DocumentData): Lead {
+export function mapLead(id: string, d: DocumentData): Lead {
   return {
     id,
     name: d['name'] ?? '',

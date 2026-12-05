@@ -1,8 +1,9 @@
-import { Service, effect, inject, signal, untracked } from '@angular/core';
+import { Service, computed, effect, inject, signal, untracked } from '@angular/core';
 import {
+  DocumentReference,
   collection,
+  collectionGroup,
   doc,
-  getDocs,
   orderBy,
   query,
   serverTimestamp,
@@ -13,8 +14,24 @@ import {
 import { AuthService } from './auth.service';
 import { FIRESTORE } from './firebase';
 import { LiveQuery, liveQuery, toDate } from './firestore-utils';
+import { mapLead } from './leads.service';
+import { MemberRole } from './models';
+import { PlatformInvite, PlatformLead, PlatformMember, PlatformSession } from './platform-stats';
 
-/** Empresa (tenant) vista desde la plataforma: solo sus metadatos, nunca sus datos. */
+/** Empresa de un documento de una consulta de grupo (`tenants/{t}/<colección>/{id}`). */
+function tenantOf(ref: DocumentReference): string {
+  return ref.parent.parent?.id ?? '';
+}
+
+interface PlatformQueries {
+  tenants: LiveQuery<Tenant>;
+  members: LiveQuery<PlatformMember>;
+  invites: LiveQuery<PlatformInvite>;
+  sessions: LiveQuery<PlatformSession>;
+  leads: LiveQuery<PlatformLead>;
+}
+
+/** Empresa (tenant) vista desde la plataforma. */
 export interface Tenant {
   id: string;
   name: string;
@@ -30,21 +47,55 @@ export interface TenantAdmins {
 }
 
 /**
- * Panel del super-admin de la plataforma: crea empresas, invita a su primer admin y las
- * suspende o reactiva. Las reglas le dejan leer la empresa y su equipo, no sus contactos,
- * negocios ni facturas.
+ * Panel del super-admin de la plataforma: crea empresas, invita a su primer admin, las suspende
+ * o reactiva, y ve en vivo el equipo, las entradas y los negocios de todas (consultas de grupo).
+ * Solo escribe el rol y el acceso de un miembro; contactos, agenda y facturas no los lee.
+ * Pocas empresas con equipos pequeños caben en memoria; si crecen, contar en el servidor.
  */
 @Service()
 export class PlatformService {
   private readonly db = inject(FIRESTORE);
   private readonly auth = inject(AuthService);
-  private readonly current = signal<LiveQuery<Tenant> | null>(null);
-  private readonly _admins = signal<Record<string, TenantAdmins>>({});
+  private readonly current = signal<PlatformQueries | null>(null);
 
-  readonly tenants = () => this.current()?.data() ?? [];
-  readonly loading = () => this.current()?.loading() ?? true;
-  readonly error = () => this.current()?.error() ?? null;
-  readonly admins = this._admins.asReadonly();
+  readonly tenants = () => this.current()?.tenants.data() ?? [];
+  readonly loading = () => this.current()?.tenants.loading() ?? true;
+  readonly error = () => this.current()?.tenants.error() ?? null;
+
+  readonly members = () => this.current()?.members.data() ?? [];
+  readonly invites = () => this.current()?.invites.data() ?? [];
+  readonly sessions = () => this.current()?.sessions.data() ?? [];
+  readonly leads = () => this.current()?.leads.data() ?? [];
+  /** El equipo (miembros e invitaciones) aún no ha llegado. */
+  readonly teamLoading = () => {
+    const q = this.current();
+    return !q || q.members.loading() || q.invites.loading() || q.sessions.loading();
+  };
+  readonly teamError = () => {
+    const q = this.current();
+    return q?.members.error() ?? q?.invites.error() ?? q?.sessions.error() ?? null;
+  };
+  readonly leadsLoading = () => this.current()?.leads.loading() ?? true;
+  readonly leadsError = () => this.current()?.leads.error() ?? null;
+
+  readonly tenantName = computed(() => new Map(this.tenants().map((c) => [c.id, c.name])));
+  /** Nombre de un miembro en su empresa (para el responsable de un negocio). */
+  readonly memberName = computed(() => new Map(this.members().map((m) => [`${m.tenantId}/${m.uid}`, m.displayName || m.email])));
+
+  /** Quién administra cada empresa: sus admins y las invitaciones de admin aún sin usar. */
+  readonly admins = computed<Record<string, TenantAdmins>>(() => {
+    if (this.teamLoading()) return {};
+    const out: Record<string, TenantAdmins> = {};
+    const entry = (id: string) => (out[id] ??= { admins: [], invites: [], members: 0 });
+    for (const c of this.tenants()) entry(c.id);
+    for (const m of this.members()) {
+      const e = entry(m.tenantId);
+      if (m.active) e.members++;
+      if (m.role === 'admin') e.admins.push({ name: m.displayName, email: m.email, active: m.active });
+    }
+    for (const i of this.invites()) if (i.role === 'admin') entry(i.tenantId).invites.push(i.email);
+    return out;
+  });
 
   constructor() {
     effect((onCleanup) => {
@@ -52,40 +103,37 @@ export class PlatformService {
         this.current.set(null);
         return;
       }
-      const q = untracked(() =>
-        liveQuery(query(collection(this.db, 'tenants'), orderBy('name')), (id, d) => ({
+      const q = untracked<PlatformQueries>(() => ({
+        tenants: liveQuery(query(collection(this.db, 'tenants'), orderBy('name')), (id, d) => ({
           id,
           name: d['name'] ?? '',
           active: d['active'] === true,
           createdAt: toDate(d['createdAt']),
         })),
-      );
+        members: liveQuery(collectionGroup(this.db, 'members'), (id, d, ref) => ({
+          tenantId: tenantOf(ref),
+          uid: id,
+          email: d['email'] ?? '',
+          displayName: d['displayName'] ?? '',
+          photoURL: d['photoURL'] ?? null,
+          role: d['role'] === 'admin' ? 'admin' : 'member',
+          active: d['active'] === true,
+        })),
+        invites: liveQuery(collectionGroup(this.db, 'invites'), (id, d, ref) => ({
+          tenantId: tenantOf(ref),
+          email: d['email'] ?? id,
+          role: d['role'] === 'admin' ? 'admin' : 'member',
+        })),
+        sessions: liveQuery(collectionGroup(this.db, 'sessions'), (id, d, ref) => ({
+          tenantId: tenantOf(ref),
+          uid: id,
+          signInAt: toDate(d['signInAt']),
+        })),
+        leads: liveQuery(collectionGroup(this.db, 'leads'), (id, d, ref) => ({ ...mapLead(id, d), tenantId: tenantOf(ref) })),
+      }));
       this.current.set(q);
-      onCleanup(() => q.stop());
+      onCleanup(() => Object.values(q).forEach((x) => x.stop()));
     });
-    // Equipo de cada empresa (una lectura por empresa; son pocas).
-    effect(() => {
-      for (const t of this.tenants()) {
-        if (!untracked(this._admins)[t.id]) void this.loadAdmins(t.id);
-      }
-    });
-  }
-
-  async loadAdmins(tenantId: string): Promise<void> {
-    const [members, invites] = await Promise.all([
-      getDocs(collection(this.db, 'tenants', tenantId, 'members')),
-      getDocs(collection(this.db, 'tenants', tenantId, 'invites')),
-    ]).catch(() => [null, null]);
-    if (!members || !invites) return;
-    const entry: TenantAdmins = {
-      admins: members.docs
-        .map((d) => d.data())
-        .filter((m) => m['role'] === 'admin')
-        .map((m) => ({ name: m['displayName'] ?? '', email: m['email'] ?? '', active: m['active'] === true })),
-      invites: invites.docs.map((d) => d.data()).filter((i) => i['role'] === 'admin').map((i) => i['email'] ?? ''),
-      members: members.docs.filter((d) => d.data()['active'] === true).length,
-    };
-    this._admins.update((all) => ({ ...all, [tenantId]: entry }));
   }
 
   /** Crea la empresa e invita a su primer admin en el mismo lote. */
@@ -101,7 +149,6 @@ export class PlatformService {
       createdAt: serverTimestamp(),
     });
     await batch.commit();
-    this._admins.update((all) => ({ ...all, [ref.id]: { admins: [], invites: [email], members: 0 } }));
     return ref.id;
   }
 
@@ -114,11 +161,15 @@ export class PlatformService {
       invitedBy: this.auth.uid(),
       createdAt: serverTimestamp(),
     });
-    await this.loadAdmins(tenantId);
   }
 
   /** Suspende (nadie de la empresa entra) o reactiva una empresa. Sus datos no se tocan. */
   setActive(tenantId: string, active: boolean): Promise<void> {
     return updateDoc(doc(this.db, 'tenants', tenantId), { active, updatedAt: serverTimestamp() });
+  }
+
+  /** Cambia el rol o el acceso de un miembro de una empresa (nunca el propio: lo impiden las reglas). */
+  updateMember(tenantId: string, uid: string, patch: { role?: MemberRole; active?: boolean }): Promise<void> {
+    return updateDoc(doc(this.db, 'tenants', tenantId, 'members', uid), patch);
   }
 }
