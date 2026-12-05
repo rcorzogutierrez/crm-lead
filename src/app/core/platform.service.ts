@@ -18,9 +18,18 @@ import { mapLead } from './leads.service';
 import { MemberRole } from './models';
 import { PlatformInvite, PlatformLead, PlatformMember, PlatformSession } from './platform-stats';
 
-/** Empresa de un documento de una consulta de grupo (`tenants/{t}/<colección>/{id}`). */
+/**
+ * Empresa de un documento de una consulta de grupo (`tenants/{t}/<colección>/{id}`). Las
+ * consultas de grupo también devuelven los datos de la raíz anteriores a la multiempresa
+ * (`members/{uid}`, `leads/{id}`…): esos no son de ninguna empresa y dan ''.
+ */
 function tenantOf(ref: DocumentReference): string {
-  return ref.parent.parent?.id ?? '';
+  const owner = ref.parent.parent;
+  return owner?.parent.id === 'tenants' && !owner.parent.parent ? owner.id : '';
+}
+/** Solo lo que pertenece a una empresa (descarta la raíz antigua). */
+function inTenant<T extends { tenantId: string }>(rows: T[]): T[] {
+  return rows.filter((r) => r.tenantId);
 }
 
 interface PlatformQueries {
@@ -62,10 +71,10 @@ export class PlatformService {
   readonly loading = () => this.current()?.tenants.loading() ?? true;
   readonly error = () => this.current()?.tenants.error() ?? null;
 
-  readonly members = () => this.current()?.members.data() ?? [];
-  readonly invites = () => this.current()?.invites.data() ?? [];
-  readonly sessions = () => this.current()?.sessions.data() ?? [];
-  readonly leads = () => this.current()?.leads.data() ?? [];
+  readonly members = computed(() => inTenant(this.current()?.members.data() ?? []));
+  readonly invites = computed(() => inTenant(this.current()?.invites.data() ?? []));
+  readonly sessions = computed(() => inTenant(this.current()?.sessions.data() ?? []));
+  readonly leads = computed(() => inTenant(this.current()?.leads.data() ?? []));
   /** El equipo (miembros e invitaciones) aún no ha llegado. */
   readonly teamLoading = () => {
     const q = this.current();
