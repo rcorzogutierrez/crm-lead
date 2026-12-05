@@ -1166,13 +1166,43 @@ describe('Empresa suspendida', () => {
 });
 
 describe('Super-admin de la plataforma', () => {
-  it('ve las empresas y sus miembros, pero no sus datos', async () => {
+  it('ve las empresas, su equipo y sus negocios, pero no el resto de sus datos', async () => {
+    await seed({ [`sessions/${LUIS}`]: { signInAt: Timestamp.now() } });
     await assertSucceeds(getDoc(rawDoc(db(RAFA), TENANT)));
     await assertSucceeds(getDocs(collection(db(RAFA), 'members')));
+    await assertSucceeds(getDocs(collection(db(RAFA), 'leads')));
+    await assertSucceeds(getDoc(doc(db(RAFA), 'leads/luis-1')));
+    await assertSucceeds(getDoc(doc(db(RAFA), `sessions/${LUIS}`)));
     await assertFails(getDoc(doc(db(RAFA), 'contacts/c1')));
-    await assertFails(getDocs(collection(db(RAFA), 'leads')));
+    await assertFails(getDocs(collection(db(RAFA), 'followups')));
+    await assertFails(getDocs(collection(db(RAFA), 'leads/luis-1/activities')));
     await assertFails(getDoc(doc(db(RAFA), 'meta/company')));
     await assertFails(getDoc(rawDoc(db(ANA), OTHER)));
+  });
+
+  it('lista equipos, invitaciones, entradas y negocios de todas las empresas a la vez', async () => {
+    await seedRaw({ [`${OTHER}/leads/b-1`]: lead(BERTA) });
+    for (const group of ['members', 'invites', 'sessions', 'leads']) {
+      await assertSucceeds(getDocs(collectionGroup(db(RAFA), group)));
+    }
+    // Nadie más: ni un admin de una empresa.
+    await assertFails(getDocs(collectionGroup(db(ANA), 'leads')));
+    await assertFails(getDocs(collectionGroup(db(ANA), 'sessions')));
+    await assertFails(getDocs(collectionGroup(db(ANA), 'invites')));
+  });
+
+  it('no escribe en los negocios de una empresa', async () => {
+    await assertFails(updateDoc(doc(db(RAFA), 'leads/luis-1'), { notes: 'x' }));
+    await assertFails(deleteDoc(doc(db(RAFA), 'leads/luis-1')));
+  });
+
+  it('cambia el rol y el acceso de un miembro, nada más y nunca el suyo', async () => {
+    await assertSucceeds(updateDoc(doc(db(RAFA), `members/${LUIS}`), { role: 'admin' }));
+    await assertSucceeds(updateDoc(doc(db(RAFA), `members/${PEDRO}`), { active: false }));
+    await assertFails(updateDoc(doc(db(RAFA), `members/${ANA}`), { role: 'owner' }));
+    await assertFails(updateDoc(doc(db(RAFA), `members/${ANA}`), { displayName: 'Otra' }));
+    await seed({ [`members/${RAFA}`]: member(RAFA, 'member') });
+    await assertFails(updateDoc(doc(db(RAFA), `members/${RAFA}`), { role: 'admin' }));
   });
 
   it('invita al primer admin y suspende o reactiva la empresa', async () => {

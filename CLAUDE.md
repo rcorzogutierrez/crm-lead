@@ -72,7 +72,8 @@ src/app/
     reports/       informe semanal del equipo (admin) y "Mis números" (cada vendedor)
     team/          miembros, roles, invitaciones
     deletions/     registro de borrados (`/deletions`, solo admin; pestaña "Registro" de Ajustes)
-    platform/      panel del super-admin (`/platform`, fuera del riel): empresas, crear e invitar a su admin, suspender
+    platform/      panel del super-admin (`/platform`, fuera del riel): Empresas (cifras de cada una, crear, invitar admin, suspender),
+                   Usuarios (todas las personas con su rol en cada empresa) y Negocios (todas las empresas, solo lectura); cálculos en `core/platform-stats.ts`
 ```
 
 ## Modelo de datos (Firestore)
@@ -82,7 +83,7 @@ src/app/
 | Colección | Doc | Campos clave |
 |---|---|---|
 | `tenants/{tenantId}` | empresa | `name`, `active` (suspendida = `false`: nadie de ella lee ni escribe), `createdAt`, `createdBy` — la crea y suspende solo el super-admin |
-| `platformAdmins/{uid}` | super-admin de la plataforma | marca creada **a mano en la consola**; la app solo la lee (la propia). Ve empresas y sus equipos, nunca sus datos |
+| `platformAdmins/{uid}` | super-admin de la plataforma | marca creada **a mano en la consola**; la app solo la lee (la propia). En `/platform` ve empresas, equipos, entradas y negocios de todas (solo lectura, con consultas de grupo) y cambia rol y acceso de un miembro (nunca el suyo ni el del último admin activo); contactos, agenda y facturas no |
 
 Dentro de cada empresa:
 

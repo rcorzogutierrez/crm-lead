@@ -3,7 +3,9 @@ rules_version = '2';
 // Reglas del CRM, multiempresa. Cada empresa (tenant) guarda todo en tenants/{t}/…; nada cruza
 // de una empresa a otra porque cada regla mira la ficha del miembro dentro de esa empresa.
 // - La plataforma: el super-admin (platformAdmins/{uid}, creado a mano en la consola) crea,
-//   renombra, suspende y reactiva empresas e invita a su primer admin. No lee sus datos.
+//   renombra, suspende y reactiva empresas e invita a su primer admin. Lee (sin escribir) su
+//   equipo, sus entradas y sus negocios para el panel /platform, y cambia el rol o el acceso de
+//   un miembro. Contactos, agenda, facturas y el resto de datos de la empresa no los lee.
 // - Dentro de una empresa, solo miembros activos (members/{uid}.active == true) de una empresa
 //   activa (tenants/{t}.active == true) leen y escriben.
 // - Contactos y catálogo: visibles para toda la empresa. Solo un admin archiva o borra contactos.
@@ -35,10 +37,18 @@ service cloud.firestore {
     // Al entrar, cada uno busca sus fichas e invitaciones en todas las empresas (consultas de
     // grupo de colecciones). Solo devuelven lo propio.
     match /{path=**}/members/{uid} {
-      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isPlatformAdmin();
     }
     match /{path=**}/invites/{email} {
-      allow read: if signedIn() && resource.data.email == myEmail();
+      allow read: if (signedIn() && resource.data.email == myEmail()) || isPlatformAdmin();
+    }
+    // Panel /platform: el super-admin ve, de todas las empresas a la vez, cuándo entró cada
+    // miembro y los negocios (solo lectura; su historial, agenda y facturas no).
+    match /{path=**}/sessions/{uid} {
+      allow read: if isPlatformAdmin();
+    }
+    match /{path=**}/leads/{leadId} {
+      allow read: if isPlatformAdmin();
     }
 
     // ---- Empresa (tenant) ----
@@ -132,7 +142,11 @@ service cloud.firestore {
                           && request.resource.data.active is bool)
                       || (isMember() && uid == request.auth.uid && changedOnly(['displayName', 'photoURL'])
                           && isString(request.resource.data.displayName, 200)
-                          && (request.resource.data.photoURL == null || isString(request.resource.data.photoURL, 2000)));
+                          && (request.resource.data.photoURL == null || isString(request.resource.data.photoURL, 2000)))
+                      // El super-admin, desde /platform, igual que un admin (tampoco sobre sí mismo).
+                      || (isPlatformAdmin() && uid != request.auth.uid && changedOnly(['role', 'active'])
+                          && request.resource.data.role in ['admin', 'member']
+                          && request.resource.data.active is bool);
         // Un admin borra a otro miembro al que ya quitó el acceso (antes pasa sus datos a otro).
         allow delete: if isAdmin() && uid != request.auth.uid && resource.data.active == false;
       }

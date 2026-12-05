@@ -1,0 +1,170 @@
+<!-- Filtros -->
+<div class="mt-6 flex flex-wrap items-center gap-2">
+  <div class="relative w-full sm:w-80">
+    <svg lucideSearch [size]="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3"></svg>
+    <input
+      id="deal-search"
+      type="search"
+      class="input pl-9"
+      [placeholder]="t('list.searchPlaceholder')"
+      [attr.aria-label]="t('list.search')"
+      [value]="search()"
+      (input)="setParam('search', $any($event.target).value)"
+    />
+  </div>
+  <select class="input h-9 w-auto text-sm" [attr.aria-label]="t('platform.filterCompany')" [value]="company()" (change)="setParam('company', $any($event.target).value)">
+    <option value="">{{ t('platform.allCompanies') }}</option>
+    @for (c of platform.tenants(); track c.id) {
+      <option [value]="c.id">{{ c.name }}</option>
+    }
+  </select>
+  <select class="input h-9 w-auto text-sm" [attr.aria-label]="t('field.stage')" [value]="stageFilter()" (change)="setStage($any($event.target).value)">
+    <option value="open">{{ t('today.active') }}</option>
+    <option value="all">{{ t('list.allStages') }}</option>
+    @for (s of stages; track s.id) {
+      <option [value]="s.id">{{ s.label }}</option>
+    }
+  </select>
+  <select class="input h-9 w-auto text-sm" [attr.aria-label]="t('field.source')" [value]="source()" (change)="setParam('source', $any($event.target).value)">
+    <option value="">{{ t('list.anySource') }}</option>
+    @for (s of sources; track s.id) {
+      <option [value]="s.id">{{ s.label }}</option>
+    }
+  </select>
+  @if (hasFilters()) {
+    <button type="button" class="btn-ghost btn-sm" (click)="clearFilters()">
+      <svg lucideX [size]="14"></svg>
+      {{ t('list.clear') }}
+    </button>
+  }
+</div>
+<p class="mt-2 text-xs text-ink-3 tabular" aria-live="polite">
+  @if (!platform.leadsLoading()) {
+    {{ t(filtered().length === 1 ? 'list.count1' : 'list.countN', { n: filtered().length, value: openValue() }) }}
+    @if (filtered().length > max) {
+      · {{ t('platform.dealsCapped', { n: max }) }}
+    }
+  }
+</p>
+
+@if (platform.leadsError(); as err) {
+  <p class="alert-error mt-4" role="alert">{{ err }}</p>
+}
+
+<div class="mt-2 grid items-start gap-4" [class]="selected() ? 'lg:grid-cols-[minmax(0,1fr)_22rem]' : ''">
+  <!-- Resumen del negocio elegido: al lado en escritorio, encima de la lista en el móvil -->
+  @if (selected(); as l) {
+    <aside id="deal-summary" tabindex="-1" class="sheet p-4 lg:sticky lg:top-20 lg:order-last" [attr.aria-label]="t('platform.dealSummary')">
+      <div class="flex items-start gap-2">
+        <div class="min-w-0 flex-1">
+          <h2 class="truncate text-base font-bold">{{ l.name }}</h2>
+          <p class="text-xs text-ink-2">{{ companyName(l.tenantId) }}@if (services(l)) { · {{ services(l) }}}</p>
+        </div>
+        <button type="button" class="btn-icon size-8" (click)="close()" [attr.aria-label]="t('common.close')">
+          <svg lucideX [size]="16"></svg>
+        </button>
+      </div>
+      <dl class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+        <dt class="text-ink-2">{{ t('field.stage') }}</dt>
+        <dd><app-stage-badge [stage]="l.stage" /></dd>
+        <dt class="text-ink-2">{{ t('field.assignee') }}</dt>
+        <dd class="truncate">{{ assignee(l) }}</dd>
+        <dt class="text-ink-2">{{ t('next.title') }}</dt>
+        <dd><app-due-chip [date]="l.nextFollowUpAt" [closed]="closed(l.stage)" /></dd>
+        <dt class="text-ink-2">{{ t('list.lastContact') }}</dt>
+        <dd>{{ ago(l.lastContactAt) }}</dd>
+        <dt class="text-ink-2">{{ t('field.source') }}</dt>
+        <dd>{{ sourceName(l.source) }}</dd>
+        <dt class="text-ink-2">{{ t('platform.createdOn') }}</dt>
+        <dd class="tabular">{{ dateLabel(l.createdAt) }}</dd>
+        <dt class="text-ink-2">{{ t('list.value') }}</dt>
+        <dd class="font-semibold tabular">{{ l.value ? money(l.value) : '—' }}</dd>
+        @if (l.company) {
+          <dt class="text-ink-2">{{ t('field.company') }}</dt>
+          <dd class="truncate">{{ l.company }}</dd>
+        }
+        @if (l.email) {
+          <dt class="text-ink-2">{{ t('field.email') }}</dt>
+          <dd class="break-all">{{ l.email }}</dd>
+        }
+        @if (l.phone) {
+          <dt class="text-ink-2">{{ t('field.phoneWa') }}</dt>
+          <dd class="tabular">{{ l.phone }}</dd>
+        }
+      </dl>
+      @if (l.notes) {
+        <p class="mt-3 text-sm whitespace-pre-line text-ink-2">{{ l.notes }}</p>
+      }
+      <p class="mt-3 rounded-md bg-sheet-2 px-3 py-2 text-xs text-ink-2">{{ t('platform.readOnly') }}</p>
+      @if (canOpen(l)) {
+        <button type="button" class="btn-secondary btn-sm mt-3" (click)="openInCompany(l)">{{ t('platform.openIn', { company: companyName(l.tenantId) }) }}</button>
+      }
+    </aside>
+  }
+
+  <div class="sheet overflow-hidden">
+    @if (platform.leadsLoading()) {
+      <div class="space-y-px p-4" aria-hidden="true">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="h-12 animate-pulse rounded bg-sheet-2"></div>
+        }
+      </div>
+    } @else if (!filtered().length) {
+      @if (platform.leads().length) {
+        <app-empty-state [title]="t('list.noMatch')">
+          {{ t('list.noMatchBody') }}
+          <div actions><button type="button" class="btn-secondary btn-sm" (click)="clearFilters()">{{ t('list.clearFilters') }}</button></div>
+        </app-empty-state>
+      } @else {
+        <app-empty-state [title]="t('platform.dealsEmpty')">{{ t('platform.dealsEmptyBody') }}</app-empty-state>
+      }
+    } @else {
+      <!-- Tabla (escritorio) -->
+      <table class="w-full text-sm max-md:hidden">
+        <thead class="border-b border-rule-strong bg-sheet-2 text-left text-xs font-semibold text-ink-2">
+          <tr>
+            <th class="px-4 py-2.5">{{ t('list.lead') }}</th>
+            <th class="px-3 py-2.5">{{ t('platform.company') }}</th>
+            <th class="px-3 py-2.5">{{ t('field.stage') }}</th>
+            <th class="px-3 py-2.5 max-xl:hidden">{{ t('field.assignee') }}</th>
+            <th class="px-3 py-2.5">{{ t('next.title') }}</th>
+            <th class="px-4 py-2.5 text-right">{{ t('list.value') }}</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-rule">
+          @for (l of shown(); track key(l)) {
+            <tr class="cursor-pointer transition-colors duration-100 hover:bg-pen-soft/50" [class.bg-pen-soft]="selectedKey() === key(l)" (click)="select(l)">
+              <td class="w-full max-w-0 px-4 py-2.5">
+                <button type="button" [id]="'row-' + key(l)" class="max-w-full truncate text-left font-semibold text-ink hover:text-pen" [attr.aria-pressed]="selectedKey() === key(l)" (click)="$event.stopPropagation(); select(l)">{{ l.name }}</button>
+                <p class="truncate text-xs text-ink-3">{{ services(l) || l.company || l.phone || l.email || '—' }}</p>
+              </td>
+              <td class="px-3 py-2.5 whitespace-nowrap text-ink-2">{{ companyName(l.tenantId) }}</td>
+              <td class="px-3 py-2.5"><app-stage-badge [stage]="l.stage" /></td>
+              <td class="px-3 py-2.5 whitespace-nowrap text-ink-2 max-xl:hidden">{{ assignee(l) }}</td>
+              <td class="px-3 py-2.5"><app-due-chip [date]="l.nextFollowUpAt" [closed]="closed(l.stage)" /></td>
+              <td class="px-4 py-2.5 text-right font-semibold whitespace-nowrap tabular">{{ l.value ? money(l.value) : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <!-- Lista (móvil) -->
+      <ul class="divide-y divide-rule md:hidden">
+        @for (l of shown(); track key(l)) {
+          <li>
+            <button type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-sheet-2" [class.bg-pen-soft]="selectedKey() === key(l)" [attr.aria-pressed]="selectedKey() === key(l)" (click)="select(l)">
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-semibold">{{ l.name }}</p>
+                <p class="mt-1 flex items-center gap-2">
+                  <app-stage-badge [stage]="l.stage" />
+                  <span class="truncate text-xs text-ink-3">{{ companyName(l.tenantId) }}</span>
+                </p>
+              </div>
+              <app-due-chip [date]="l.nextFollowUpAt" [closed]="closed(l.stage)" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</div>
