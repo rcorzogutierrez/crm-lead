@@ -1,5 +1,5 @@
 import { Lead } from './models';
-import { PlatformLead, PlatformMember, directory, tenantStats } from './platform-stats';
+import { PlatformLead, PlatformMember, PlatformSite, directory, setupOf, tenantStats } from './platform-stats';
 
 const NOW = new Date(2026, 11, 5, 12, 0);
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000);
@@ -42,7 +42,7 @@ function lead(tenantId: string, p: Partial<Lead>): PlatformLead {
 }
 
 function member(tenantId: string, uid: string, p: Partial<PlatformMember> = {}): PlatformMember {
-  return { tenantId, uid, email: `${uid}@x.com`, displayName: uid.toUpperCase(), photoURL: null, role: 'member', active: true, ...p };
+  return { tenantId, uid, email: `${uid}@x.com`, displayName: uid.toUpperCase(), photoURL: null, role: 'member', active: true, platform: false, ...p };
 }
 
 describe('tenantStats', () => {
@@ -99,5 +99,23 @@ describe('directory', () => {
     // Ana ya es miembro de "a": su invitación vieja no se duplica.
     expect(people.find((p) => p.key === 'u2')!.memberships).toHaveLength(1);
     expect(people.find((p) => p.key === 'invite:nuevo@x.com')!.uid).toBeNull();
+  });
+});
+
+describe('setupOf', () => {
+  const site = (tenantId: string, p: Partial<PlatformSite> = {}): PlatformSite => ({ tenantId, id: 's', active: true, receivedCount: 0, ...p });
+
+  it('empieza por el admin, luego el sitio y luego el primer formulario', () => {
+    expect(setupOf('a', [], []).next).toBe('admin');
+    // Un vendedor o un admin sin acceso no cuentan.
+    expect(setupOf('a', [member('a', 'u1'), member('a', 'u2', { role: 'admin', active: false })], []).next).toBe('admin');
+    const admins = [member('a', 'u1', { role: 'admin' })];
+    expect(setupOf('a', admins, [site('a', { active: false }), site('b')]).next).toBe('site');
+    expect(setupOf('a', admins, [site('a')]).next).toBe('form');
+    expect(setupOf('a', admins, [site('a', { receivedCount: 3 })])).toEqual({ admin: true, site: true, form: true, next: null });
+  });
+
+  it('el super-admin que entró cuenta como admin con acceso', () => {
+    expect(setupOf('a', [member('a', 'rafa', { role: 'admin', platform: true })], []).next).toBe('site');
   });
 });

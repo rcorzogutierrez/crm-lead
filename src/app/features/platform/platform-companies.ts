@@ -1,7 +1,7 @@
 import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { FormField, email, form, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { LucideBuilding2 } from '@lucide/angular';
+import { LucideArrowRight, LucideBuilding2, LucideChevronRight, LucideCircleCheck } from '@lucide/angular';
 import { Clock } from '../../core/clock.service';
 import { agoLabel, moneyLabel } from '../../core/dates';
 import { AuthService } from '../../core/auth.service';
@@ -10,10 +10,16 @@ import { I18nKey, intlLocale, t } from '../../core/i18n/i18n';
 import { PlatformService, Tenant, TenantAdmins } from '../../core/platform.service';
 import { TenantService } from '../../core/tenant.service';
 import { ToastService } from '../../core/toast.service';
-import { TenantStats, emptyStats, tenantStats } from '../../core/platform-stats';
+import { Setup, SetupStep, TenantStats, emptyStats, setupOf, tenantStats } from '../../core/platform-stats';
 import { EmptyState } from '../../shared/empty-state';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const STEP_TITLES: Record<SetupStep, I18nKey> = {
+  admin: 'setup.adminTitle',
+  site: 'setup.siteTitle',
+  form: 'setup.formTitle',
+};
 
 /**
  * Plataforma → Empresas: cada empresa con su admin y sus cifras (usuarios, negocios abiertos,
@@ -21,7 +27,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 @Component({
   selector: 'app-platform-companies',
-  imports: [FormField, RouterLink, EmptyState, LucideBuilding2],
+  imports: [FormField, RouterLink, EmptyState, LucideArrowRight, LucideBuilding2, LucideChevronRight, LucideCircleCheck],
   templateUrl: './platform-companies.html',
 })
 export class PlatformCompanies {
@@ -39,6 +45,12 @@ export class PlatformCompanies {
   private readonly stats = computed(() => tenantStats(this.platform.leads(), this.platform.members(), this.clock.now()));
   protected statsOf(id: string): TenantStats {
     return this.stats().get(id) ?? emptyStats();
+  }
+  protected setupOf(id: string): Setup {
+    return setupOf(id, this.platform.members(), this.platform.sites());
+  }
+  protected stepTitle(step: SetupStep): I18nKey {
+    return STEP_TITLES[step];
   }
   protected hasActiveAdmin(who: TenantAdmins): boolean {
     return who.admins.some((a) => a.active);
@@ -65,15 +77,25 @@ export class PlatformCompanies {
     return this.auth.status() === 'member' && this.tenant.id() === c.id;
   }
 
-  /** Es miembro de esa empresa (activa) y no está dentro: puede pasar a ella. */
+  /** Empresa activa en la que no está ahora: el super-admin entra en cualquiera. */
   protected canEnter(c: Tenant): boolean {
-    return c.active && !this.isCurrent(c) && this.auth.tenants().some((m) => m.id === c.id);
+    return c.active && !this.isCurrent(c);
   }
+  protected readonly entering = signal<string | null>(null);
 
+  /** Pasa a la empresa; si aún no es de ella (o le quitaron el acceso), entra como admin de la plataforma. */
   protected async enter(c: Tenant): Promise<void> {
-    this.auth.enterTenant(c.id);
-    await this.auth.settled();
-    if (this.auth.status() === 'member') void this.router.navigateByUrl('/today');
+    this.entering.set(c.id);
+    try {
+      if (this.auth.tenants().some((m) => m.id === c.id)) this.auth.enterTenant(c.id);
+      else await this.auth.enterAsPlatform(c.id);
+      await this.auth.settled();
+      if (this.auth.status() === 'member' && this.tenant.id() === c.id) void this.router.navigateByUrl('/today');
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    } finally {
+      this.entering.set(null);
+    }
   }
 
   /** Si se invitó a sí mismo, entra ya en la empresa (sin esperar a cerrar sesión y volver). */

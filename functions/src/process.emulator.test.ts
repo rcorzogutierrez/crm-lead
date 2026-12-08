@@ -118,6 +118,22 @@ describe('processIntake', () => {
     expect(lead.get('assigneeId')).toBe('ana');
   });
 
+  it('sin nadie con acceso, va al super-admin que creó la empresa, que entra como admin', async () => {
+    await db.recursiveDelete(base().collection('members'));
+    await base().update({ createdBy: 'rafa' });
+    await db.collection('platformAdmins').doc('rafa').set({ email: 'rafa@ejemplo.com' });
+    await base().collection('intakeKeys').doc('web').update({ assigneeId: '' });
+    const out = await processIntake(db, T, 'web', SECRET, form());
+    const [lead] = await all('leads');
+    expect(lead).toMatchObject({ id: out.leadId, assigneeId: 'rafa' });
+    const rafa = await base().collection('members').doc('rafa').get();
+    expect(rafa.data()).toMatchObject({ uid: 'rafa', email: 'rafa@ejemplo.com', role: 'admin', active: true, platform: true });
+    // Si el admin de la empresa le quita luego el acceso, ya no se le asigna nada: 503.
+    await base().collection('members').doc('rafa').update({ active: false });
+    await expect(processIntake(db, T, 'web', SECRET, form({ email: 'otro@ejemplo.com', phone: '' }))).rejects.toMatchObject({ status: 503 });
+    await db.collection('platformAdmins').doc('rafa').delete();
+  });
+
   it('corta con 429 al pasar el límite por minuto', async () => {
     await base().collection('intakeKeys').doc('web').update({ windowStart: Timestamp.now(), windowCount: RATE_LIMIT });
     await expect(processIntake(db, T, 'web', SECRET, form())).rejects.toMatchObject({ status: 429 });

@@ -1101,6 +1101,9 @@ describe('Sitios web (claves de entrada de leads)', () => {
     await assertSucceeds(updateDoc(doc(db(RAFA), 'intakeKeys/p1'), { active: false, assigneeId: LUIS, updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(db(RAFA), 'intakeKeys/p1'), { secretHash: 'b'.repeat(64) }));
     await assertFails(setDoc(doc(db(RAFA), 'intakeKeys/p2'), key(RAFA, { assigneeId: STRANGER })));
+    // Y los ve de todas las empresas a la vez; un admin, no.
+    await assertSucceeds(getDocs(collectionGroup(db(RAFA), 'intakeKeys')));
+    await assertFails(getDocs(collectionGroup(db(ANA), 'intakeKeys')));
     await assertFails(setDoc(doc(db(RAFA), 'intakeKeys/p3'), key(ANA)));
     await assertFails(getDoc(doc(db(RAFA), 'intake/k1_s1')));
   });
@@ -1223,6 +1226,25 @@ describe('Super-admin de la plataforma', () => {
     await assertFails(updateDoc(rawDoc(db(ANA), TENANT), { active: false }));
     await assertFails(updateDoc(rawDoc(db(RAFA), TENANT), { createdBy: ANA }));
     await assertFails(deleteDoc(rawDoc(db(RAFA), TENANT)));
+  });
+
+  it('el super-admin entra como admin en cualquier empresa activa, sin invitación', async () => {
+    const me = { uid: RAFA, email: emailOf(RAFA), displayName: 'Rafa', photoURL: null, role: 'admin', active: true, createdAt: serverTimestamp(), platform: true };
+    await assertFails(getDocs(collection(db(RAFA), 'contacts')));
+    // Sin la marca `platform`, o como vendedor, no.
+    await assertFails(setDoc(doc(db(RAFA), `members/${RAFA}`), { ...me, platform: false }));
+    await assertFails(setDoc(doc(db(RAFA), `members/${RAFA}`), { ...me, role: 'member' }));
+    await assertSucceeds(setDoc(doc(db(RAFA), `members/${RAFA}`), me));
+    await assertSucceeds(getDocs(collection(db(RAFA), 'contacts')));
+    // Quien no es super-admin no se cuela así.
+    await assertFails(setDoc(doc(db(STRANGER), `members/${STRANGER}`), { ...me, uid: STRANGER, email: emailOf(STRANGER) }));
+    // Si el admin de la empresa le quita el acceso, lo recupera (pero no se cambia otra cosa).
+    await assertSucceeds(updateDoc(doc(db(ANA), `members/${RAFA}`), { active: false }));
+    await assertFails(updateDoc(doc(db(RAFA), `members/${RAFA}`), { active: true, displayName: 'Otro' }));
+    await assertSucceeds(updateDoc(doc(db(RAFA), `members/${RAFA}`), { active: true, role: 'admin', platform: true }));
+    // En una empresa suspendida, no entra.
+    await seedRaw({ [OTHER]: { name: 'Beta', active: false } });
+    await assertFails(setDoc(rawDoc(db(RAFA), `${OTHER}/members/${RAFA}`), me));
   });
 
   it('nadie se pone la marca de super-admin desde la app', async () => {

@@ -1,18 +1,23 @@
 import { Component, Injector, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideBuilding2, LucideCopy, LucideGlobe, LucideKeyRound } from '@lucide/angular';
+import { Router, RouterLink } from '@angular/router';
+import { LucideArrowLeft, LucideBuilding2, LucideCheck, LucideCopy, LucideGlobe, LucideKeyRound } from '@lucide/angular';
+import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
 import { agoLabel, fullLabel, moneyLabel } from '../../core/dates';
 import { LiveQuery, firestoreErrorMessage } from '../../core/firestore-utils';
-import { intlLocale, t } from '../../core/i18n/i18n';
+import { I18nKey, intlLocale, t } from '../../core/i18n/i18n';
 import { MemberRole } from '../../core/models';
 import { PlatformService } from '../../core/platform.service';
-import { emptyStats, tenantStats } from '../../core/platform-stats';
+import { SetupStep, emptyStats, setupOf, tenantStats } from '../../core/platform-stats';
+import { TenantService } from '../../core/tenant.service';
+import { STEP_TITLES } from './platform-companies';
 import { NewSite, SiteKey } from '../../core/sites.service';
 import { ToastService } from '../../core/toast.service';
 import { Avatar } from '../../shared/avatar';
 import { EmptyState } from '../../shared/empty-state';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Token recién creado: se muestra una sola vez. */
 interface Revealed {
@@ -27,7 +32,7 @@ interface Revealed {
  */
 @Component({
   selector: 'app-platform-company',
-  imports: [FormField, RouterLink, Avatar, EmptyState, LucideArrowLeft, LucideBuilding2, LucideCopy, LucideGlobe, LucideKeyRound],
+  imports: [FormField, RouterLink, Avatar, EmptyState, LucideArrowLeft, LucideBuilding2, LucideCheck, LucideCopy, LucideGlobe, LucideKeyRound],
   templateUrl: './platform-company.html',
 })
 export class PlatformCompany {
@@ -35,6 +40,9 @@ export class PlatformCompany {
   private readonly toast = inject(ToastService);
   private readonly clock = inject(Clock);
   private readonly injector = inject(Injector);
+  private readonly auth = inject(AuthService);
+  private readonly tenant = inject(TenantService);
+  private readonly router = inject(Router);
   protected readonly t = t;
   protected readonly money = moneyLabel;
   protected readonly full = fullLabel;
@@ -56,6 +64,33 @@ export class PlatformCompany {
   protected readonly activeTeam = computed(() => this.team().filter((m) => m.active));
   protected readonly invites = computed(() => this.platform.invites().filter((i) => i.tenantId === this.id()));
   protected readonly hasActiveAdmin = computed(() => this.team().some((m) => m.role === 'admin' && m.active));
+
+  /** Puesta en marcha: admin con acceso → sitio conectado → primer formulario. */
+  protected readonly steps: readonly SetupStep[] = ['admin', 'site', 'form'];
+  protected readonly setup = computed(() =>
+    setupOf(
+      this.id(),
+      this.platform.members(),
+      this.sites().map((s) => ({ tenantId: this.id(), id: s.id, active: s.active, receivedCount: s.receivedCount })),
+    ),
+  );
+  protected readonly adminNames = computed(() =>
+    this.activeTeam()
+      .filter((m) => m.role === 'admin')
+      .map((m) => m.displayName || m.email)
+      .join(', '),
+  );
+  protected readonly adminInvites = computed(() => this.invites().filter((i) => i.role === 'admin'));
+  protected readonly activeSites = computed(() => this.sites().filter((s) => s.active).length);
+  protected stepTitle(step: SetupStep): I18nKey {
+    return STEP_TITLES[step];
+  }
+
+  protected readonly isCurrent = computed(() => this.auth.status() === 'member' && this.tenant.id() === this.id());
+  protected readonly entering = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly inviteEmail = signal('');
+  protected readonly inviteError = signal<I18nKey | null>(null);
 
   private readonly live = signal<LiveQuery<SiteKey> | null>(null);
   protected readonly sites = computed(() => this.live()?.data() ?? []);
@@ -158,6 +193,66 @@ export class PlatformCompany {
     } catch (err) {
       this.toast.error(firestoreErrorMessage(err));
     }
+  }
+
+  /** Entra en la empresa; si aún no es de ella, como admin de la plataforma. */
+  protected async enter(): Promise<void> {
+    const id = this.id();
+    this.entering.set(true);
+    try {
+      if (this.auth.tenants().some((m) => m.id === id)) this.auth.enterTenant(id);
+      else await this.auth.enterAsPlatform(id);
+      await this.auth.settled();
+      if (this.auth.status() === 'member' && this.tenant.id() === id) void this.router.navigateByUrl('/today');
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    } finally {
+      this.entering.set(false);
+    }
+  }
+
+  protected setInviteEmail(value: string): void {
+    this.inviteEmail.set(value);
+    this.inviteError.set(null);
+  }
+
+  protected async sendInvite(event: Event): Promise<void> {
+    event.preventDefault();
+    const mail = this.inviteEmail().trim().toLowerCase();
+    if (!mail) return this.inviteError.set('team.emailRequired');
+    if (!EMAIL_RE.test(mail)) return this.inviteError.set('form.emailInvalid');
+    if (this.invites().some((i) => i.email === mail)) return this.inviteError.set('platform.alreadyInvited');
+    if (this.team().some((m) => m.role === 'admin' && m.email.toLowerCase() === mail)) {
+      return this.inviteError.set('platform.alreadyAdmin');
+    }
+    this.busy.set(true);
+    try {
+      await this.platform.inviteAdmin(this.id(), mail);
+      this.toast.show(t('platform.invited', { email: mail, name: this.company()?.name ?? '' }));
+      this.inviteEmail.set('');
+      // Si se invitó a sí mismo, entra ya en la empresa.
+      if (mail === (this.auth.user()?.email ?? '').toLowerCase()) await this.auth.recheck();
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Enlace para entrar al CRM, para mandárselo al admin invitado. */
+  protected async copyLogin(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(`${location.origin}/login`);
+      this.toast.show(t('setup.loginCopied'));
+    } catch {
+      this.toast.error(t('sites.copyFailed'));
+    }
+  }
+
+  protected goCreateSite(): void {
+    const el = document.getElementById('site-name');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el?.focus({ preventScroll: true });
   }
 
   private focusLater(id: string): void {

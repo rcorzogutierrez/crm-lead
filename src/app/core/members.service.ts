@@ -43,6 +43,7 @@ export class MembersService {
       photoURL: d['photoURL'] ?? null,
       role: d['role'] ?? 'member',
       active: d['active'] === true,
+      platform: d['platform'] === true,
     }),
   );
 

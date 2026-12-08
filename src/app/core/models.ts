@@ -33,6 +33,8 @@ export interface Member {
   photoURL: string | null;
   role: MemberRole;
   active: boolean;
+  /** El super-admin de la plataforma, que entró en la empresa como admin (sin invitación). */
+  platform?: boolean;
 }
 
 /** Cómo terminó la última sesión: botón "Cerrar sesión" o cierre automático por inactividad. */
