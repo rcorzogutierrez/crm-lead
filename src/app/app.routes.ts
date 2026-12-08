@@ -47,6 +47,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/platform/platform-companies').then((m) => m.PlatformCompanies),
       },
       {
+        path: 'companies/:id',
+        title: 'platform.title',
+        loadComponent: () => import('./features/platform/platform-company').then((m) => m.PlatformCompany),
+      },
+      {
+        // La misma guía de Ajustes → Sitios web, sin las pestañas de Ajustes.
+        path: 'guide',
+        title: 'sites.guideLink',
+        data: { embedded: true },
+        loadComponent: () => import('./features/sites/sites-guide').then((m) => m.SitesGuide),
+      },
+      {
         path: 'users',
         title: 'platform.tabUsers',
         loadComponent: () => import('./features/platform/platform-users').then((m) => m.PlatformUsers),

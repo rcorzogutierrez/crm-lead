@@ -1095,6 +1095,16 @@ describe('Sitios web (claves de entrada de leads)', () => {
     await assertFails(updateDoc(doc(db(LUIS), 'intakeKeys/k1'), { active: false }));
   });
 
+  it('el super-admin crea y gestiona las claves de una empresa desde /platform, sin tocar el hash', async () => {
+    await assertSucceeds(setDoc(doc(db(RAFA), 'intakeKeys/p1'), key(RAFA, { assigneeId: '' })));
+    await assertSucceeds(getDocs(collection(db(RAFA), 'intakeKeys')));
+    await assertSucceeds(updateDoc(doc(db(RAFA), 'intakeKeys/p1'), { active: false, assigneeId: LUIS, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(db(RAFA), 'intakeKeys/p1'), { secretHash: 'b'.repeat(64) }));
+    await assertFails(setDoc(doc(db(RAFA), 'intakeKeys/p2'), key(RAFA, { assigneeId: STRANGER })));
+    await assertFails(setDoc(doc(db(RAFA), 'intakeKeys/p3'), key(ANA)));
+    await assertFails(getDoc(doc(db(RAFA), 'intake/k1_s1')));
+  });
+
   it('las entradas recibidas solo las lee el admin y nadie las escribe desde la app', async () => {
     await seed({ 'intake/k1_s1': { name: 'María', status: 'processed', leadId: 'luis-1' } });
     await assertSucceeds(getDoc(doc(db(ANA), 'intake/k1_s1')));

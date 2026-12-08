@@ -28,7 +28,7 @@ export interface NewSite {
   assigneeId: string;
 }
 
-function mapSite(id: string, d: DocumentData): SiteKey {
+export function mapSite(id: string, d: DocumentData): SiteKey {
   return {
     id,
     name: d['name'] ?? '',

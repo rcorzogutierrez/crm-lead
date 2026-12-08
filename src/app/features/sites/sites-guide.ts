@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { LucideArrowLeft, LucideCopy } from '@lucide/angular';
@@ -24,6 +24,9 @@ interface Snippet {
 })
 export class SitesGuide {
   private readonly toast = inject(ToastService);
+
+  /** Dentro de /platform (super-admin): sin el título ni las pestañas de Ajustes. */
+  readonly embedded = input(false);
 
   protected readonly t = t;
   protected readonly settingsTabs = SETTINGS_TABS;

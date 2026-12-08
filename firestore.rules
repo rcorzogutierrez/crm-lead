@@ -5,7 +5,8 @@ rules_version = '2';
 // - La plataforma: el super-admin (platformAdmins/{uid}, creado a mano en la consola) crea,
 //   renombra, suspende y reactiva empresas e invita a su primer admin. Lee (sin escribir) su
 //   equipo, sus entradas y sus negocios para el panel /platform, y cambia el rol o el acceso de
-//   un miembro. Contactos, agenda, facturas y el resto de datos de la empresa no los lee.
+//   un miembro, y crea y gestiona las claves de sus sitios web. Contactos, agenda, facturas y el
+//   resto de datos de la empresa no los lee.
 // - Dentro de una empresa, solo miembros activos (members/{uid}.active == true) de una empresa
 //   activa (tenants/{t}.active == true) leen y escriben.
 // - Contactos y catálogo: visibles para toda la empresa. Solo un admin archiva o borra contactos.
@@ -659,9 +660,10 @@ service cloud.firestore {
           && (d.assigneeId == '' || exists(memberPath(d.assigneeId)))
           && d.active is bool;
       }
+      // El super-admin también las crea y gestiona desde la ficha de la empresa en /platform.
       match /intakeKeys/{keyId} {
-        allow read: if isAdmin();
-        allow create: if isAdmin()
+        allow read: if isAdmin() || isPlatformAdmin();
+        allow create: if (isAdmin() || isPlatformAdmin())
           && request.resource.data.keys().hasOnly(['name', 'domain', 'assigneeId', 'active', 'secretHash', 'createdBy', 'createdAt'])
           && intakeKeyOk(request.resource.data)
           && request.resource.data.active == true
@@ -669,7 +671,7 @@ service cloud.firestore {
           && request.resource.data.secretHash.matches('^[0-9a-f]{64}$')
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time;
-        allow update: if isAdmin()
+        allow update: if (isAdmin() || isPlatformAdmin())
           && changedOnly(['name', 'domain', 'assigneeId', 'active', 'updatedAt'])
           && intakeKeyOk(request.resource.data);
         allow delete: if false;
