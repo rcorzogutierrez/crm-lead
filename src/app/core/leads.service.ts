@@ -70,6 +70,11 @@ function mapOrigin(o: unknown): LeadOrigin | null {
     page: s('page'),
     ...(typeof r['interest'] === 'string' ? { interest: r['interest'] } : {}),
     ...(typeof r['message'] === 'string' ? { message: r['message'] } : {}),
+    fields: Array.isArray(r['fields'])
+      ? (r['fields'] as unknown[])
+          .filter((f): f is { label: string; value: string } => !!f && typeof (f as Record<string, unknown>)['label'] === 'string' && typeof (f as Record<string, unknown>)['value'] === 'string')
+          .map((f) => ({ label: f.label, value: f.value }))
+      : [],
     utmSource: s('utmSource'),
     utmMedium: s('utmMedium'),
     utmCampaign: s('utmCampaign'),

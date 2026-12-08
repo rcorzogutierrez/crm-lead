@@ -43,6 +43,7 @@ export class SitesGuide {
     { name: 'page', need: 'guide.opt', max: 300 },
     { name: 'utmSource · utmMedium · utmCampaign', need: 'guide.opt', max: 100 },
     { name: 'submissionId', need: 'guide.optId', max: 64 },
+    { name: 'fields', need: 'guide.optFields', max: 1000 },
   ];
 
   protected readonly responses: readonly { code: string; label: I18nKey }[] = [

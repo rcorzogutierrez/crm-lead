@@ -133,6 +133,7 @@ export function requestBody(): string {
   "phone": "+1 305 555 0101",
   "company": "", "interest": "Auto insurance", "message": "…",
   "page": "https://mysite.com/contact",
-  "utmSource": "", "utmMedium": "", "utmCampaign": ""
+  "utmSource": "", "utmMedium": "", "utmCampaign": "",
+  "fields": { "Delivery days": "Mon, Thu" }  // optional: your form's own questions
 }`;
 }

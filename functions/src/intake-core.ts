@@ -52,6 +52,34 @@ export interface IntakePayload {
   utmCampaign: string;
 }
 
+/** Campo propio del formulario de un sitio (lo que no es uno de los fijos), con su etiqueta. */
+export interface IntakeField {
+  label: string;
+  value: string;
+}
+
+/** Formulario ya validado: los campos fijos y los propios del sitio, en el orden en que llegaron. */
+export type IntakeForm = IntakePayload & { fields: IntakeField[] };
+
+/** Campos propios: cuántos y de qué tamaño se guardan (lo que sobra se descarta, no se rechaza). */
+export const FIELD_LIMITS = { count: 20, label: 60, value: 1000 };
+
+/** Claves que un formulario manda para sí mismo (antispam, control) y nunca se guardan. */
+const SKIP = new Set([
+  'fields',
+  'website',
+  'startedAt',
+  'cf-turnstile-response',
+  'g-recaptcha-response',
+  'h-captcha-response',
+  'token',
+  'secret',
+  'password',
+  'csrf',
+  '_csrf',
+  'action',
+]);
+
 /** Tamaño máximo de cada campo (caracteres). */
 export const LIMITS: Record<keyof IntakePayload, number> = {
   submissionId: 64,
@@ -69,7 +97,7 @@ export const LIMITS: Record<keyof IntakePayload, number> = {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export type ValidationResult = { ok: true; data: IntakePayload } | { ok: false; error: string };
+export type ValidationResult = { ok: true; data: IntakeForm } | { ok: false; error: string };
 
 /**
  * Otros nombres con que los formularios suelen mandar un campo ("Business" en vez de "Company").
@@ -85,12 +113,16 @@ const ALIASES: Partial<Record<keyof IntakePayload, readonly string[]>> = {
 export function validatePayload(body: unknown): ValidationResult {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { ok: false, error: 'body' };
   const src = { ...(body as Record<string, unknown>) };
+  const used = new Set<string>(Object.keys(LIMITS));
   for (const [key, names] of Object.entries(ALIASES) as [keyof IntakePayload, readonly string[]][]) {
     if (src[key] !== undefined && src[key] !== null && src[key] !== '') continue;
     const alias = names.find((n) => typeof src[n] === 'string' && (src[n] as string).trim());
-    if (alias) src[key] = src[alias];
+    if (alias) {
+      src[key] = src[alias];
+      used.add(alias);
+    }
   }
-  const data = {} as IntakePayload;
+  const data = { fields: extraFields(src, used) } as IntakeForm;
   for (const key of Object.keys(LIMITS) as (keyof IntakePayload)[]) {
     const raw = src[key];
     if (raw !== undefined && raw !== null && typeof raw !== 'string') return { ok: false, error: key };
@@ -109,6 +141,56 @@ export function validatePayload(body: unknown): ValidationResult {
   if (data.submissionId && !ID.test(data.submissionId)) return { ok: false, error: 'submissionId' };
   if (data.page && !/^https?:\/\//i.test(data.page)) return { ok: false, error: 'page' };
   return { ok: true, data };
+}
+
+/** Texto de un campo propio: cadenas, números, sí/no y listas; lo demás no se guarda. */
+function fieldText(v: unknown): string {
+  if (typeof v === 'string') return v;
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  if (typeof v === 'boolean') return v ? 'Sí' : 'No';
+  if (Array.isArray(v)) return v.map(fieldText).filter(Boolean).join(', ');
+  return '';
+}
+
+function clip(text: string, max: number): string {
+  const t = text.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, ' ').trim();
+  return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
+}
+
+/** "deliveryDays" o "delivery_days" → "Delivery days": para nombres de campo que no traen etiqueta. */
+export function humanize(key: string): string {
+  const words = key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_\-.]+/g, ' ')
+    .trim()
+    .toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * Campos propios del formulario: el objeto `fields` ({ "Días de entrega": "lunes" }) y cualquier
+ * otra clave de primer nivel que no sea de las fijas, en ese orden y sin repetir etiqueta.
+ */
+export function extraFields(src: Record<string, unknown>, used: ReadonlySet<string>): IntakeField[] {
+  const out: IntakeField[] = [];
+  const seen = new Set<string>();
+  const add = (label: string, raw: unknown) => {
+    if (out.length >= FIELD_LIMITS.count) return;
+    const l = clip(label, FIELD_LIMITS.label);
+    const v = clip(fieldText(raw), FIELD_LIMITS.value);
+    if (!l || !v || seen.has(l.toLowerCase())) return;
+    seen.add(l.toLowerCase());
+    out.push({ label: l, value: v });
+  };
+  const own = src['fields'];
+  if (own && typeof own === 'object' && !Array.isArray(own)) {
+    for (const [k, v] of Object.entries(own as Record<string, unknown>)) add(k, v);
+  }
+  for (const [k, v] of Object.entries(src)) {
+    if (used.has(k) || SKIP.has(k) || k.startsWith('utm_')) continue;
+    add(humanize(k), v);
+  }
+  return out;
 }
 
 /** Envíos por clave y minuto antes de responder 429. */
@@ -144,15 +226,19 @@ export function pickAssignee(
 }
 
 /** Texto del historial cuando el contacto ya tenía un negocio abierto con ese vendedor. */
-export function repeatNote(site: string, p: IntakePayload): string {
+export function repeatNote(site: string, p: IntakeForm): string {
   const head = `Nuevo formulario web (${site})`;
   const extra = [p.interest, p.message].filter(Boolean).join(' — ');
-  return extra ? `${head}: ${extra}` : head;
+  return [extra ? `${head}: ${extra}` : head, ...fieldLines(p)].join('\n');
+}
+
+function fieldLines(p: IntakeForm): string[] {
+  return (p.fields ?? []).map((f) => `${f.label}: ${f.value}`);
 }
 
 /** Historial del negocio nuevo: de dónde vino y lo que pidió, para leerlo sin abrir los datos. */
-export function createdNote(site: string, p: IntakePayload): string {
-  return [`Formulario web · ${site}`, p.interest && `Le interesa: ${p.interest}`, p.message].filter(Boolean).join('\n');
+export function createdNote(site: string, p: IntakeForm): string {
+  return [`Formulario web · ${site}`, p.interest && `Le interesa: ${p.interest}`, p.message, ...fieldLines(p)].filter(Boolean).join('\n');
 }
 
 /** Nota de la llamada en la agenda: corta, con lo que le interesa si lo dijo. */

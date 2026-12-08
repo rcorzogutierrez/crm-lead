@@ -1,6 +1,6 @@
 import { DocumentReference, FieldValue, Firestore, Timestamp } from 'firebase-admin/firestore';
 import { randomUUID } from 'node:crypto';
-import { IntakePayload, createdNote, followupNote, pickAssignee, rateWindow, repeatNote, secretMatches } from './intake-core.js';
+import { IntakeForm, createdNote, followupNote, pickAssignee, rateWindow, repeatNote, secretMatches } from './intake-core.js';
 
 /** Versión del resumen del contacto (igual que `STATS_VERSION` en `src/app/core/contact-stats.ts`). */
 const STATS_VERSION = 1;
@@ -31,7 +31,7 @@ export async function processIntake(
   tenantId: string,
   keyId: string,
   secret: string,
-  p: IntakePayload,
+  p: IntakeForm,
 ): Promise<Outcome> {
   const base = db.collection('tenants').doc(tenantId);
   const keyRef = base.collection('intakeKeys').doc(keyId);
@@ -99,6 +99,7 @@ export async function processIntake(
       page: p.page,
       interest: p.interest,
       message: p.message,
+      fields: p.fields,
       utmSource: p.utmSource,
       utmMedium: p.utmMedium,
       utmCampaign: p.utmCampaign,
