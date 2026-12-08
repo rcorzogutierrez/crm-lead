@@ -154,6 +154,8 @@ export interface LeadOrigin {
   /** Solo en los recibidos desde dic. 2026; antes se copiaban a `detail` y `notes`. */
   interest?: string;
   message?: string;
+  /** Campos propios del formulario de ese sitio ("Días de entrega"), en el orden en que llegaron. */
+  fields: { label: string; value: string }[];
   utmSource: string;
   utmMedium: string;
   utmCampaign: string;

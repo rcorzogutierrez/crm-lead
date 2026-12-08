@@ -12,7 +12,7 @@ const T = 'acme';
 let db: Firestore;
 const app = initializeApp({ projectId: 'demo-crm-lead' }, 'intake-test');
 
-function form(extra: Record<string, string> = {}) {
+function form(extra: Record<string, unknown> = {}) {
   const r = validatePayload({ name: 'María Gómez', email: 'maria@ejemplo.com', phone: '3055550101', ...extra });
   if (!r.ok) throw new Error(r.error);
   return r.data;
@@ -45,20 +45,20 @@ beforeEach(async () => {
 
 describe('processIntake', () => {
   it('crea contacto, negocio, actividad, próxima acción y entrada, asignados al de la clave', async () => {
-    const out = await processIntake(db, T, 'web', SECRET, form({ submissionId: 's1', interest: 'Auto', message: 'Hola' }));
+    const out = await processIntake(db, T, 'web', SECRET, form({ submissionId: 's1', interest: 'Auto', message: 'Hola', fields: { Zona: 'Norte' } }));
     expect(out.duplicate).toBe(false);
 
     const [contact] = await all('contacts');
     expect(contact).toMatchObject({ name: 'María Gómez', email: 'maria@ejemplo.com', assigneeId: 'luis', openBy: { luis: 1 }, statsV: 1 });
     const [lead] = await all('leads');
     expect(lead).toMatchObject({ id: out.leadId, contactId: contact.id, assigneeId: 'luis', source: 'web', stage: 'new', detail: 'Auto', notes: 'Hola' });
-    expect(lead.origin).toMatchObject({ keyId: 'web', site: 'Web Acme', interest: 'Auto', message: 'Hola' });
+    expect(lead.origin).toMatchObject({ keyId: 'web', site: 'Web Acme', interest: 'Auto', message: 'Hola', fields: [{ label: 'Zona', value: 'Norte' }] });
     const [fu] = await all('followups');
     expect(fu).toMatchObject({ leadId: out.leadId, assigneeId: 'luis', channel: 'call', status: 'pending', note: 'Formulario web · Web Acme · Auto' });
     expect((fu.dueAt as Timestamp).toMillis()).toBe((lead.nextFollowUpAt as Timestamp).toMillis());
     const acts = await base().collection('leads').doc(out.leadId).collection('activities').get();
     expect(acts.docs.map((d) => d.get('type'))).toEqual(['created']);
-    expect(acts.docs[0].get('body')).toBe('Formulario web · Web Acme\nLe interesa: Auto\nHola');
+    expect(acts.docs[0].get('body')).toBe('Formulario web · Web Acme\nLe interesa: Auto\nHola\nZona: Norte');
     const intake = await base().collection('intake').doc('web_s1').get();
     expect(intake.data()).toMatchObject({ status: 'processed', leadId: out.leadId, assigneeId: 'luis' });
     expect(intake.data()).not.toHaveProperty('secret');

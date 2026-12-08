@@ -199,6 +199,7 @@ export class LeadDetail {
       site: o.site,
       interest: o.interest ?? lead.detail,
       message: o.message ?? lead.notes,
+      fields: o.fields,
       page: /^https?:\/\//i.test(o.page) ? o.page : '',
       campaign: [o.utmSource, o.utmMedium, o.utmCampaign].filter(Boolean).join(' / '),
     };

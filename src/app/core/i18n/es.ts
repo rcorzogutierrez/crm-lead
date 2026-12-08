@@ -833,6 +833,8 @@ export const es = {
   'guide.method': 'Dirección',
   'guide.needCol': 'Obligatorio',
   'guide.opt': 'No',
+  'guide.optFields': 'No; preguntas propias del formulario, hasta 20',
+  'guide.fieldsBody': 'Cada sitio puede tener sus propias preguntas. Mándalas en fields con la etiqueta que debe ver el vendedor ({ "Días de entrega": "lunes" }); también se guarda cualquier otro campo que llegue con un nombre que no sea de los de arriba. Se muestran en la ficha del negocio, en "Lo que pidió en la web".',
   'guide.optId': 'No; si se repite, no duplica',
   'guide.r200': 'Ese envío ya había llegado; no se duplica.',
   'guide.r201': 'Negocio creado.',

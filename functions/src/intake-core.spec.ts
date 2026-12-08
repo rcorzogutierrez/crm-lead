@@ -6,6 +6,8 @@ import {
   pickAssignee,
   rateWindow,
   createdNote,
+  extraFields,
+  humanize,
   followupNote,
   repeatNote,
   secretMatches,
@@ -131,5 +133,54 @@ describe('notas del negocio nuevo', () => {
     const p = validatePayload({ name: 'Ana', phone: '3055550101' });
     expect(p.ok && createdNote('Elpidio', p.data)).toBe('Formulario web · Elpidio');
     expect(p.ok && followupNote('Elpidio', p.data)).toBe('Formulario web · Elpidio');
+  });
+});
+
+describe('campos propios del formulario', () => {
+  it('guarda fields y las claves desconocidas, con etiqueta legible y en orden', () => {
+    const p = validatePayload({
+      name: 'Ana',
+      email: 'a@b.co',
+      fields: { 'Días de entrega': 'lunes y jueves', Presupuesto: 500 },
+      deliveryZone: 'Miami',
+      organic: true,
+      products: ['tomate', 'aguacate'],
+    });
+    expect(p.ok && p.data.fields).toEqual([
+      { label: 'Días de entrega', value: 'lunes y jueves' },
+      { label: 'Presupuesto', value: '500' },
+      { label: 'Delivery zone', value: 'Miami' },
+      { label: 'Organic', value: 'Sí' },
+      { label: 'Products', value: 'tomate, aguacate' },
+    ]);
+  });
+  it('no guarda antispam, alias usados, utm_ ni vacíos', () => {
+    const p = validatePayload({
+      name: 'Ana', email: 'a@b.co', business: 'Bodega', website: '', startedAt: 123,
+      'cf-turnstile-response': 'x', utm_source: 'g', vacio: '  ', objeto: { a: 1 },
+    });
+    expect(p.ok && p.data.fields).toEqual([]);
+  });
+  it('recorta: máximo 20 campos y valores largos con …', () => {
+    const src: Record<string, unknown> = {};
+    for (let i = 0; i < 30; i++) src[`campo${i}`] = 'x';
+    src['campo0'] = 'y'.repeat(2000);
+    const f = extraFields(src, new Set());
+    expect(f).toHaveLength(20);
+    expect(f[0].value).toHaveLength(1000);
+    expect(f[0].value.endsWith('…')).toBe(true);
+  });
+  it('no repite una etiqueta', () => {
+    const p = validatePayload({ name: 'Ana', email: 'a@b.co', fields: { Zona: 'Norte' }, zona: 'Sur' });
+    expect(p.ok && p.data.fields).toEqual([{ label: 'Zona', value: 'Norte' }]);
+  });
+  it('humanize', () => {
+    expect(humanize('deliveryDays')).toBe('Delivery days');
+    expect(humanize('policy_number')).toBe('Policy number');
+  });
+  it('el historial lleva los campos propios', () => {
+    const p = validatePayload({ name: 'Ana', phone: '3055550101', message: 'Hola', fields: { Zona: 'Norte' } });
+    expect(p.ok && createdNote('Web', p.data)).toBe('Formulario web · Web\nHola\nZona: Norte');
+    expect(p.ok && repeatNote('Web', p.data)).toBe('Nuevo formulario web (Web): Hola\nZona: Norte');
   });
 });

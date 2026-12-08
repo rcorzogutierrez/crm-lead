@@ -174,3 +174,21 @@ curl -i https://crm-lead-follow-up.web.app/api/intake \
 ```
 
 El negocio aparece en *Hoy* del responsable. Bórralo después desde su ficha.
+
+## Preguntas propias de cada formulario
+
+Cada sitio puede preguntar lo suyo ("Días de entrega", "Número de póliza", "Presupuesto"…). Mándalo en
+`fields`, con la etiqueta que debe leer el vendedor:
+
+```json
+{ "name": "Ana", "phone": "+1 305 555 0101", "fields": { "Días de entrega": "lunes y jueves", "Presupuesto": 500 } }
+```
+
+También se guarda cualquier otra clave de primer nivel que no sea de las fijas (`deliveryDays` se
+muestra como "Delivery days"). Valen texto, números, sí/no y listas; hasta 20 campos, etiqueta de 60 y
+valor de 1000 caracteres (lo que sobra se recorta, no se rechaza). Nunca se guardan los de control:
+`website`, `startedAt`, `cf-turnstile-response`, `utm_*`… Aparecen en la ficha del negocio, en "Lo
+que pidió en la web", y en su historial.
+
+Si el formulario usa otros nombres para los campos fijos, se aceptan los más comunes: `business` o
+`companyName` → `company`, `service` → `interest`, `need` o `comments` → `message`.

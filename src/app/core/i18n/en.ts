@@ -835,6 +835,8 @@ export const en: Record<I18nKey, string> = {
   'guide.method': 'Address',
   'guide.needCol': 'Required',
   'guide.opt': 'No',
+  'guide.optFields': 'No; the form\'s own questions, up to 20',
+  'guide.fieldsBody': 'Each site can ask its own questions. Send them in fields with the label the salesperson should see ({ "Delivery days": "Monday" }); any other field that arrives with a name not listed above is kept too. They show on the deal page, under "What they asked on the website".',
   'guide.optId': 'No; if repeated, no duplicate',
   'guide.r200': 'That submission already arrived; no duplicate.',
   'guide.r201': 'Deal created.',

@@ -101,6 +101,13 @@
                   <dt class="text-xs text-ink-2 sm:text-sm">{{ t('web.message') }}</dt>
                   <dd class="max-w-prose break-words whitespace-pre-line" [class.text-ink-3]="!w.message">{{ w.message || t('web.noMessage') }}</dd>
                 </div>
+                <!-- Campos propios del formulario de ese sitio, con la etiqueta que mandó. -->
+                @for (f of w.fields; track $index) {
+                  <div class="sm:contents">
+                    <dt class="text-xs break-words text-ink-2 sm:max-w-48 sm:text-sm">{{ f.label }}</dt>
+                    <dd class="max-w-prose break-words whitespace-pre-line">{{ f.value }}</dd>
+                  </div>
+                }
                 @if (lead.company) {
                   <div class="sm:contents">
                     <dt class="text-xs text-ink-2 sm:text-sm">{{ t('field.company') }}</dt>
