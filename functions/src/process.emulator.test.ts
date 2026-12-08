@@ -52,12 +52,13 @@ describe('processIntake', () => {
     expect(contact).toMatchObject({ name: 'María Gómez', email: 'maria@ejemplo.com', assigneeId: 'luis', openBy: { luis: 1 }, statsV: 1 });
     const [lead] = await all('leads');
     expect(lead).toMatchObject({ id: out.leadId, contactId: contact.id, assigneeId: 'luis', source: 'web', stage: 'new', detail: 'Auto', notes: 'Hola' });
-    expect(lead.origin).toMatchObject({ keyId: 'web', site: 'Web Acme' });
+    expect(lead.origin).toMatchObject({ keyId: 'web', site: 'Web Acme', interest: 'Auto', message: 'Hola' });
     const [fu] = await all('followups');
-    expect(fu).toMatchObject({ leadId: out.leadId, assigneeId: 'luis', channel: 'call', status: 'pending' });
+    expect(fu).toMatchObject({ leadId: out.leadId, assigneeId: 'luis', channel: 'call', status: 'pending', note: 'Formulario web · Web Acme · Auto' });
     expect((fu.dueAt as Timestamp).toMillis()).toBe((lead.nextFollowUpAt as Timestamp).toMillis());
     const acts = await base().collection('leads').doc(out.leadId).collection('activities').get();
     expect(acts.docs.map((d) => d.get('type'))).toEqual(['created']);
+    expect(acts.docs[0].get('body')).toBe('Formulario web · Web Acme\nLe interesa: Auto\nHola');
     const intake = await base().collection('intake').doc('web_s1').get();
     expect(intake.data()).toMatchObject({ status: 'processed', leadId: out.leadId, assigneeId: 'luis' });
     expect(intake.data()).not.toHaveProperty('secret');

@@ -1,6 +1,6 @@
 import { DocumentReference, FieldValue, Firestore, Timestamp } from 'firebase-admin/firestore';
 import { randomUUID } from 'node:crypto';
-import { IntakePayload, pickAssignee, rateWindow, repeatNote, secretMatches } from './intake-core.js';
+import { IntakePayload, createdNote, followupNote, pickAssignee, rateWindow, repeatNote, secretMatches } from './intake-core.js';
 
 /** Versión del resumen del contacto (igual que `STATS_VERSION` en `src/app/core/contact-stats.ts`). */
 const STATS_VERSION = 1;
@@ -97,6 +97,8 @@ export async function processIntake(
       keyId,
       site,
       page: p.page,
+      interest: p.interest,
+      message: p.message,
       utmSource: p.utmSource,
       utmMedium: p.utmMedium,
       utmCampaign: p.utmCampaign,
@@ -182,7 +184,7 @@ export async function processIntake(
       });
       tx.set(leadRef.collection('activities').doc(), {
         type: 'created',
-        body: `Formulario web · ${site}`,
+        body: createdNote(site, p),
         createdBy: assigneeId,
         createdAt: stamp,
       });
@@ -195,7 +197,7 @@ export async function processIntake(
       assigneeId,
       dueAt: nowTs,
       channel: 'call',
-      note: `Formulario web · ${site}`,
+      note: followupNote(site, p),
       status: 'pending',
       createdBy: assigneeId,
       createdAt: stamp,

@@ -147,6 +147,18 @@ export function salePrice(unitPrice: number, quantity: number, pct: number): num
  * Un lead es una oportunidad: un servicio que se le intenta vender a un contacto.
  * `name`, `company`, `email` y `phone` son copia del contacto (para listas y follow-ups).
  */
+/** Lo que mandó el formulario de un sitio web (lo escribe la función `intake`; no se edita). */
+export interface LeadOrigin {
+  site: string;
+  page: string;
+  /** Solo en los recibidos desde dic. 2026; antes se copiaban a `detail` y `notes`. */
+  interest?: string;
+  message?: string;
+  utmSource: string;
+  utmMedium: string;
+  utmCampaign: string;
+}
+
 export interface Lead {
   id: string;
   name: string;
@@ -190,6 +202,8 @@ export interface Lead {
   lostAt: Date | null;
   /** Factura vigente de la venta (`invoices/{id}`); null si no se ha facturado o se anuló. */
   invoiceId: string | null;
+  /** Solo los que entraron por un sitio web. */
+  origin?: LeadOrigin | null;
 }
 
 /** Fecha en que se ganó un lead (los anteriores a `wonAt` usan su última actualización). */

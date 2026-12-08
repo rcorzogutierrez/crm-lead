@@ -5,6 +5,8 @@ import {
   parseToken,
   pickAssignee,
   rateWindow,
+  createdNote,
+  followupNote,
   repeatNote,
   secretMatches,
   sha256Hex,
@@ -101,5 +103,33 @@ describe('repeatNote', () => {
   it('resume interés y mensaje', () => {
     const p = validatePayload({ name: 'Ana', phone: '3055550101', interest: 'Auto', message: 'Llamar tarde' });
     expect(p.ok && repeatNote('Web', p.data)).toBe('Nuevo formulario web (Web): Auto — Llamar tarde');
+  });
+});
+
+describe('nombres alternativos', () => {
+  it('acepta business, service y need si faltan los oficiales', () => {
+    const p = validatePayload({ name: 'Ana', email: 'a@b.co', business: 'Bodega Ana', service: 'Fresh produce', need: '10 cajas' });
+    expect(p.ok && [p.data.company, p.data.interest, p.data.message]).toEqual(['Bodega Ana', 'Fresh produce', '10 cajas']);
+  });
+  it('el nombre oficial gana al alternativo', () => {
+    const p = validatePayload({ name: 'Ana', email: 'a@b.co', company: 'Oficial', business: 'Otro' });
+    expect(p.ok && p.data.company).toBe('Oficial');
+  });
+  it('un alternativo que no es texto se ignora', () => {
+    const p = validatePayload({ name: 'Ana', email: 'a@b.co', business: 5 });
+    expect(p.ok && p.data.company).toBe('');
+  });
+});
+
+describe('notas del negocio nuevo', () => {
+  it('historial con interés y mensaje; agenda con el interés', () => {
+    const p = validatePayload({ name: 'Ana', phone: '3055550101', interest: 'Fresh produce', message: 'Lunes y jueves' });
+    expect(p.ok && createdNote('Elpidio', p.data)).toBe('Formulario web · Elpidio\nLe interesa: Fresh produce\nLunes y jueves');
+    expect(p.ok && followupNote('Elpidio', p.data)).toBe('Formulario web · Elpidio · Fresh produce');
+  });
+  it('sin interés ni mensaje queda solo el sitio', () => {
+    const p = validatePayload({ name: 'Ana', phone: '3055550101' });
+    expect(p.ok && createdNote('Elpidio', p.data)).toBe('Formulario web · Elpidio');
+    expect(p.ok && followupNote('Elpidio', p.data)).toBe('Formulario web · Elpidio');
   });
 });
