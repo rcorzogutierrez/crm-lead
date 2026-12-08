@@ -1,6 +1,8 @@
 <header class="rail-surface sticky top-0 z-30 flex h-14 items-center gap-2.5 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] text-rail-ink">
-  <app-logo [size]="28" />
-  <span class="date-face text-base font-bold">CRM Lead</span>
+  <div class="relative flex items-center gap-2.5">
+    <app-logo [size]="28" />
+    <a routerLink="/platform/companies" class="home-link date-face text-base font-bold" [attr.aria-label]="t('platform.homeLink')" [title]="t('platform.homeLink')">CRM Lead</a>
+  </div>
   <app-lang-switch tone="rail" class="ml-auto" />
   <a routerLink="/select-company" class="inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-rail-ink hover:bg-rail-ink/10 sm:px-3" [attr.aria-label]="t('shell.changeCompany')">
     <svg lucideChevronsUpDown [size]="16" aria-hidden="true"></svg>

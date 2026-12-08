@@ -186,6 +186,23 @@
     @apply h-8 px-2.5 text-[0.8125rem];
   }
 
+  /* Marca "CRM Lead" que lleva al inicio: el enlace va en el nombre y su área (::after)
+     cubre el bloque posicionado más cercano, logo incluido. Un enlace dentro del bloque
+     (el nombre de la empresa) va con `relative z-10` para quedar encima. */
+  .home-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 0.5rem;
+  }
+  .home-link:focus-visible {
+    outline: none;
+  }
+  .home-link:focus-visible::after {
+    outline: 2px solid var(--color-pen);
+    outline-offset: -2px;
+  }
+
   /* Control segmentado (filtros, Lo mío / Todo el equipo, pestañas de sección).
      El activo lo marca su estado accesible, no una clase: aria-pressed, aria-checked o aria-current. */
   .segmented {

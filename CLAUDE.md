@@ -153,7 +153,7 @@ Reglas de dominio:
 ## Convenciones de UI
 
 - Las **Reglas fijas** de `DESIGN.md` (13, decididas con Rafa) se cumplen en toda pantalla nueva o cambiada, empezando por la revisión con la skill impeccable antes del PR. Una regla nueva se añade ahí cuando Rafa la decide.
-- Marca: **CRM Lead**, icono de embudo (`public/favicon.svg`, mismo dibujo en `shared/logo.ts`; si cambia uno, cambiar el otro y regenerar los PNG de `public/`).
+- Marca: **CRM Lead**, icono de embudo (`public/favicon.svg`, mismo dibujo en `shared/logo.ts`; si cambia uno, cambiar el otro y regenerar los PNG de `public/`). El nombre "CRM Lead" del riel, la barra móvil y la barra de `/platform` lleva al inicio (`/today`, o `/platform/companies` en Plataforma) con `.home-link`, cuya área cubre también el logo.
 - Nada de modales para tareas en línea: completar/posponer/programar se abre debajo del elemento. El único diálogo es el panel de captura (tecla **N**), cuyo primer campo "¿Para quién?" busca contactos existentes y que termina con "¿Cómo quedó?" (Le interesa / Vendido); **/** abre la búsqueda de clientes.
 - Accesibilidad AA (debe pasar AXE): objetivos ≥ 32px (44px en la barra móvil), urgencia siempre con texto y no solo con color.
 - Sin tarjetas de métricas gigantes ni gradientes de texto.

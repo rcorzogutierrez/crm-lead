@@ -9,15 +9,15 @@
   class="rail-surface fixed inset-y-0 left-0 z-30 hidden w-60 flex-col text-rail-ink lg:flex print:hidden"
   [attr.aria-label]="t('shell.mainNav')"
 >
-  <div class="flex items-center gap-2.5 px-5 pt-6 pb-4">
+  <div class="relative flex items-center gap-2.5 px-5 pt-6 pb-4">
     <app-logo [size]="32" />
     <div class="min-w-0 flex-1">
-      <span class="date-face block text-[1.0625rem] leading-tight font-bold tracking-tight">CRM Lead</span>
+      <a routerLink="/today" class="home-link date-face block text-[1.0625rem] leading-tight font-bold tracking-tight" [attr.aria-label]="t('shell.homeLink')" [title]="t('shell.homeLink')">CRM Lead</a>
       @if (tenant.name(); as company) {
         @if (auth.canSwitch()) {
           <a
             routerLink="/select-company"
-            class="-mx-1.5 flex min-h-8 items-center gap-1 rounded-md px-1.5 text-[0.8125rem] font-medium text-rail-muted hover:bg-rail-ink/8 hover:text-rail-ink"
+            class="relative z-10 -mx-1.5 flex min-h-8 items-center gap-1 rounded-md px-1.5 text-[0.8125rem] font-medium text-rail-muted hover:bg-rail-ink/8 hover:text-rail-ink"
             [attr.aria-label]="t('shell.switchCompany', { name: company })"
             [title]="t('shell.switchCompany', { name: company })"
           >
@@ -95,12 +95,14 @@
 
 <!-- Barra superior (móvil) -->
 <header class="rail-surface sticky top-0 z-30 flex h-14 print:hidden items-center gap-2.5 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] text-rail-ink lg:hidden">
-  <app-logo [size]="28" />
-  <div class="min-w-0">
-    <span class="date-face block text-base leading-tight font-bold">CRM Lead</span>
-    @if (tenant.name(); as company) {
-      <span class="block truncate text-xs leading-tight text-rail-muted">{{ company }}</span>
-    }
+  <div class="relative flex min-w-0 items-center gap-2.5">
+    <app-logo [size]="28" />
+    <div class="min-w-0">
+      <a routerLink="/today" class="home-link date-face block text-base leading-tight font-bold" [attr.aria-label]="t('shell.homeLink')">CRM Lead</a>
+      @if (tenant.name(); as company) {
+        <span class="block truncate text-xs leading-tight text-rail-muted">{{ company }}</span>
+      }
+    </div>
   </div>
   <app-lang-switch tone="rail" class="ml-auto shrink-0" />
   @if (auth.member(); as me) {
