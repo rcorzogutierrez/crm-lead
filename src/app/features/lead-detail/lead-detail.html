@@ -83,6 +83,59 @@
 
     <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div class="min-w-0 space-y-8">
+        <!-- Lo que pidió por el formulario del sitio: arriba, porque es lo primero que hay que leer antes de llamar. -->
+        @if (webForm(); as w) {
+          <section aria-labelledby="web-title">
+            <h2 id="web-title" class="section-title">{{ t('web.title') }}</h2>
+            <div class="sheet mt-2 p-4">
+              <p class="text-xs text-ink-3">{{ t('web.via', { site: w.site }) }} · <time [attr.datetime]="lead.createdAt?.toISOString()" [attr.title]="full(lead.createdAt)">{{ ago(lead.createdAt) }}</time></p>
+              <!-- En móvil cada etiqueta va pegada a su valor; desde sm, dos columnas alineadas. -->
+              <dl class="mt-3 grid grid-cols-1 gap-y-3 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-6">
+                @if (w.interest) {
+                  <div class="sm:contents">
+                    <dt class="text-xs text-ink-2 sm:text-sm">{{ t('web.interest') }}</dt>
+                    <dd class="font-semibold break-words">{{ w.interest }}</dd>
+                  </div>
+                }
+                <div class="sm:contents">
+                  <dt class="text-xs text-ink-2 sm:text-sm">{{ t('web.message') }}</dt>
+                  <dd class="max-w-prose break-words whitespace-pre-line" [class.text-ink-3]="!w.message">{{ w.message || t('web.noMessage') }}</dd>
+                </div>
+                @if (lead.company) {
+                  <div class="sm:contents">
+                    <dt class="text-xs text-ink-2 sm:text-sm">{{ t('field.company') }}</dt>
+                    <dd class="break-words">{{ lead.company }}</dd>
+                  </div>
+                }
+                @if (lead.phone) {
+                  <div class="sm:contents">
+                    <dt class="text-xs text-ink-2 sm:text-sm">{{ t('field.phoneWa') }}</dt>
+                    <dd class="tabular"><a [href]="tel()" class="inline-block min-h-6 font-semibold text-pen hover:underline">{{ lead.phone }}</a></dd>
+                  </div>
+                }
+                @if (lead.email) {
+                  <div class="sm:contents">
+                    <dt class="text-xs text-ink-2 sm:text-sm">{{ t('field.email') }}</dt>
+                    <dd class="break-all"><a [href]="mail()" class="inline-block min-h-6 font-semibold text-pen hover:underline">{{ lead.email }}</a></dd>
+                  </div>
+                }
+                @if (w.page) {
+                  <div class="sm:contents">
+                    <dt class="text-xs text-ink-2 sm:text-sm">{{ t('web.page') }}</dt>
+                    <dd class="break-all"><a [href]="w.page" target="_blank" rel="noopener noreferrer" class="inline-block min-h-6 text-pen hover:underline">{{ w.page }}</a></dd>
+                  </div>
+                }
+                @if (w.campaign) {
+                  <div class="sm:contents">
+                    <dt class="text-xs text-ink-2 sm:text-sm">{{ t('web.campaign') }}</dt>
+                    <dd class="break-words">{{ w.campaign }}</dd>
+                  </div>
+                }
+              </dl>
+            </div>
+          </section>
+        }
+
         <!-- Servicio y precio -->
         <section aria-labelledby="price-title">
           <h2 id="price-title" class="section-title">{{ t('pricing.title') }}</h2>

@@ -187,6 +187,23 @@ export class LeadDetail {
   /** Cierre en curso (ganado o perdido): se abre en línea debajo de las etapas. */
   protected readonly closing = signal<'won' | 'lost' | null>(null);
 
+  /**
+   * Lo que pidió por el formulario del sitio, tal como llegó. Los recibidos antes de guardar
+   * interés y mensaje en `origin` los toman de `detail` y `notes`, donde se copiaron.
+   */
+  protected readonly webForm = computed(() => {
+    const lead = this.lead();
+    const o = lead?.origin;
+    if (!lead || lead.source !== 'web' || !o) return null;
+    return {
+      site: o.site,
+      interest: o.interest ?? lead.detail,
+      message: o.message ?? lead.notes,
+      page: /^https?:\/\//i.test(o.page) ? o.page : '',
+      campaign: [o.utmSource, o.utmMedium, o.utmCampaign].filter(Boolean).join(' / '),
+    };
+  });
+
   protected readonly tel = computed(() => telHref(this.lead()?.phone ?? ''));
   protected readonly wa = computed(() => whatsappHref(this.lead()?.phone ?? ''));
   protected readonly mail = computed(() => mailHref(this.lead()?.email ?? ''));

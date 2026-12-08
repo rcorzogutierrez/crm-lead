@@ -22,7 +22,7 @@ import { t } from './i18n/i18n';
 import { FollowUpsService } from './followups.service';
 import { DealLine, dealServices, dealTitle } from './deal-lines';
 import { CascadeCounts, DeletionsService, cascadeDetail } from './deletions.service';
-import { ContactChannel, ContactDraft, Lead, LeadDraft, LeadPricing, LeadSource, LostCode, PriceTier, Stage, isClosed, lostReasonLabel, stageMeta } from './models';
+import { ContactChannel, ContactDraft, Lead, LeadDraft, LeadOrigin, LeadPricing, LeadSource, LostCode, PriceTier, Stage, isClosed, lostReasonLabel, stageMeta } from './models';
 import { teamQuery } from './team-query';
 
 export function mapLead(id: string, d: DocumentData): Lead {
@@ -57,6 +57,22 @@ export function mapLead(id: string, d: DocumentData): Lead {
     wonAt: toDate(d['wonAt']),
     lostAt: toDate(d['lostAt']),
     invoiceId: typeof d['invoiceId'] === 'string' ? d['invoiceId'] : null,
+    origin: mapOrigin(d['origin']),
+  };
+}
+
+function mapOrigin(o: unknown): LeadOrigin | null {
+  if (!o || typeof o !== 'object') return null;
+  const r = o as Record<string, unknown>;
+  const s = (k: string) => (typeof r[k] === 'string' ? (r[k] as string) : '');
+  return {
+    site: s('site'),
+    page: s('page'),
+    ...(typeof r['interest'] === 'string' ? { interest: r['interest'] } : {}),
+    ...(typeof r['message'] === 'string' ? { message: r['message'] } : {}),
+    utmSource: s('utmSource'),
+    utmMedium: s('utmMedium'),
+    utmCampaign: s('utmCampaign'),
   };
 }
 

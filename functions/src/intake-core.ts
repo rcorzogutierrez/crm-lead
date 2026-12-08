@@ -71,10 +71,25 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type ValidationResult = { ok: true; data: IntakePayload } | { ok: false; error: string };
 
+/**
+ * Otros nombres con que los formularios suelen mandar un campo ("Business" en vez de "Company").
+ * Solo se usan si el nombre oficial no viene.
+ */
+const ALIASES: Partial<Record<keyof IntakePayload, readonly string[]>> = {
+  company: ['business', 'businessName', 'companyName', 'organization'],
+  interest: ['service', 'product'],
+  message: ['need', 'needs', 'comments', 'details'],
+};
+
 /** Valida y limpia el cuerpo JSON del formulario. `error` es el campo que falla. */
 export function validatePayload(body: unknown): ValidationResult {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { ok: false, error: 'body' };
-  const src = body as Record<string, unknown>;
+  const src = { ...(body as Record<string, unknown>) };
+  for (const [key, names] of Object.entries(ALIASES) as [keyof IntakePayload, readonly string[]][]) {
+    if (src[key] !== undefined && src[key] !== null && src[key] !== '') continue;
+    const alias = names.find((n) => typeof src[n] === 'string' && (src[n] as string).trim());
+    if (alias) src[key] = src[alias];
+  }
   const data = {} as IntakePayload;
   for (const key of Object.keys(LIMITS) as (keyof IntakePayload)[]) {
     const raw = src[key];
@@ -133,4 +148,14 @@ export function repeatNote(site: string, p: IntakePayload): string {
   const head = `Nuevo formulario web (${site})`;
   const extra = [p.interest, p.message].filter(Boolean).join(' — ');
   return extra ? `${head}: ${extra}` : head;
+}
+
+/** Historial del negocio nuevo: de dónde vino y lo que pidió, para leerlo sin abrir los datos. */
+export function createdNote(site: string, p: IntakePayload): string {
+  return [`Formulario web · ${site}`, p.interest && `Le interesa: ${p.interest}`, p.message].filter(Boolean).join('\n');
+}
+
+/** Nota de la llamada en la agenda: corta, con lo que le interesa si lo dijo. */
+export function followupNote(site: string, p: IntakePayload): string {
+  return [`Formulario web · ${site}`, p.interest].filter(Boolean).join(' · ');
 }
