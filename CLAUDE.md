@@ -72,7 +72,7 @@ src/app/
     reports/       informe semanal del equipo (admin) y "Mis números" (cada vendedor)
     team/          miembros, roles, invitaciones
     deletions/     registro de borrados (`/deletions`, solo admin; pestaña "Registro" de Ajustes)
-    platform/      panel del super-admin (`/platform`, fuera del riel): Empresas (cifras de cada una, crear, invitar admin, suspender),
+    platform/      panel del super-admin (`/platform`, fuera del riel): Empresas (cifras de cada una, crear, invitar admin, suspender; ficha `/platform/companies/:id` con su equipo y sus sitios web, donde crea las claves sin entrar en la empresa; la guía de Astro también en `/platform/guide`),
                    Usuarios (todas las personas con su rol en cada empresa) y Negocios (todas las empresas, solo lectura); cálculos en `core/platform-stats.ts`
 ```
 
@@ -102,7 +102,7 @@ Dentro de cada empresa:
 | `meta/pricing` | único | `bronze`, `silver`, `gold` (% sobre el precio oficial; por defecto 3/5/7) — solo admin |
 | `leads/{id}/activities/{id}` | historial | `type` (call, whatsapp, email, meeting, note, stage, created, followup), `body`, `from`/`to`, `createdBy`, `createdAt` |
 | `deletions/{id}` | registro de borrados | `kind` (contact, lead, activity, service, member, invoice), `refId`, `label`, `detail` (lo que arrastró), `snapshot` (copia de los datos), `by`, `byName`, `at` — se escribe en el mismo lote que el borrado (`DeletionsService.record`); solo el admin lo lee y nadie lo edita ni lo borra |
-| `intakeKeys/{id}` | sitio web (clave de entrada) | `name`, `domain`, `assigneeId` (vacío = un admin), `active`, `secretHash` (SHA-256; el secreto no se guarda), `createdBy/At`; contadores que escribe la función: `receivedCount`, `lastReceivedAt`, `windowStart/Count` — solo admin lee y edita; no se borra |
+| `intakeKeys/{id}` | sitio web (clave de entrada) | `name`, `domain`, `assigneeId` (vacío = un admin), `active`, `secretHash` (SHA-256; el secreto no se guarda), `createdBy/At`; contadores que escribe la función: `receivedCount`, `lastReceivedAt`, `windowStart/Count` — solo admin (y el super-admin desde la ficha de la empresa en `/platform`) lee y edita; no se borra |
 | `intake/{claveId_envío}` | formulario recibido | los campos del formulario + `keyId`, `site`, `status: processed`, `leadId`, `contactId`, `assigneeId`, `merged`, `receivedAt` — lo escribe solo la función; solo admin lee |
 | `followups/{id}` | próxima acción | `leadId`, `leadName`, `company`, `assigneeId`, `dueAt`, `channel`, `note`, `status: pending\|done\|cancelled`, `completedAt`/`outcome` al hacerlo |
 

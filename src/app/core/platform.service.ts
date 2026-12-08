@@ -15,6 +15,7 @@ import { AuthService } from './auth.service';
 import { FIRESTORE } from './firebase';
 import { LiveQuery, liveQuery, toDate } from './firestore-utils';
 import { mapLead } from './leads.service';
+import { NewSite, SiteKey, cleanDomain, mapSite, randomSecret, sha256Hex } from './sites.service';
 import { MemberRole } from './models';
 import { PlatformInvite, PlatformLead, PlatformMember, PlatformSession } from './platform-stats';
 
@@ -175,6 +176,34 @@ export class PlatformService {
   /** Suspende (nadie de la empresa entra) o reactiva una empresa. Sus datos no se tocan. */
   setActive(tenantId: string, active: boolean): Promise<void> {
     return updateDoc(doc(this.db, 'tenants', tenantId), { active, updatedAt: serverTimestamp() });
+  }
+
+  /** Sitios web de una empresa (claves de `/api/intake`), en vivo. Se cierra con `stop()`. */
+  watchSites(tenantId: string): LiveQuery<SiteKey> {
+    return liveQuery(query(collection(this.db, 'tenants', tenantId, 'intakeKeys'), orderBy('createdAt', 'asc')), mapSite);
+  }
+
+  /**
+   * Crea la clave de un sitio de esa empresa y devuelve el token completo (igual que el admin en
+   * Ajustes → Sitios web). Es la única vez que existe el secreto: solo se guarda su hash.
+   */
+  async createSite(tenantId: string, input: NewSite): Promise<string> {
+    const ref = doc(collection(this.db, 'tenants', tenantId, 'intakeKeys'));
+    const secret = randomSecret();
+    await setDoc(ref, {
+      name: input.name.trim(),
+      domain: cleanDomain(input.domain),
+      assigneeId: input.assigneeId,
+      active: true,
+      secretHash: await sha256Hex(secret),
+      createdBy: this.auth.uid(),
+      createdAt: serverTimestamp(),
+    });
+    return `${tenantId}.${ref.id}.${secret}`;
+  }
+
+  updateSite(tenantId: string, id: string, patch: { assigneeId?: string; active?: boolean }): Promise<void> {
+    return updateDoc(doc(this.db, 'tenants', tenantId, 'intakeKeys', id), { ...patch, updatedAt: serverTimestamp() });
   }
 
   /** Cambia el rol o el acceso de un miembro de una empresa (nunca el propio: lo impiden las reglas). */

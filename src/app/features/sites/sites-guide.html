@@ -1,11 +1,16 @@
-<div class="page page-narrow">
-  <h1 class="page-title">{{ t('nav.settings') }}</h1>
-  <p class="mt-1 max-w-prose text-ink-2">{{ t('guide.intro') }}</p>
-  <app-section-tabs class="mt-3 block" [tabs]="settingsTabs" label="settings.views" />
+<div [class]="embedded() ? 'mt-6 max-w-page-narrow' : 'page page-narrow'">
+  @if (embedded()) {
+    <h2 class="sr-only">{{ t('sites.guideLink') }}</h2>
+    <p class="max-w-prose text-ink-2">{{ t('guide.intro') }}</p>
+  } @else {
+    <h1 class="page-title">{{ t('nav.settings') }}</h1>
+    <p class="mt-1 max-w-prose text-ink-2">{{ t('guide.intro') }}</p>
+    <app-section-tabs class="mt-3 block" [tabs]="settingsTabs" label="settings.views" />
+  }
 
-  <a routerLink="/sites" class="mt-6 inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold text-pen hover:underline">
+  <a [routerLink]="embedded() ? '/platform/companies' : '/sites'" class="mt-6 inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold text-pen hover:underline">
     <svg lucideArrowLeft [size]="16" aria-hidden="true"></svg>
-    {{ t('guide.back') }}
+    {{ t(embedded() ? 'platform.backToCompanies' : 'guide.back') }}
   </a>
 
   <!-- Texto a medida de lectura; tablas y código usan todo el ancho para no cortar líneas. -->
