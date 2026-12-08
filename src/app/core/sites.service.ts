@@ -1,5 +1,8 @@
 import { Service, inject } from '@angular/core';
-import { DocumentData, doc, orderBy, query, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { DocumentData, doc, orderBy, query, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { DeletionsService } from './deletions.service';
+import { FIRESTORE } from './firebase';
+import { t } from './i18n/i18n';
 import { AuthService } from './auth.service';
 import { toDate } from './firestore-utils';
 import { TenantService } from './tenant.service';
@@ -69,6 +72,8 @@ export function cleanDomain(raw: string): string {
 export class SitesService {
   private readonly tenant = inject(TenantService);
   private readonly auth = inject(AuthService);
+  private readonly db = inject(FIRESTORE);
+  private readonly deletions = inject(DeletionsService);
 
   private readonly live = teamQuery(
     () => query(this.tenant.col('intakeKeys'), orderBy('createdAt', 'asc')),
@@ -106,4 +111,28 @@ export class SitesService {
   setActive(id: string, active: boolean): Promise<void> {
     return updateDoc(this.tenant.doc('intakeKeys', id), { active, updatedAt: serverTimestamp() });
   }
+
+  /** Borra un sitio ya desactivado, con su entrada en el Registro. Lo que entró por él se queda. */
+  async remove(s: SiteKey): Promise<void> {
+    const batch = writeBatch(this.db);
+    batch.delete(this.tenant.doc('intakeKeys', s.id));
+    this.deletions.record(batch, { kind: 'site', refId: s.id, label: s.name, detail: siteDetail(s), snapshot: siteSnapshot(s) });
+    await batch.commit();
+  }
+}
+
+/** Resumen de un sitio borrado para el Registro (nunca el hash de la clave). */
+export function siteDetail(s: SiteKey): string {
+  const n = t(s.receivedCount === 1 ? 'sites.received1' : 'sites.receivedN', { n: s.receivedCount });
+  return [s.domain, n].filter(Boolean).join(' · ');
+}
+export function siteSnapshot(s: SiteKey): Record<string, unknown> {
+  return {
+    name: s.name,
+    domain: s.domain,
+    assigneeId: s.assigneeId,
+    receivedCount: s.receivedCount,
+    lastReceivedAt: s.lastReceivedAt,
+    createdAt: s.createdAt,
+  };
 }

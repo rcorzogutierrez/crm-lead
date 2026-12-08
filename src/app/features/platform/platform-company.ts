@@ -255,6 +255,31 @@ export class PlatformCompany {
     el?.focus({ preventScroll: true });
   }
 
+  protected readonly deleteId = signal<string | null>(null);
+  protected readonly deleting = signal(false);
+  protected askDelete(s: SiteKey): void {
+    this.confirmId.set(null);
+    this.deleteId.set(s.id);
+    this.focusLater('site-del-ok-' + s.id);
+  }
+  protected cancelDelete(s: SiteKey): void {
+    this.deleteId.set(null);
+    this.focusLater('site-del-' + s.id);
+  }
+  /** Borra un sitio desactivado (queda en Ajustes → Registro). */
+  protected async remove(s: SiteKey): Promise<void> {
+    this.deleting.set(true);
+    try {
+      await this.platform.deleteSite(this.id(), s);
+      this.deleteId.set(null);
+      this.toast.show(t('sites.deleted', { site: s.name }));
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    } finally {
+      this.deleting.set(false);
+    }
+  }
+
   private focusLater(id: string): void {
     afterNextRender(() => document.getElementById(id)?.focus(), { injector: this.injector });
   }

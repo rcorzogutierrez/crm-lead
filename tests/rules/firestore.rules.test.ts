@@ -1085,12 +1085,12 @@ describe('Sitios web (claves de entrada de leads)', () => {
     await assertFails(setDoc(doc(db(ANA), 'intakeKeys/k3'), key(ANA, { active: false })));
   });
 
-  it('el admin la edita o desactiva, pero no cambia el hash ni la borra; el vendedor no la ve', async () => {
+  it('el admin la edita o desactiva, no cambia el hash y solo borra una desactivada; el vendedor no la ve', async () => {
     await seed({ 'intakeKeys/k1': { ...key(ANA), createdAt: Timestamp.now() } });
+    await assertFails(deleteDoc(doc(db(ANA), 'intakeKeys/k1')));
     await assertSucceeds(updateDoc(doc(db(ANA), 'intakeKeys/k1'), { active: false, name: 'Web', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(db(ANA), 'intakeKeys/k1'), { secretHash: 'b'.repeat(64) }));
     await assertFails(updateDoc(doc(db(ANA), 'intakeKeys/k1'), { receivedCount: 0 }));
-    await assertFails(deleteDoc(doc(db(ANA), 'intakeKeys/k1')));
     await assertFails(getDoc(doc(db(LUIS), 'intakeKeys/k1')));
     await assertFails(updateDoc(doc(db(LUIS), 'intakeKeys/k1'), { active: false }));
   });
@@ -1101,6 +1101,18 @@ describe('Sitios web (claves de entrada de leads)', () => {
     await assertSucceeds(updateDoc(doc(db(RAFA), 'intakeKeys/p1'), { active: false, assigneeId: LUIS, updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(db(RAFA), 'intakeKeys/p1'), { secretHash: 'b'.repeat(64) }));
     await assertFails(setDoc(doc(db(RAFA), 'intakeKeys/p2'), key(RAFA, { assigneeId: STRANGER })));
+    // Borrar: solo desactivado, admin o super-admin, con su entrada en el Registro.
+    await assertSucceeds(updateDoc(doc(db(RAFA), 'intakeKeys/p1'), { active: true, updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(doc(db(RAFA), 'intakeKeys/p1')));
+    await assertSucceeds(updateDoc(doc(db(RAFA), 'intakeKeys/p1'), { active: false, updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(doc(db(LUIS), 'intakeKeys/p1')));
+    const log = { kind: 'site', refId: 'p1', label: 'Web', detail: '', snapshot: {}, by: RAFA, byName: 'Rafa', at: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(db(RAFA), 'deletions/s1'), log));
+    await assertSucceeds(deleteDoc(doc(db(RAFA), 'intakeKeys/p1')));
+    await assertSucceeds(setDoc(doc(db(ANA), 'intakeKeys/p3'), key(ANA, { assigneeId: '' })));
+    await assertSucceeds(updateDoc(doc(db(ANA), 'intakeKeys/p3'), { active: false, updatedAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(db(ANA), 'deletions/s3'), { ...log, refId: 'p3', by: ANA }));
+    await assertSucceeds(deleteDoc(doc(db(ANA), 'intakeKeys/p3')));
     // Y los ve de todas las empresas a la vez; un admin, no.
     await assertSucceeds(getDocs(collectionGroup(db(RAFA), 'intakeKeys')));
     await assertFails(getDocs(collectionGroup(db(ANA), 'intakeKeys')));

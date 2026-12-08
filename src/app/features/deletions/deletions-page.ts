@@ -24,6 +24,7 @@ const KIND_LABEL: Record<DeletionKind, I18nKey> = {
   service: 'deletion.kind.service',
   member: 'deletion.kind.member',
   invoice: 'deletion.kind.invoice',
+  site: 'deletion.kind.site',
 };
 
 /** Fechas de Firestore como texto legible dentro de la copia de los datos. */

@@ -209,11 +209,12 @@
                     <option [value]="m.uid" [selected]="m.uid === s.assigneeId">{{ m.displayName || m.email }}</option>
                   }
                 </select>
-                @if (confirmId() !== s.id) {
+                @if (confirmId() !== s.id && deleteId() !== s.id) {
                   @if (s.active) {
                     <button type="button" class="btn-ghost btn-sm" [id]="'site-off-' + s.id" (click)="askDisable(s)">{{ t('sites.disable') }}</button>
                   } @else {
                     <button type="button" class="btn-secondary btn-sm" (click)="setActive(s, true)">{{ t('sites.enable') }}</button>
+                    <button type="button" class="btn-ghost-danger btn-sm" [id]="'site-del-' + s.id" (click)="askDelete(s)">{{ t('sites.delete') }}</button>
                   }
                 }
               </div>
@@ -222,6 +223,13 @@
                   <p class="min-w-0 basis-full text-sm sm:flex-1 sm:basis-0">{{ t('sites.disableConfirm', { site: s.name }) }}</p>
                   <button type="button" class="btn-ghost btn-sm ms-auto sm:ms-0" (click)="cancelDisable(s)">{{ t('common.cancel') }}</button>
                   <button type="button" class="btn-secondary btn-sm" [id]="'site-off-ok-' + s.id" (click)="setActive(s, false)">{{ t('sites.disable') }}</button>
+                </div>
+              }
+              @if (deleteId() === s.id) {
+                <div class="flex w-full flex-wrap items-center gap-2 rounded-md bg-ribbon-soft px-3 py-2" role="group" [attr.aria-label]="t('sites.delete')">
+                  <p class="min-w-0 basis-full text-sm sm:flex-1 sm:basis-0">{{ t('sites.deleteConfirm', { site: s.name }) }}</p>
+                  <button type="button" class="btn-ghost btn-sm ms-auto sm:ms-0" (click)="cancelDelete(s)">{{ t('common.cancel') }}</button>
+                  <button type="button" class="btn-danger btn-sm" [id]="'site-del-ok-' + s.id" [disabled]="deleting()" (click)="remove(s)">{{ t('sites.delete') }}</button>
                 </div>
               }
             </li>
