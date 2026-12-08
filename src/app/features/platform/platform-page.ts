@@ -1,9 +1,10 @@
 import { Component, computed, effect, inject } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { LucideArrowLeft, LucideLogOut } from '@lucide/angular';
+import { LucideArrowLeft, LucideChevronsUpDown, LucideLogOut } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { t } from '../../core/i18n/i18n';
 import { isClosed } from '../../core/models';
+import { TenantService } from '../../core/tenant.service';
 import { PlatformService } from '../../core/platform.service';
 import { LangSwitch } from '../../shared/lang-switch';
 import { Logo } from '../../shared/logo';
@@ -21,13 +22,14 @@ const PLATFORM_TABS: readonly SectionTab[] = [
  */
 @Component({
   selector: 'app-platform-page',
-  imports: [RouterLink, RouterOutlet, LangSwitch, Logo, SectionTabs, LucideArrowLeft, LucideLogOut],
+  imports: [RouterLink, RouterOutlet, LangSwitch, Logo, SectionTabs, LucideArrowLeft, LucideChevronsUpDown, LucideLogOut],
   templateUrl: './platform-page.html',
   host: { class: 'block min-h-dvh' },
 })
 export class PlatformPage {
   protected readonly auth = inject(AuthService);
   protected readonly platform = inject(PlatformService);
+  protected readonly tenant = inject(TenantService);
   private readonly router = inject(Router);
   protected readonly t = t;
   protected readonly tabs = PLATFORM_TABS;

@@ -1,13 +1,19 @@
-import { Component, effect, inject } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { LucideBuilding2, LucideCheck, LucideChevronRight } from '@lucide/angular';
 import { statusHome } from '../../core/auth.guards';
 import { AuthService, MyTenant } from '../../core/auth.service';
 import { t } from '../../core/i18n/i18n';
+import { PlatformService } from '../../core/platform.service';
 import { TenantService } from '../../core/tenant.service';
 import { UiService } from '../../core/ui.service';
 import { LangSwitch } from '../../shared/lang-switch';
 import { Logo } from '../../shared/logo';
+
+interface Option extends MyTenant {
+  /** Ya es miembro; si no (super-admin), entra como admin de la plataforma. */
+  member: boolean;
+}
 
 /**
  * "¿En qué empresa entras?": la primera vez que entra en este navegador alguien que está
@@ -26,7 +32,7 @@ import { Logo } from '../../shared/logo';
           {{ t('choose.body') }} <span class="font-semibold text-ink">{{ auth.user()?.email }}</span>
         </p>
         <ul class="sheet mt-6 divide-y divide-rule overflow-hidden">
-          @for (c of auth.tenants(); track c.id) {
+          @for (c of options(); track c.id) {
             @let here = isCurrent(c);
             <li>
               <button
@@ -42,6 +48,8 @@ import { Logo } from '../../shared/logo';
                   <span class="block truncate font-semibold">{{ c.name }}</span>
                   @if (here) {
                     <span class="block text-xs text-ink-2">{{ t('choose.current') }}</span>
+                  } @else if (!c.member) {
+                    <span class="block text-xs text-ink-2">{{ t('choose.asPlatform') }}</span>
                   }
                 </span>
                 @if (here) {
@@ -68,6 +76,7 @@ import { Logo } from '../../shared/logo';
 })
 export class SelectCompany {
   protected readonly auth = inject(AuthService);
+  private readonly platform = inject(PlatformService);
   private readonly tenant = inject(TenantService);
   private readonly ui = inject(UiService);
   private readonly router = inject(Router);
@@ -77,20 +86,33 @@ export class SelectCompany {
     effect(() => {
       const s = this.auth.status();
       // Aquí se llega eligiendo (`choose`) o para cambiar siendo miembro; el resto, a su pantalla.
-      if (s === 'member' || s === 'choose' || s === 'loading') return;
+      if (s === 'member' || s === 'choose' || s === 'loading' || (s === 'pending' && this.auth.platformAdmin())) return;
       const home = statusHome(s);
       if (home) void this.router.navigateByUrl(home);
     });
   }
 
+  /** Sus empresas; el super-admin ve todas las activas (en las que no está, entra como admin). */
+  protected readonly options = computed<Option[]>(() => {
+    const mine = this.auth.tenants().map((c) => ({ ...c, member: true }));
+    if (!this.auth.platformAdmin()) return mine;
+    const ids = new Set(mine.map((c) => c.id));
+    const others = this.platform
+      .tenants()
+      .filter((c) => c.active && !ids.has(c.id))
+      .map((c) => ({ id: c.id, name: c.name, member: false }));
+    return [...mine, ...others].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  });
+
   protected isCurrent(c: MyTenant): boolean {
     return this.auth.status() === 'member' && this.tenant.id() === c.id;
   }
 
-  protected async enter(c: MyTenant): Promise<void> {
+  protected async enter(c: Option): Promise<void> {
     this.ui.captureOpen.set(false);
     if (!this.isCurrent(c)) {
-      this.auth.enterTenant(c.id);
+      if (c.member) this.auth.enterTenant(c.id);
+      else await this.auth.enterAsPlatform(c.id);
       await this.auth.settled();
     }
     if (this.auth.status() === 'member') void this.router.navigateByUrl('/today');

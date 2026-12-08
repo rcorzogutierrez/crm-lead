@@ -43,7 +43,8 @@ export const chooseGuard: CanActivateFn = async () => {
   const router = inject(Router);
   await auth.settled();
   const s = auth.status();
-  if (s === 'choose' || (s === 'member' && auth.tenants().length > 1)) return true;
+  // El super-admin elige entre todas las empresas, aunque aún no esté en ninguna.
+  if (s === 'choose' || (s === 'member' && auth.canSwitch()) || (s === 'pending' && auth.platformAdmin())) return true;
   return router.parseUrl(statusHome(s) ?? '/login');
 };
 

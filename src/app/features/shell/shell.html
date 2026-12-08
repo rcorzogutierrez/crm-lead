@@ -14,7 +14,7 @@
     <div class="min-w-0 flex-1">
       <span class="date-face block text-[1.0625rem] leading-tight font-bold tracking-tight">CRM Lead</span>
       @if (tenant.name(); as company) {
-        @if (auth.tenants().length > 1) {
+        @if (auth.canSwitch()) {
           <a
             routerLink="/select-company"
             class="-mx-1.5 flex min-h-8 items-center gap-1 rounded-md px-1.5 text-[0.8125rem] font-medium text-rail-muted hover:bg-rail-ink/8 hover:text-rail-ink"
@@ -128,7 +128,7 @@
             <svg lucideKeyRound [size]="18" [strokeWidth]="1.75"></svg>
             {{ t(pwLabel()) }}
           </button>
-          @if (auth.tenants().length > 1) {
+          @if (auth.canSwitch()) {
             <a routerLink="/select-company" class="flex h-11 w-full items-center gap-3 border-t border-rule px-4 text-sm font-semibold hover:bg-sheet-2" (click)="accountOpen.set(false)">
               <svg lucideChevronsUpDown [size]="18" [strokeWidth]="1.75"></svg>
               {{ t('shell.changeCompany') }}

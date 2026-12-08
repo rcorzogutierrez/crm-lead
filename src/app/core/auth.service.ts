@@ -127,6 +127,8 @@ export class AuthService {
   readonly platformAdmin = this._platformAdmin.asReadonly();
   /** Empresas activas en las que tiene acceso, por nombre. Con más de una aparece el selector. */
   readonly tenants = this._tenants.asReadonly();
+  /** Puede cambiar de empresa: está en varias, o es el super-admin (entra en cualquiera). */
+  readonly canSwitch = computed(() => this._tenants().length > 1 || this._platformAdmin());
   readonly uid = computed(() => this._user()?.uid ?? '');
   readonly isAdmin = computed(() => this._member()?.role === 'admin');
   /** Si la cuenta tiene contraseña (además o en lugar de Google). */

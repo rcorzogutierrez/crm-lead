@@ -2,10 +2,14 @@
   <app-logo [size]="28" />
   <span class="date-face text-base font-bold">CRM Lead</span>
   <app-lang-switch tone="rail" class="ml-auto" />
-  @if (auth.status() === 'member') {
-    <a routerLink="/today" class="inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-rail-ink hover:bg-rail-ink/10 sm:px-3" [attr.aria-label]="t('platform.backToApp')">
-      <svg lucideArrowLeft [size]="16" aria-hidden="true"></svg>
-      <span class="hidden sm:inline">{{ t('platform.backToApp') }}</span>
+  <a routerLink="/select-company" class="inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-rail-ink hover:bg-rail-ink/10 sm:px-3" [attr.aria-label]="t('shell.changeCompany')">
+    <svg lucideChevronsUpDown [size]="16" aria-hidden="true"></svg>
+    <span class="hidden sm:inline">{{ t('shell.changeCompany') }}</span>
+  </a>
+  @if (auth.status() === 'member' && tenant.name(); as company) {
+    <a routerLink="/today" class="inline-flex h-9 min-w-9 max-w-64 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-rail-ink hover:bg-rail-ink/10 sm:px-3" [attr.aria-label]="t('platform.goTo', { name: company })">
+      <svg lucideArrowLeft class="shrink-0" [size]="16" aria-hidden="true"></svg>
+      <span class="hidden truncate sm:inline">{{ t('platform.goTo', { name: company }) }}</span>
     </a>
   }
   <button type="button" class="btn-icon size-9 text-rail-muted hover:bg-rail-ink/10 hover:text-rail-ink" (click)="signOut()" [attr.aria-label]="t('shell.signOut')" [title]="t('shell.signOut')">
