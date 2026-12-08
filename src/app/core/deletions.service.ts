@@ -6,7 +6,7 @@ import { toDate } from './firestore-utils';
 import { I18nKey, intlLocale, t } from './i18n/i18n';
 import { teamQuery } from './team-query';
 
-export type DeletionKind = 'contact' | 'lead' | 'activity' | 'service' | 'member' | 'invoice';
+export type DeletionKind = 'contact' | 'lead' | 'activity' | 'service' | 'member' | 'invoice' | 'site';
 
 /** Entrada del registro de borrados (`deletions/{id}`): qué, quién, cuándo y una copia de los datos. */
 export interface Deletion {

@@ -15,7 +15,8 @@ import { AuthService } from './auth.service';
 import { FIRESTORE } from './firebase';
 import { LiveQuery, liveQuery, toDate } from './firestore-utils';
 import { mapLead } from './leads.service';
-import { NewSite, SiteKey, cleanDomain, mapSite, randomSecret, sha256Hex } from './sites.service';
+import { NewSite, SiteKey, cleanDomain, mapSite, randomSecret, sha256Hex, siteDetail, siteSnapshot } from './sites.service';
+import { plainSnapshot } from './deletions.service';
 import { MemberRole } from './models';
 import { PlatformInvite, PlatformLead, PlatformMember, PlatformSession, PlatformSite } from './platform-stats';
 
@@ -187,6 +188,24 @@ export class PlatformService {
   /** Suspende (nadie de la empresa entra) o reactiva una empresa. Sus datos no se tocan. */
   setActive(tenantId: string, active: boolean): Promise<void> {
     return updateDoc(doc(this.db, 'tenants', tenantId), { active, updatedAt: serverTimestamp() });
+  }
+
+  /** Borra un sitio ya desactivado de esa empresa, con su entrada en el Registro de la empresa. */
+  async deleteSite(tenantId: string, s: SiteKey): Promise<void> {
+    const user = this.auth.user();
+    const batch = writeBatch(this.db);
+    batch.delete(doc(this.db, 'tenants', tenantId, 'intakeKeys', s.id));
+    batch.set(doc(collection(this.db, 'tenants', tenantId, 'deletions')), {
+      kind: 'site',
+      refId: s.id,
+      label: s.name.slice(0, 300),
+      detail: siteDetail(s).slice(0, 1000),
+      snapshot: plainSnapshot(siteSnapshot(s)),
+      by: this.auth.uid(),
+      byName: (user?.displayName || user?.email || '').slice(0, 200),
+      at: serverTimestamp(),
+    });
+    await batch.commit();
   }
 
   /** Sitios web de una empresa (claves de `/api/intake`), en vivo. Se cierra con `stop()`. */

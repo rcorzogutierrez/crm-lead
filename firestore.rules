@@ -657,9 +657,10 @@ service cloud.firestore {
       // de los datos. Cualquiera anota los suyos; solo el admin lo lee y nadie lo edita ni lo borra.
       match /deletions/{entryId} {
         allow read: if isAdmin();
-        allow create: if isMember()
+        // El super-admin también deja su entrada (al borrar un sitio desde /platform).
+        allow create: if (isMember() || isPlatformAdmin())
           && request.resource.data.keys().hasOnly(['kind', 'refId', 'label', 'detail', 'snapshot', 'by', 'byName', 'at'])
-          && request.resource.data.kind in ['contact', 'lead', 'activity', 'service', 'member', 'invoice']
+          && request.resource.data.kind in ['contact', 'lead', 'activity', 'service', 'member', 'invoice', 'site']
           && isString(request.resource.data.refId, 200)
           && isString(request.resource.data.label, 300)
           && isString(request.resource.data.detail, 1000)
@@ -673,7 +674,8 @@ service cloud.firestore {
       // ---- Sitios web (entrada de leads) ----
       // Una clave por sitio. El admin la crea con el hash SHA-256 del secreto (el secreto nunca se
       // guarda) y cambia nombre, dominio, responsable o la desactiva. La función `intake` (Admin
-      // SDK, sin reglas) es la única que escribe sus contadores y las entradas. Nada se borra.
+      // SDK, sin reglas) es la única que escribe sus contadores y las entradas. Un sitio desactivado
+      // se puede borrar (admin o super-admin); lo que ya entró por él se queda.
       function intakeKeyOk(d) {
         return isString(d.name, 80) && d.name.size() > 0
           && isString(d.domain, 200)
@@ -695,7 +697,8 @@ service cloud.firestore {
         allow update: if (isAdmin() || isPlatformAdmin())
           && changedOnly(['name', 'domain', 'assigneeId', 'active', 'updatedAt'])
           && intakeKeyOk(request.resource.data);
-        allow delete: if false;
+        // Solo un sitio ya desactivado (su clave ya no sirve); deja su entrada en el Registro.
+        allow delete: if (isAdmin() || isPlatformAdmin()) && resource.data.active == false;
       }
       // Lo que llegó de cada formulario (con el negocio que creó). Solo lo lee el admin.
       match /intake/{entryId} {
