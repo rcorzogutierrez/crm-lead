@@ -19,6 +19,9 @@
               @if (m.uid === auth.uid()) {
                 <span class="font-normal text-ink-3">{{ t('team.you') }}</span>
               }
+              @if (m.platform) {
+                <span class="inline-flex h-5 items-center rounded bg-pen-soft px-1.5 text-xs font-semibold text-pen" [title]="t('team.platformHint')">{{ t('team.platformTag') }}</span>
+              }
               @if (!m.active) {
                 <span class="inline-flex h-5 items-center rounded border border-rule-strong px-1.5 text-xs font-semibold text-ink-2">{{ t('team.noAccessTag') }}</span>
               }

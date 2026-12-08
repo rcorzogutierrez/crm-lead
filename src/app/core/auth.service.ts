@@ -26,6 +26,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
 } from 'firebase/firestore';
 import { AUTH, FIRESTORE } from './firebase';
@@ -466,6 +467,39 @@ export class AuthService {
     const pick = list.length === 1 ? list[0].id : list.find((t) => t.id === saved)?.id;
     if (pick) this.watchMember(pick, user.uid);
     else this.setStatus('choose');
+  }
+
+  /**
+   * El super-admin entra en cualquier empresa activa como admin, sin invitación: crea (o
+   * reactiva) su ficha marcada `platform` y pasa a ella. Su equipo lo ve como "Plataforma".
+   */
+  async enterAsPlatform(tenantId: string): Promise<void> {
+    const user = this._user();
+    if (!user || !this._platformAdmin()) return;
+    const ref = doc(this.db, 'tenants', tenantId, 'members', user.uid);
+    const snap = await getDoc(ref);
+    const d = snap.data();
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        uid: user.uid,
+        email: user.email ?? '',
+        displayName: user.displayName || (user.email ?? ''),
+        photoURL: user.photoURL ?? null,
+        role: 'admin',
+        active: true,
+        platform: true,
+        createdAt: serverTimestamp(),
+      });
+    } else if (d?.['active'] !== true || d?.['role'] !== 'admin' || d?.['platform'] !== true) {
+      await updateDoc(ref, { role: 'admin', active: true, platform: true });
+    }
+    try {
+      localStorage.setItem(TENANT_KEY, tenantId);
+    } catch {
+      // Sin localStorage: entra igual si es su única empresa; si no, elige.
+    }
+    if (this._tenants().some((t) => t.id === tenantId)) this.enterTenant(tenantId);
+    else await this.recheck();
   }
 
   /**

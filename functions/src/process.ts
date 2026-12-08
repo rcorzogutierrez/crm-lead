@@ -72,12 +72,39 @@ export async function processIntake(
       tx.get(members.where('role', '==', 'admin').where('active', '==', true)),
     ]);
     const active = new Set(candidateSnaps.filter((s) => s.get('active') === true).map((s) => s.id));
-    const assigneeId = pickAssignee(
+    let assigneeId = pickAssignee(
       (contactSnap?.get('assigneeId') as string | undefined) ?? null,
       (key['assigneeId'] as string | undefined) || null,
       adminsSnap.docs.map((d) => d.id),
       (uid) => active.has(uid),
     );
+    // Nadie de la empresa con acceso todavía (su admin no ha entrado): el negocio no se pierde,
+    // va al super-admin que creó la empresa, que entra en ella como admin de la plataforma.
+    // Si ya estaba y el admin de la empresa le quitó el acceso, se respeta (503).
+    let joinOwner: Record<string, unknown> | null = null;
+    if (!assigneeId) {
+      const owner = tenantSnap.get('createdBy');
+      if (typeof owner === 'string' && owner) {
+        const [ownerAdmin, ownerMember] = await Promise.all([
+          tx.get(db.collection('platformAdmins').doc(owner)),
+          tx.get(members.doc(owner)),
+        ]);
+        if (ownerAdmin.exists && !ownerMember.exists) {
+          assigneeId = owner;
+          const email = String(ownerAdmin.get('email') ?? '');
+          joinOwner = {
+            uid: owner,
+            email,
+            displayName: String(ownerAdmin.get('displayName') ?? email),
+            photoURL: null,
+            role: 'admin',
+            active: true,
+            platform: true,
+            createdAt: FieldValue.serverTimestamp(),
+          };
+        }
+      }
+    }
     if (!assigneeId) throw new HttpError(503, 'no-assignee');
 
     // Si ya tiene un negocio abierto con ese vendedor, no abrimos otro.
@@ -90,6 +117,7 @@ export async function processIntake(
       : undefined;
 
     // --- Escrituras ---
+    if (joinOwner) tx.set(members.doc(assigneeId), joinOwner);
     const site = typeof key['name'] === 'string' && key['name'] ? key['name'] : keyId;
     const stamp = FieldValue.serverTimestamp();
     const nowTs = Timestamp.fromMillis(now);

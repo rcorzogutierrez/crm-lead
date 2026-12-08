@@ -17,7 +17,7 @@ import { LiveQuery, liveQuery, toDate } from './firestore-utils';
 import { mapLead } from './leads.service';
 import { NewSite, SiteKey, cleanDomain, mapSite, randomSecret, sha256Hex } from './sites.service';
 import { MemberRole } from './models';
-import { PlatformInvite, PlatformLead, PlatformMember, PlatformSession } from './platform-stats';
+import { PlatformInvite, PlatformLead, PlatformMember, PlatformSession, PlatformSite } from './platform-stats';
 
 /**
  * Empresa de un documento de una consulta de grupo (`tenants/{t}/<colección>/{id}`). Las
@@ -39,6 +39,7 @@ interface PlatformQueries {
   invites: LiveQuery<PlatformInvite>;
   sessions: LiveQuery<PlatformSession>;
   leads: LiveQuery<PlatformLead>;
+  sites: LiveQuery<PlatformSite>;
 }
 
 /** Empresa (tenant) vista desde la plataforma. */
@@ -76,6 +77,9 @@ export class PlatformService {
   readonly invites = computed(() => inTenant(this.current()?.invites.data() ?? []));
   readonly sessions = computed(() => inTenant(this.current()?.sessions.data() ?? []));
   readonly leads = computed(() => inTenant(this.current()?.leads.data() ?? []));
+  /** Sitios web conectados de todas las empresas (para la puesta en marcha). */
+  readonly sites = computed(() => inTenant(this.current()?.sites.data() ?? []));
+  readonly sitesLoading = () => this.current()?.sites.loading() ?? true;
   /** El equipo (miembros e invitaciones) aún no ha llegado. */
   readonly teamLoading = () => {
     const q = this.current();
@@ -128,6 +132,7 @@ export class PlatformService {
           photoURL: d['photoURL'] ?? null,
           role: d['role'] === 'admin' ? 'admin' : 'member',
           active: d['active'] === true,
+          platform: d['platform'] === true,
         })),
         invites: liveQuery(collectionGroup(this.db, 'invites'), (id, d, ref) => ({
           tenantId: tenantOf(ref),
@@ -140,6 +145,12 @@ export class PlatformService {
           signInAt: toDate(d['signInAt']),
         })),
         leads: liveQuery(collectionGroup(this.db, 'leads'), (id, d, ref) => ({ ...mapLead(id, d), tenantId: tenantOf(ref) })),
+        sites: liveQuery(collectionGroup(this.db, 'intakeKeys'), (id, d, ref) => ({
+          tenantId: tenantOf(ref),
+          id,
+          active: d['active'] === true,
+          receivedCount: typeof d['receivedCount'] === 'number' ? d['receivedCount'] : 0,
+        })),
       }));
       this.current.set(q);
       onCleanup(() => Object.values(q).forEach((x) => x.stop()));

@@ -17,6 +17,39 @@ export interface PlatformMember {
   photoURL: string | null;
   role: MemberRole;
   active: boolean;
+  /** Es el super-admin, que entró desde la plataforma. */
+  platform: boolean;
+}
+
+/** Sitio web conectado (clave de entrada) de una empresa, visto desde la plataforma. */
+export interface PlatformSite {
+  tenantId: string;
+  id: string;
+  active: boolean;
+  receivedCount: number;
+}
+
+/** Puesta en marcha de una empresa: qué falta para que reciba formularios de su sitio. */
+export type SetupStep = 'admin' | 'site' | 'form';
+export interface Setup {
+  admin: boolean;
+  site: boolean;
+  form: boolean;
+  /** Primer paso pendiente; `null` = lista. */
+  next: SetupStep | null;
+}
+
+/**
+ * 1) Alguien de la empresa con acceso de admin (su admin, o el super-admin que entró),
+ * 2) un sitio conectado (clave activa), 3) ya llegó algún formulario.
+ */
+export function setupOf(tenantId: string, members: readonly PlatformMember[], sites: readonly PlatformSite[]): Setup {
+  const admin = members.some((m) => m.tenantId === tenantId && m.role === 'admin' && m.active);
+  const own = sites.filter((s) => s.tenantId === tenantId);
+  const site = own.some((s) => s.active);
+  const form = own.some((s) => s.receivedCount > 0);
+  const next: SetupStep | null = !admin ? 'admin' : !site ? 'site' : !form ? 'form' : null;
+  return { admin, site, form, next };
 }
 
 export interface PlatformInvite {
