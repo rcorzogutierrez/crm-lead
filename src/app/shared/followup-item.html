@@ -7,7 +7,7 @@
     <app-channel-icon [type]="fu().channel" />
   </span>
 
-  <div class="min-w-0 flex-1 max-sm:basis-[calc(100%-2.75rem)]">
+  <div class="min-w-0 grow basis-64 max-sm:basis-[calc(100%-2.75rem)]">
     <p class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
       @if (showLead()) {
         <a [routerLink]="['/leads', fu().leadId]" class="font-semibold text-ink hover:text-pen hover:underline">{{ fu().leadName }}</a>
@@ -27,6 +27,23 @@
         · {{ fu().note }}
       }
     </p>
+    <!-- Lo que escribió en el formulario web: se lee antes de llamar sin abrir la ficha. -->
+    @if (showLead() && web()?.message) {
+      <p class="mt-0.5 line-clamp-2 max-w-prose text-[0.8125rem] break-words text-ink-2">{{ web()!.message }}</p>
+    }
+    @if (showLead() && lead()) {
+      <button
+        type="button"
+        class="-ml-1 mt-0.5 inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-[0.8125rem] font-semibold text-pen hover:underline"
+        [attr.aria-expanded]="mode() === 'details'"
+        [attr.aria-controls]="'details-' + fu().id"
+        [attr.aria-label]="t('fu.detailsOf', { name: fu().leadName })"
+        (click)="open('details')"
+      >
+        <svg lucideInfo [size]="14" aria-hidden="true"></svg>
+        {{ t('fu.details') }}
+      </button>
+    }
   </div>
 
   <div class="relative z-[2] flex shrink-0 items-center gap-1 max-sm:w-full max-sm:pl-11">
@@ -65,6 +82,65 @@
     </button>
   </div>
 </div>
+
+@if (mode() === 'details' && lead(); as l) {
+  <div [id]="'details-' + fu().id" class="mb-3 ml-11 rounded-lg border border-rule bg-paper p-3 max-sm:ml-0">
+    <dl class="space-y-2.5 text-sm">
+      @if (web(); as w) {
+        @if (w.interest) {
+          <div>
+            <dt class="text-xs text-ink-2">{{ t('web.interest') }}</dt>
+            <dd class="font-semibold break-words">{{ w.interest }}</dd>
+          </div>
+        }
+        <div>
+          <dt class="text-xs text-ink-2">{{ t('web.message') }}</dt>
+          <dd class="max-w-prose break-words whitespace-pre-line" [class.text-ink-3]="!w.message">{{ w.message || t('web.noMessage') }}</dd>
+        </div>
+        @for (f of w.fields; track $index) {
+          <div>
+            <dt class="text-xs break-words text-ink-2 sm:max-w-48">{{ f.label }}</dt>
+            <dd class="max-w-prose break-words whitespace-pre-line">{{ f.value }}</dd>
+          </div>
+        }
+      }
+      @if (l.company) {
+        <div>
+          <dt class="text-xs text-ink-2">{{ t('field.company') }}</dt>
+          <dd class="break-words">{{ l.company }}</dd>
+        </div>
+      }
+      @if (l.phone) {
+        <div>
+          <dt class="text-xs text-ink-2">{{ t('field.phoneWa') }}</dt>
+          <dd class="tabular"><a [href]="tel()" class="inline-block min-h-6 font-semibold text-pen hover:underline">{{ l.phone }}</a></dd>
+        </div>
+      }
+      @if (l.email) {
+        <div>
+          <dt class="text-xs text-ink-2">{{ t('field.email') }}</dt>
+          <dd class="break-all"><a [href]="mail()" class="inline-block min-h-6 font-semibold text-pen hover:underline">{{ l.email }}</a></dd>
+        </div>
+      }
+      @if (l.notes) {
+        <div>
+          <dt class="text-xs text-ink-2">{{ t('field.notes') }}</dt>
+          <dd class="max-w-prose break-words whitespace-pre-line">{{ l.notes }}</dd>
+        </div>
+      }
+      <div>
+        <dt class="text-xs text-ink-2">{{ t('field.assignee') }}</dt>
+        <dd>{{ members.name(l.assigneeId) }}</dd>
+      </div>
+    </dl>
+    <div class="mt-3 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+      @if (auth.isAdmin()) {
+        <p class="mr-auto text-xs text-ink-3">{{ t('fu.reassignHint') }}</p>
+      }
+      <a class="btn-secondary btn-sm" [routerLink]="['/leads', l.id]">{{ t('fu.openDeal') }}</a>
+    </div>
+  </div>
+}
 
 @if (mode() === 'snooze') {
   <div class="mb-3 ml-11 flex flex-wrap max-sm:ml-0 items-center gap-1.5 rounded-lg bg-sheet-2 p-2">

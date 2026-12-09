@@ -4,10 +4,12 @@ import { RouterLink } from '@angular/router';
 import {
   LucideCalendarClock,
   LucideCheck,
+  LucideInfo,
   LucideMessageCircle,
   LucidePhone,
   LucideX,
 } from '@lucide/angular';
+import { AuthService } from '../core/auth.service';
 import { Clock } from '../core/clock.service';
 import { dueLabel, dueState, presetDate, timeLabel } from '../core/dates';
 import { firestoreErrorMessage } from '../core/firestore-utils';
@@ -23,7 +25,7 @@ import { ChannelPicker } from './channel-picker';
 import { telHref, whatsappHref } from './contact-links';
 import { WhenPicker } from './when-picker';
 
-type Mode = 'idle' | 'complete' | 'snooze';
+type Mode = 'idle' | 'complete' | 'snooze' | 'details';
 
 /**
  * Una entrada de la agenda: a quién, por qué canal y qué hacer.
@@ -31,11 +33,12 @@ type Mode = 'idle' | 'complete' | 'snooze';
  */
 @Component({
   selector: 'app-followup-item',
-  imports: [RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideCheck, LucideCalendarClock, LucidePhone, LucideMessageCircle, LucideX],
+  imports: [RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideCheck, LucideInfo, LucideCalendarClock, LucidePhone, LucideMessageCircle, LucideX],
   templateUrl: './followup-item.html',
   host: { class: 'block' },
 })
 export class FollowUpItem {
+  protected readonly auth = inject(AuthService);
   private readonly clock = inject(Clock);
   private readonly followUps = inject(FollowUpsService);
   private readonly leads = inject(LeadsService);
@@ -64,6 +67,9 @@ export class FollowUpItem {
    * follow-up sobre la venta cerrada sino, si quiere algo más, un negocio nuevo con el contacto.
    */
   protected readonly afterSale = computed(() => this.lead()?.stage === 'won' && !!this.lead()?.contactId);
+  /** Lo que mandó el formulario del sitio web, si el negocio entró por ahí. */
+  protected readonly web = computed(() => this.lead()?.origin ?? null);
+  protected readonly mail = computed(() => (this.lead()?.email ? `mailto:${this.lead()!.email}` : ''));
   protected readonly tel = computed(() => telHref(this.lead()?.phone ?? ''));
   protected readonly wa = computed(() => whatsappHref(this.lead()?.phone ?? ''));
   protected readonly state = computed(() => dueState(this.fu().dueAt, this.clock.now()));
