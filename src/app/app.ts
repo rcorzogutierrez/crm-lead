@@ -1,12 +1,14 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { LucideX } from '@lucide/angular';
+import { LucideRefreshCw, LucideX } from '@lucide/angular';
+import { AppVersionService } from './core/app-version';
 import { t } from './core/i18n/i18n';
+import { IdleService } from './core/idle.service';
 import { ToastService } from './core/toast.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, LucideX],
+  imports: [RouterOutlet, LucideRefreshCw, LucideX],
   template: `
     <router-outlet />
     <div
@@ -14,6 +16,24 @@ import { ToastService } from './core/toast.service';
       aria-live="polite"
       role="status"
     >
+      <!-- Versión nueva publicada: se queda hasta que se actualiza o se pospone (no compite con el aviso de inactividad) -->
+      @if (version.available() && idle.remaining() === null) {
+        <div class="toast pointer-events-auto flex w-full max-w-md flex-wrap items-start gap-x-3 gap-y-2 rounded-lg bg-ink py-3 pr-2.5 pl-4 text-sm text-white shadow-lift">
+          <svg lucideRefreshCw [size]="18" class="mt-0.5 shrink-0 text-highlight" aria-hidden="true"></svg>
+          <p class="min-w-56 flex-1">
+            <span class="block font-bold">{{ t('update.title') }}</span>
+            <span class="block text-white/75">{{ t('update.body') }}</span>
+          </p>
+          <div class="ml-auto flex shrink-0 items-center gap-1">
+            <button type="button" class="btn btn-sm px-3 font-medium text-white/80 hover:bg-white/10 hover:text-white" (click)="version.later()">
+              {{ t('update.later') }}
+            </button>
+            <button type="button" class="btn btn-sm bg-white px-3 font-bold text-ink hover:bg-white/90" (click)="version.reload()">
+              {{ t('update.reload') }}
+            </button>
+          </div>
+        </div>
+      }
       @for (toast of toasts.toasts(); track toast.id) {
         <div
           class="toast pointer-events-auto flex max-w-md items-center gap-3 rounded-lg py-2.5 pr-2 pl-4 text-sm font-medium shadow-lift"
@@ -35,5 +55,11 @@ import { ToastService } from './core/toast.service';
 })
 export class App {
   protected readonly toasts = inject(ToastService);
+  protected readonly version = inject(AppVersionService);
+  protected readonly idle = inject(IdleService);
   protected readonly t = t;
+
+  constructor() {
+    this.version.start();
+  }
 }
