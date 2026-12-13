@@ -1,13 +1,13 @@
 import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
-import { LucideCopy, LucideGlobe, LucideKeyRound } from '@lucide/angular';
+import { LucideCopy, LucideGlobe, LucideKeyRound, LucideMail } from '@lucide/angular';
 import { Clock } from '../../core/clock.service';
 import { agoLabel, fullLabel } from '../../core/dates';
 import { firestoreErrorMessage } from '../../core/firestore-utils';
 import { t } from '../../core/i18n/i18n';
 import { MembersService } from '../../core/members.service';
-import { NewSite, SiteKey, SitesService } from '../../core/sites.service';
+import { MAX_NOTIFY_EMAILS, NewSite, SiteKey, SitesService, parseEmails } from '../../core/sites.service';
 import { ToastService } from '../../core/toast.service';
 import { EmptyState } from '../../shared/empty-state';
 import { SETTINGS_TABS, SectionTabs } from '../../shared/section-tabs';
@@ -24,7 +24,7 @@ interface Revealed {
  */
 @Component({
   selector: 'app-sites-page',
-  imports: [RouterLink, FormField, EmptyState, SectionTabs, LucideCopy, LucideGlobe, LucideKeyRound],
+  imports: [RouterLink, FormField, EmptyState, SectionTabs, LucideCopy, LucideGlobe, LucideKeyRound, LucideMail],
   templateUrl: './sites-page.html',
 })
 export class SitesPage {
@@ -110,6 +110,7 @@ export class SitesPage {
   }
 
   protected askDisable(s: SiteKey): void {
+    this.notifyId.set(null);
     this.confirmId.set(s.id);
     this.focusLater('site-off-ok-' + s.id);
   }
@@ -131,6 +132,7 @@ export class SitesPage {
   protected readonly deleting = signal(false);
   protected askDelete(s: SiteKey): void {
     this.confirmId.set(null);
+    this.notifyId.set(null);
     this.deleteId.set(s.id);
     this.focusLater('site-del-ok-' + s.id);
   }
@@ -149,6 +151,51 @@ export class SitesPage {
       this.toast.error(firestoreErrorMessage(err));
     } finally {
       this.deleting.set(false);
+    }
+  }
+
+  // ---- Avisos por email (panel en línea bajo el sitio) ----
+  protected readonly maxEmails = MAX_NOTIFY_EMAILS;
+  protected readonly notifyId = signal<string | null>(null);
+  protected readonly notifyAssignee = signal(true);
+  protected readonly notifyEmails = signal('');
+  protected readonly notifyError = signal('');
+  protected readonly savingNotify = signal(false);
+
+  /** "Aviso por email al responsable y a rafa@acme.com" o "Sin aviso por email". */
+  protected notifyLine(s: SiteKey): string {
+    const who = s.notifyEmails.join(', ');
+    if (s.notifyAssignee) return who ? t('sites.notifyToOwnerAnd', { who }) : t('sites.notifyToOwner');
+    return who ? t('sites.notifyTo', { who }) : t('sites.notifyNone');
+  }
+
+  protected openNotify(s: SiteKey): void {
+    this.confirmId.set(null);
+    this.deleteId.set(null);
+    this.notifyAssignee.set(s.notifyAssignee);
+    this.notifyEmails.set(s.notifyEmails.join(', '));
+    this.notifyError.set('');
+    this.notifyId.set(s.id);
+    this.focusLater('site-notify-me-' + s.id);
+  }
+  protected closeNotify(s: SiteKey): void {
+    this.notifyId.set(null);
+    this.focusLater('site-notify-' + s.id);
+  }
+  protected async saveNotify(s: SiteKey, event: Event): Promise<void> {
+    event.preventDefault();
+    const { emails, bad } = parseEmails(this.notifyEmails());
+    if (bad.length) return this.notifyError.set(t('sites.notifyBad', { list: bad.join(', ') }));
+    if (emails.length > MAX_NOTIFY_EMAILS) return this.notifyError.set(t('sites.notifyMax', { n: MAX_NOTIFY_EMAILS }));
+    this.savingNotify.set(true);
+    try {
+      await this.sites.setNotify(s.id, this.notifyAssignee(), emails);
+      this.toast.show(t('sites.notifySaved', { site: s.name }));
+      this.closeNotify(s);
+    } catch (err) {
+      this.notifyError.set(firestoreErrorMessage(err));
+    } finally {
+      this.savingNotify.set(false);
     }
   }
 

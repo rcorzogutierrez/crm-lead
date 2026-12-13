@@ -681,13 +681,17 @@ service cloud.firestore {
           && isString(d.domain, 200)
           && isString(d.assigneeId, 128)
           && (d.assigneeId == '' || exists(memberPath(d.assigneeId)))
-          && d.active is bool;
+          && d.active is bool
+          // Aviso por email de cada lead (lo lee la función): al responsable y hasta 5 correos más.
+          && d.get('notifyAssignee', true) is bool
+          && d.get('notifyEmails', []) is list
+          && d.get('notifyEmails', []).size() <= 5;
       }
       // El super-admin también las crea y gestiona desde la ficha de la empresa en /platform.
       match /intakeKeys/{keyId} {
         allow read: if isAdmin() || isPlatformAdmin();
         allow create: if (isAdmin() || isPlatformAdmin())
-          && request.resource.data.keys().hasOnly(['name', 'domain', 'assigneeId', 'active', 'secretHash', 'createdBy', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['name', 'domain', 'assigneeId', 'active', 'notifyAssignee', 'notifyEmails', 'secretHash', 'createdBy', 'createdAt'])
           && intakeKeyOk(request.resource.data)
           && request.resource.data.active == true
           && request.resource.data.secretHash is string
@@ -695,7 +699,7 @@ service cloud.firestore {
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time;
         allow update: if (isAdmin() || isPlatformAdmin())
-          && changedOnly(['name', 'domain', 'assigneeId', 'active', 'updatedAt'])
+          && changedOnly(['name', 'domain', 'assigneeId', 'active', 'notifyAssignee', 'notifyEmails', 'updatedAt'])
           && intakeKeyOk(request.resource.data);
         // Solo un sitio ya desactivado (su clave ya no sirve); deja su entrada en el Registro.
         allow delete: if (isAdmin() || isPlatformAdmin()) && resource.data.active == false;

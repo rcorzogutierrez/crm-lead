@@ -20,6 +20,10 @@ export interface SiteKey {
   /** Vendedor que recibe sus negocios; vacío = un admin (que luego reparte). */
   assigneeId: string;
   active: boolean;
+  /** Aviso por email de cada lead al responsable del negocio (sin campo = sí). */
+  notifyAssignee: boolean;
+  /** Otros correos que reciben el aviso (hasta `MAX_NOTIFY_EMAILS`). */
+  notifyEmails: string[];
   receivedCount: number;
   lastReceivedAt: Date | null;
   createdAt: Date | null;
@@ -38,10 +42,33 @@ export function mapSite(id: string, d: DocumentData): SiteKey {
     domain: d['domain'] ?? '',
     assigneeId: d['assigneeId'] ?? '',
     active: d['active'] !== false,
+    notifyAssignee: d['notifyAssignee'] !== false,
+    notifyEmails: Array.isArray(d['notifyEmails']) ? d['notifyEmails'].filter((e: unknown) => typeof e === 'string') : [],
     receivedCount: typeof d['receivedCount'] === 'number' ? d['receivedCount'] : 0,
     lastReceivedAt: toDate(d['lastReceivedAt']),
     createdAt: toDate(d['createdAt']),
   };
+}
+
+/** Correos adicionales que puede tener el aviso de un sitio (igual que en `firestore.rules`). */
+export const MAX_NOTIFY_EMAILS = 5;
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Lee la lista de correos que escribe el admin (comas, punto y coma, espacios o saltos de
+ * línea): en minúsculas y sin repetir. `bad` es lo que no parece un email.
+ */
+export function parseEmails(raw: string): { emails: string[]; bad: string[] } {
+  const emails: string[] = [];
+  const bad: string[] = [];
+  for (const part of raw.split(/[\s,;]+/)) {
+    const e = part.trim().toLowerCase();
+    if (!e) continue;
+    if (e.length > 160 || !EMAIL.test(e)) bad.push(part.trim());
+    else if (!emails.includes(e)) emails.push(e);
+  }
+  return { emails, bad };
 }
 
 /** Secreto aleatorio de 40 caracteres en base64url (240 bits). */
@@ -108,6 +135,11 @@ export class SitesService {
     return updateDoc(this.tenant.doc('intakeKeys', id), { assigneeId, updatedAt: serverTimestamp() });
   }
 
+  /** A quién avisa por email cada lead que entra por el sitio (lo lee la función `intake`). */
+  setNotify(id: string, notifyAssignee: boolean, notifyEmails: string[]): Promise<void> {
+    return updateDoc(this.tenant.doc('intakeKeys', id), { notifyAssignee, notifyEmails, updatedAt: serverTimestamp() });
+  }
+
   setActive(id: string, active: boolean): Promise<void> {
     return updateDoc(this.tenant.doc('intakeKeys', id), { active, updatedAt: serverTimestamp() });
   }
@@ -131,6 +163,8 @@ export function siteSnapshot(s: SiteKey): Record<string, unknown> {
     name: s.name,
     domain: s.domain,
     assigneeId: s.assigneeId,
+    notifyAssignee: s.notifyAssignee,
+    notifyEmails: s.notifyEmails,
     receivedCount: s.receivedCount,
     lastReceivedAt: s.lastReceivedAt,
     createdAt: s.createdAt,

@@ -48,6 +48,10 @@
                   <span class="text-ink-3">{{ t('sites.nothingYet') }}</span>
                 }
               </p>
+              <p class="mt-0.5 flex min-w-0 items-center gap-1 text-xs" [class.text-ink-2]="s.notifyAssignee || s.notifyEmails.length" [class.text-ink-3]="!s.notifyAssignee && !s.notifyEmails.length">
+                <svg lucideMail [size]="12" class="shrink-0" aria-hidden="true"></svg>
+                <span class="truncate" [attr.title]="notifyLine(s)">{{ notifyLine(s) }}</span>
+              </p>
               @if (assigneeGone(s)) {
                 <p class="mt-0.5 text-xs font-medium text-ribbon">{{ t('sites.assigneeGone', { name: assigneeName(s) }) }}</p>
               }
@@ -70,7 +74,17 @@
                   <option [value]="m.uid" [selected]="m.uid === s.assigneeId">{{ m.displayName }}</option>
                 }
               </select>
-              @if (confirmId() !== s.id && deleteId() !== s.id) {
+              @if (confirmId() !== s.id && deleteId() !== s.id && notifyId() !== s.id) {
+                <button
+                  type="button"
+                  class="btn-ghost btn-sm"
+                  [id]="'site-notify-' + s.id"
+                  [attr.aria-label]="t('sites.notifyOf', { site: s.name })"
+                  (click)="openNotify(s)"
+                >
+                  <svg lucideMail [size]="14" aria-hidden="true"></svg>
+                  {{ t('sites.notify') }}
+                </button>
                 @if (s.active) {
                   <button type="button" class="btn-ghost btn-sm" [id]="'site-off-' + s.id" (click)="askDisable(s)">{{ t('sites.disable') }}</button>
                 } @else {
@@ -79,6 +93,52 @@
                 }
               }
             </div>
+            @if (notifyId() === s.id) {
+              <form
+                class="grid w-full gap-3 rounded-md bg-sheet-2 px-3 py-3"
+                novalidate
+                [attr.aria-label]="t('sites.notifyOf', { site: s.name })"
+                (submit)="saveNotify(s, $event)"
+              >
+                <label class="flex items-start gap-2 text-sm" [for]="'site-notify-me-' + s.id">
+                  <input
+                    type="checkbox"
+                    class="mt-0.5 size-4 shrink-0 accent-pen"
+                    [id]="'site-notify-me-' + s.id"
+                    [checked]="notifyAssignee()"
+                    (change)="notifyAssignee.set($any($event.target).checked)"
+                  />
+                  <span>
+                    <span class="font-semibold">{{ t('sites.notifyAssignee') }}</span>
+                    <span class="block text-xs text-ink-2">{{ t('sites.notifyAssigneeHint') }}</span>
+                  </span>
+                </label>
+                <div>
+                  <label class="field-label" [for]="'site-notify-emails-' + s.id">{{ t('sites.notifyEmails') }}</label>
+                  <input
+                    class="input"
+                    type="text"
+                    inputmode="email"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [placeholder]="t('sites.notifyPlaceholder')"
+                    [id]="'site-notify-emails-' + s.id"
+                    [attr.aria-describedby]="'site-notify-hint-' + s.id"
+                    [attr.aria-invalid]="notifyError() ? true : null"
+                    [value]="notifyEmails()"
+                    (input)="notifyEmails.set($any($event.target).value); notifyError.set('')"
+                  />
+                  <p class="mt-1 text-xs text-ink-3" [id]="'site-notify-hint-' + s.id">{{ t('sites.notifyEmailsHint', { n: maxEmails }) }}</p>
+                  @if (notifyError(); as err) {
+                    <p class="mt-1 text-sm text-ribbon" role="alert">{{ err }}</p>
+                  }
+                </div>
+                <div class="flex flex-wrap justify-end gap-2">
+                  <button type="button" class="btn-ghost btn-sm" (click)="closeNotify(s)">{{ t('common.cancel') }}</button>
+                  <button type="submit" class="btn-primary btn-sm" [disabled]="savingNotify()">{{ t('sites.notifySave') }}</button>
+                </div>
+              </form>
+            }
             @if (confirmId() === s.id) {
               <div class="flex w-full flex-wrap items-center gap-2 rounded-md bg-sheet-2 px-3 py-2" role="group" [attr.aria-label]="t('sites.disable')">
                 <p class="min-w-0 basis-full text-sm sm:flex-1 sm:basis-0">{{ t('sites.disableConfirm', { site: s.name }) }}</p>

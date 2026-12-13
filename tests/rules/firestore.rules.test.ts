@@ -1091,6 +1091,12 @@ describe('Sitios web (claves de entrada de leads)', () => {
     await assertSucceeds(updateDoc(doc(db(ANA), 'intakeKeys/k1'), { active: false, name: 'Web', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(db(ANA), 'intakeKeys/k1'), { secretHash: 'b'.repeat(64) }));
     await assertFails(updateDoc(doc(db(ANA), 'intakeKeys/k1'), { receivedCount: 0 }));
+    // Avisos por email: al responsable (sí/no) y hasta 5 correos más.
+    await assertSucceeds(updateDoc(doc(db(ANA), 'intakeKeys/k1'), { notifyAssignee: false, notifyEmails: ['rafa@acme.com'], updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(db(ANA), 'intakeKeys/k1'), { notifyAssignee: 'no' }));
+    await assertFails(updateDoc(doc(db(ANA), 'intakeKeys/k1'), { notifyEmails: 'rafa@acme.com' }));
+    await assertFails(updateDoc(doc(db(ANA), 'intakeKeys/k1'), { notifyEmails: ['1@a.co', '2@a.co', '3@a.co', '4@a.co', '5@a.co', '6@a.co'] }));
+    await assertFails(updateDoc(doc(db(LUIS), 'intakeKeys/k1'), { notifyEmails: ['luis@acme.com'] }));
     await assertFails(getDoc(doc(db(LUIS), 'intakeKeys/k1')));
     await assertFails(updateDoc(doc(db(LUIS), 'intakeKeys/k1'), { active: false }));
   });
