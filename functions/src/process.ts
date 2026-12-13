@@ -20,6 +20,18 @@ export interface Outcome {
   id: string;
   leadId: string;
   duplicate: boolean;
+  /** Lo que hace falta para el aviso por email (solo si el envío es nuevo; no va en la respuesta). */
+  notice?: NoticeContext;
+}
+
+/** Datos del aviso por email, leídos en la transacción: se envía después, fuera de ella. */
+export interface NoticeContext {
+  assigneeId: string;
+  company: string;
+  site: string;
+  merged: boolean;
+  notifyAssignee: unknown;
+  notifyEmails: unknown;
 }
 
 /**
@@ -251,6 +263,18 @@ export async function processIntake(
       windowCount: rate.windowCount,
     });
 
-    return { id: intakeRef.id, leadId: leadRef.id, duplicate: false };
+    return {
+      id: intakeRef.id,
+      leadId: leadRef.id,
+      duplicate: false,
+      notice: {
+        assigneeId,
+        company: String(tenantSnap.get('name') ?? ''),
+        site,
+        merged: !!openLead,
+        notifyAssignee: key['notifyAssignee'],
+        notifyEmails: key['notifyEmails'],
+      },
+    };
   });
 }

@@ -47,6 +47,8 @@ describe('processIntake', () => {
   it('crea contacto, negocio, actividad, próxima acción y entrada, asignados al de la clave', async () => {
     const out = await processIntake(db, T, 'web', SECRET, form({ submissionId: 's1', interest: 'Auto', message: 'Hola', fields: { Zona: 'Norte' } }));
     expect(out.duplicate).toBe(false);
+    // Datos para el aviso por email, que se manda fuera de la transacción.
+    expect(out.notice).toEqual({ assigneeId: 'luis', company: 'Acme', site: 'Web Acme', merged: false, notifyAssignee: undefined, notifyEmails: undefined });
 
     const [contact] = await all('contacts');
     expect(contact).toMatchObject({ name: 'María Gómez', email: 'maria@ejemplo.com', assigneeId: 'luis', openBy: { luis: 1 }, statsV: 1 });
