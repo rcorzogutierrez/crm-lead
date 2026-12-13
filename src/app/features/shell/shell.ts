@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import {
+  LucideBell,
   LucideBookUser,
   LucideBuilding2,
   LucideCalendarDays,
@@ -20,6 +21,7 @@ import { AuthService } from '../../core/auth.service';
 import { TenantService } from '../../core/tenant.service';
 import { FollowUpsService } from '../../core/followups.service';
 import { IdleService } from '../../core/idle.service';
+import { InboxService } from '../../core/inbox.service';
 import { ToastService } from '../../core/toast.service';
 import { UiService } from '../../core/ui.service';
 import { I18nKey, t } from '../../core/i18n/i18n';
@@ -45,6 +47,7 @@ interface NavItem {
     CaptureDrawer,
     Logo,
     LangSwitch,
+    LucideBell,
     LucideBookUser,
     LucideBuilding2,
     LucideCalendarDays,
@@ -69,6 +72,8 @@ export class Shell {
   protected readonly tenant = inject(TenantService);
   protected readonly ui = inject(UiService);
   protected readonly idle = inject(IdleService);
+  /** Avisos del super-admin (negocios nuevos de todas las empresas); vacío para el resto. */
+  protected readonly inbox = inject(InboxService);
   private readonly followUps = inject(FollowUpsService);
   private readonly router = inject(Router);
 

@@ -64,6 +64,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/platform/platform-users').then((m) => m.PlatformUsers),
       },
       {
+        path: 'inbox',
+        title: 'platform.tabInbox',
+        loadComponent: () => import('./features/platform/platform-inbox').then((m) => m.PlatformInbox),
+      },
+      {
         path: 'deals',
         title: 'platform.tabDeals',
         loadComponent: () => import('./features/platform/platform-deals').then((m) => m.PlatformDeals),

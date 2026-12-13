@@ -5,7 +5,8 @@ rules_version = '2';
 // - La plataforma: el super-admin (platformAdmins/{uid}, creado a mano en la consola) crea,
 //   renombra, suspende y reactiva empresas e invita a su primer admin. Lee (sin escribir) su
 //   equipo, sus entradas y sus negocios para el panel /platform, y cambia el rol o el acceso de
-//   un miembro, y crea y gestiona las claves de sus sitios web. Contactos, agenda, facturas y el
+//   un miembro, y crea y gestiona las claves de sus sitios web. Sus avisos (/platform/inbox) son
+//   los negocios nuevos de todas las empresas. Contactos, agenda, facturas y el
 //   resto de datos de la empresa no los lee.
 // - Dentro de una empresa, solo miembros activos (members/{uid}.active == true) de una empresa
 //   activa (tenants/{t}.active == true) leen y escriben.
@@ -29,10 +30,15 @@ service cloud.firestore {
     }
 
     // ---- Plataforma ----
-    // La marca de super-admin se crea a mano en la consola; la app solo la lee (la propia).
+    // La marca de super-admin se crea a mano en la consola; la app solo la lee (la propia) y
+    // apunta en ella hasta cuándo vio sus avisos (`inboxSeenAt`, la hora del servidor), así los
+    // avisos leídos lo están en todos sus dispositivos.
     match /platformAdmins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
-      allow write: if false;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['inboxSeenAt'])
+        && request.resource.data.inboxSeenAt == request.time;
+      allow create, delete: if false;
     }
 
     // Al entrar, cada uno busca sus fichas e invitaciones en todas las empresas (consultas de

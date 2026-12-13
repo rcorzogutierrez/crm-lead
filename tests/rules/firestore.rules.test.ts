@@ -1264,4 +1264,13 @@ describe('Super-admin de la plataforma', () => {
     await assertSucceeds(getDoc(rawDoc(db(RAFA), `platformAdmins/${RAFA}`)));
     await assertFails(getDoc(rawDoc(db(ANA), `platformAdmins/${RAFA}`)));
   });
+
+  it('el super-admin marca sus avisos como vistos (solo esa hora, la del servidor)', async () => {
+    await assertSucceeds(updateDoc(rawDoc(db(RAFA), `platformAdmins/${RAFA}`), { inboxSeenAt: serverTimestamp() }));
+    // Ni otra hora, ni otro campo, ni la marca de otro.
+    await assertFails(updateDoc(rawDoc(db(RAFA), `platformAdmins/${RAFA}`), { inboxSeenAt: new Date(2030, 0, 1) }));
+    await assertFails(updateDoc(rawDoc(db(RAFA), `platformAdmins/${RAFA}`), { inboxSeenAt: serverTimestamp(), email: 'x@y.z' }));
+    await assertFails(updateDoc(rawDoc(db(ANA), `platformAdmins/${RAFA}`), { inboxSeenAt: serverTimestamp() }));
+    await assertFails(deleteDoc(rawDoc(db(RAFA), `platformAdmins/${RAFA}`)));
+  });
 });

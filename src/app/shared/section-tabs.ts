@@ -8,6 +8,8 @@ export interface SectionTab {
   label: I18nKey;
   /** Solo la ve un admin. */
   admin?: boolean;
+  /** Número junto a la etiqueta (por ejemplo, avisos sin ver); 0 no se muestra. */
+  count?: () => number;
 }
 
 /** Vistas de una misma sección del menú (Negocios: lista / tablero; Ajustes: servicios / equipo / empresa / sitios web / registro). */
@@ -25,7 +27,11 @@ export interface SectionTab {
             #rla="routerLinkActive"
             [attr.aria-current]="rla.isActive ? 'page' : null"
             class="segment"
-            >{{ t(tab.label) }}</a
+            >{{ t(tab.label) }}
+            @if (tab.count?.(); as n) {
+              <span class="ml-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-pen px-1.5 text-[0.6875rem] font-bold text-white tabular" aria-hidden="true">{{ n }}</span>
+              <span class="sr-only">({{ t('shell.inboxUnread', { n }) }})</span>
+            }</a
           >
         }
       </nav>

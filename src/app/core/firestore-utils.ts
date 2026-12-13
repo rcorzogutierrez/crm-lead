@@ -9,6 +9,15 @@ export function toDate(value: unknown): Date | null {
   return null;
 }
 
+/**
+ * Empresa de un documento de una consulta de grupo (`tenants/{t}/<colección>/{id}`). Las
+ * consultas de grupo también devuelven los datos de la raíz anteriores a la multiempresa
+ * (`members/{uid}`, `leads/{id}`…): esos no son de ninguna empresa y dan ''.
+ */
+export function tenantOf(ref: DocumentReference): string {
+  const owner = ref.parent.parent;
+  return owner?.parent.id === 'tenants' && !owner.parent.parent ? owner.id : '';
+}
 export interface LiveQuery<T> {
   data: Signal<T[]>;
   loading: Signal<boolean>;

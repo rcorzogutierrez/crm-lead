@@ -5,20 +5,15 @@ import { AuthService } from '../../core/auth.service';
 import { t } from '../../core/i18n/i18n';
 import { isClosed } from '../../core/models';
 import { TenantService } from '../../core/tenant.service';
+import { InboxService } from '../../core/inbox.service';
 import { PlatformService } from '../../core/platform.service';
 import { LangSwitch } from '../../shared/lang-switch';
 import { Logo } from '../../shared/logo';
 import { SectionTab, SectionTabs } from '../../shared/section-tabs';
 
-const PLATFORM_TABS: readonly SectionTab[] = [
-  { path: '/platform/companies', label: 'platform.tabCompanies' },
-  { path: '/platform/users', label: 'platform.tabUsers' },
-  { path: '/platform/deals', label: 'platform.tabDeals' },
-];
-
 /**
  * Panel de la plataforma (solo super-admin), fuera del riel porque no pertenece a ninguna
- * empresa: cabecera común y tres vistas (Empresas, Usuarios, Negocios).
+ * empresa: cabecera común y cuatro vistas (Empresas, Usuarios, Negocios, Avisos).
  */
 @Component({
   selector: 'app-platform-page',
@@ -32,7 +27,13 @@ export class PlatformPage {
   protected readonly tenant = inject(TenantService);
   private readonly router = inject(Router);
   protected readonly t = t;
-  protected readonly tabs = PLATFORM_TABS;
+  private readonly inbox = inject(InboxService);
+  protected readonly tabs: readonly SectionTab[] = [
+    { path: '/platform/companies', label: 'platform.tabCompanies' },
+    { path: '/platform/users', label: 'platform.tabUsers' },
+    { path: '/platform/deals', label: 'platform.tabDeals' },
+    { path: '/platform/inbox', label: 'platform.tabInbox', count: () => this.inbox.unread() },
+  ];
 
   protected readonly summary = computed(() => {
     const companies = this.platform.tenants();
