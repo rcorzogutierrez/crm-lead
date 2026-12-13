@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { validatePayload } from './intake-core';
-import { escapeHtml, noticeEmail, noticeRecipients } from './notify-core';
+import { escapeHtml, noticeAddresses, noticeEmail, noticeRecipients } from './notify-core';
 import { sendWithResend } from './notify';
 
 function form(extra: Record<string, unknown> = {}) {
@@ -24,6 +24,17 @@ describe('noticeRecipients', () => {
     expect(noticeRecipients('', true, ['nada', 3, 'a@b.co'])).toEqual(['a@b.co']);
     const many = ['1', '2', '3', '4', '5', '6'].map((n) => `x${n}@acme.com`);
     expect(noticeRecipients(null, true, many)).toHaveLength(5);
+  });
+});
+
+describe('noticeAddresses', () => {
+  it('el super-admin siempre recibe copia oculta, sin repetirse', () => {
+    expect(noticeAddresses(['luis@acme.com'], ['Rafa@crm.com'])).toEqual({ to: ['luis@acme.com'], bcc: ['rafa@crm.com'] });
+    expect(noticeAddresses(['rafa@crm.com'], ['rafa@crm.com'])).toEqual({ to: ['rafa@crm.com'], bcc: [] });
+  });
+  it('si el sitio no avisa a nadie, le llega solo a él', () => {
+    expect(noticeAddresses([], ['rafa@crm.com', ''])).toEqual({ to: ['rafa@crm.com'], bcc: [] });
+    expect(noticeAddresses([], [])).toEqual({ to: [], bcc: [] });
   });
 });
 
@@ -62,17 +73,17 @@ describe('sendWithResend', () => {
 
   it('manda a la API con la clave e idempotencia', async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ id: 're_1' }), { status: 200 }));
-    const id = await sendWithResend('re_key', 'CRM <a@b.co>', ['luis@acme.com'], mail, 'intake-acme-1', fetchMock as typeof fetch);
+    const id = await sendWithResend('re_key', 'CRM <a@b.co>', ['luis@acme.com'], ['rafa@crm.com'], mail, 'intake-acme-1', fetchMock as typeof fetch);
     expect(id).toBe('re_1');
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://api.resend.com/emails');
     expect((init.headers as Record<string, string>)['Authorization']).toBe('Bearer re_key');
     expect((init.headers as Record<string, string>)['Idempotency-Key']).toBe('intake-acme-1');
-    expect(JSON.parse(init.body as string)).toMatchObject({ to: ['luis@acme.com'], reply_to: 'maria@ejemplo.com', subject: 'S' });
+    expect(JSON.parse(init.body as string)).toMatchObject({ to: ['luis@acme.com'], bcc: ['rafa@crm.com'], reply_to: 'maria@ejemplo.com', subject: 'S' });
   });
 
   it('lanza si Resend lo rechaza', async () => {
     const fetchMock = vi.fn(async () => new Response('{"message":"domain not verified"}', { status: 403 }));
-    await expect(sendWithResend('k', 'f', ['a@b.co'], mail, 'i', fetchMock as typeof fetch)).rejects.toThrow('resend 403');
+    await expect(sendWithResend('k', 'f', ['a@b.co'], [], mail, 'i', fetchMock as typeof fetch)).rejects.toThrow('resend 403');
   });
 });

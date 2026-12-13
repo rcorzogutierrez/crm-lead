@@ -11,6 +11,7 @@ export async function sendWithResend(
   apiKey: string,
   from: string,
   to: string[],
+  bcc: string[],
   mail: NoticeEmail,
   idempotencyKey: string,
   fetchImpl: typeof fetch = fetch,
@@ -25,6 +26,7 @@ export async function sendWithResend(
     body: JSON.stringify({
       from,
       to,
+      ...(bcc.length ? { bcc } : {}),
       subject: mail.subject,
       html: mail.html,
       text: mail.text,

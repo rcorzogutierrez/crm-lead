@@ -1,10 +1,11 @@
 import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import { onRequest } from 'firebase-functions/v2/https';
 import { IntakeForm, parseToken, validatePayload } from './intake-core.js';
-import { noticeEmail, noticeRecipients } from './notify-core.js';
+import { noticeAddresses, noticeEmail, noticeRecipients } from './notify-core.js';
 import { sendWithResend } from './notify.js';
 import { HttpError, NoticeContext, processIntake } from './process.js';
 
@@ -56,16 +57,33 @@ export const intake = onRequest(
   },
 );
 
+/** Emails de los super-admins (`platformAdmins`): el campo `email` o, si no lo tiene, el de su cuenta. */
+async function platformEmails(): Promise<string[]> {
+  const snap = await getFirestore().collection('platformAdmins').get();
+  const emails = await Promise.all(
+    snap.docs.map(async (d) => {
+      const own = d.get('email');
+      if (typeof own === 'string' && own) return own;
+      return (await getAuth().getUser(d.id).catch(() => null))?.email ?? '';
+    }),
+  );
+  return emails.filter(Boolean);
+}
+
 /**
  * Aviso por email del lead recién entrado: al responsable del negocio y a los correos que el
- * admin añadió al sitio (Ajustes → Sitios web). Nunca lanza: un fallo solo queda en el log.
+ * admin añadió al sitio (Ajustes → Sitios web), con copia oculta al super-admin de la
+ * plataforma, que recibe los de todas las empresas. Nunca lanza: un fallo solo queda en el log.
  */
 async function notify(tenantId: string, entryId: string, leadId: string, n: NoticeContext, form: IntakeForm): Promise<void> {
   try {
     const apiKey = resendKey.value();
     if (!apiKey) return;
-    const member = await getFirestore().doc(`tenants/${tenantId}/members/${n.assigneeId}`).get();
-    const to = noticeRecipients(member.get('email'), n.notifyAssignee, n.notifyEmails);
+    const [member, platform] = await Promise.all([
+      getFirestore().doc(`tenants/${tenantId}/members/${n.assigneeId}`).get(),
+      platformEmails().catch(() => [] as string[]),
+    ]);
+    const { to, bcc } = noticeAddresses(noticeRecipients(member.get('email'), n.notifyAssignee, n.notifyEmails), platform);
     if (!to.length) return;
     const mail = noticeEmail({
       form,
@@ -75,7 +93,7 @@ async function notify(tenantId: string, entryId: string, leadId: string, n: Noti
       merged: n.merged,
       leadUrl: `${appUrl.value().replace(/\/+$/, '')}/leads/${encodeURIComponent(leadId)}`,
     });
-    await sendWithResend(apiKey, notifyFrom.value(), to, mail, `intake-${tenantId}-${entryId}`);
+    await sendWithResend(apiKey, notifyFrom.value(), to, bcc, mail, `intake-${tenantId}-${entryId}`);
   } catch (e) {
     logger.error('aviso por email falló', { tenantId, entryId, error: String(e) });
   }

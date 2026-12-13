@@ -32,6 +32,15 @@ export function noticeRecipients(
   return out;
 }
 
+/**
+ * Reparte el aviso: los destinatarios del sitio van en "Para" y el super-admin de la plataforma
+ * siempre recibe copia oculta (no la ven los demás). Sin destinatarios del sitio, va a él.
+ */
+export function noticeAddresses(siteTo: string[], platform: readonly unknown[]): { to: string[]; bcc: string[] } {
+  const extra = noticeRecipients(null, false, platform.slice(0, MAX_NOTIFY_EMAILS)).filter((e) => !siteTo.includes(e));
+  return siteTo.length ? { to: siteTo, bcc: extra } : { to: extra, bcc: [] };
+}
+
 export interface NoticeInput {
   form: IntakeForm;
   /** Nombre del sitio (clave) por el que llegó. */
@@ -93,7 +102,7 @@ export function noticeEmail(n: NoticeInput): NoticeEmail {
     ? `Volvió a escribir por el formulario de ${n.site}. Se sumó a su negocio abierto con ${n.assigneeName}, con una llamada para ahora.`
     : `Llegó por el formulario de ${n.site}. Es un negocio nuevo de ${n.assigneeName}, con una llamada para ahora.`;
   const rows = noticeRows(p);
-  const why = `CRM Lead · ${n.company}. Te llega porque estás en los avisos del sitio ${n.site}; se cambia en Ajustes → Sitios web.`;
+  const why = `CRM Lead · ${n.company}. Te llega por los avisos del sitio ${n.site} (Ajustes → Sitios web) o por ser admin de la plataforma.`;
   const reply = p.email ? `Si respondes a este correo, le escribes a ${p.name}.` : '';
 
   const text = [
