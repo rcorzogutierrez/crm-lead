@@ -1,0 +1,95 @@
+<div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+  @if (platform.tenants().length > 1) {
+    <select class="input h-9 w-auto text-sm" [attr.aria-label]="t('platform.filterCompany')" [value]="company()" (change)="setCompany($any($event.target).value)">
+      <option value="">{{ t('platform.allCompanies') }}</option>
+      @for (c of platform.tenants(); track c.id) {
+        <option [value]="c.id">{{ c.name }}</option>
+      }
+    </select>
+  }
+  <p class="text-sm text-ink-2 tabular" aria-live="polite">
+    @if (!inbox.loading()) {
+      {{ t(count() === 1 ? 'inbox.count1' : 'inbox.countN', { n: count(), days: days }) }}
+      @if (newCount()) {
+        · <strong class="font-semibold text-pen">{{ t(newCount() === 1 ? 'inbox.new1' : 'inbox.newN', { n: newCount() }) }}</strong>
+      }
+    }
+  </p>
+</div>
+
+@if (inbox.error(); as err) {
+  <p class="alert-error mt-4" role="alert">{{ err }}</p>
+}
+@if (openError(); as err) {
+  <p class="alert-error mt-4" role="alert">{{ err }}</p>
+}
+
+@if (inbox.loading()) {
+  <div class="sheet mt-4 space-y-px p-4" aria-hidden="true">
+    @for (i of [1, 2, 3, 4]; track i) {
+      <div class="h-14 animate-pulse rounded bg-sheet-2"></div>
+    }
+  </div>
+} @else if (!groups().length) {
+  <div class="sheet mt-4">
+    @if (company()) {
+      <app-empty-state [title]="t('inbox.emptyCompany', { company: companyName(company()) })">
+        {{ t('inbox.emptyBody', { days: days }) }}
+        <div actions><button type="button" class="btn-secondary btn-sm" (click)="setCompany('')">{{ t('platform.allCompanies') }}</button></div>
+      </app-empty-state>
+    } @else {
+      <app-empty-state [title]="t('inbox.empty')">{{ t('inbox.emptyBody', { days: days }) }}</app-empty-state>
+    }
+  </div>
+} @else {
+  @for (g of groups(); track g.day.getTime()) {
+    <section class="mt-6 first-of-type:mt-4" [attr.aria-labelledby]="'day-' + g.day.getTime()">
+      <h2 [id]="'day-' + g.day.getTime()" class="section-title date-face">{{ dayTitle(g.day) }}</h2>
+      <ul class="sheet mt-2 divide-y divide-rule overflow-hidden">
+        @for (i of g.items; track key(i.lead)) {
+          @let l = i.lead;
+          <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" [class.bg-pen-soft]="i.unread">
+            <div class="min-w-0 basis-full sm:basis-0 sm:flex-1">
+              <p class="flex min-w-0 items-baseline gap-2">
+                @if (i.unread) {
+                  <span class="shrink-0 rounded-sm bg-pen px-1.5 py-px text-[0.6875rem] font-bold text-white">{{ t('inbox.newTag') }}</span>
+                }
+                <span class="truncate font-semibold text-ink">{{ l.name }}</span>
+                @if (what(l); as w) {
+                  <span class="truncate text-sm text-ink-2">· {{ w }}</span>
+                }
+              </p>
+              <p class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-sm text-ink-2">
+                <span class="font-semibold text-ink">{{ companyName(l.tenantId) }}</span>
+                @if (here(l)) {
+                  <span class="text-xs text-ink-3">({{ t('inbox.here') }})</span>
+                }
+                <!-- Cada dato lleva su separador delante, para que al partirse la línea no quede colgado -->
+                @if (l.source === 'web') {
+                  <span class="inline-flex items-center gap-1"><span aria-hidden="true">·</span><svg lucideGlobe [size]="14" aria-hidden="true"></svg>{{ sourceName(l.source) }}</span>
+                } @else {
+                  <span><span aria-hidden="true">· </span>{{ sourceName(l.source) }}</span>
+                }
+                @if (assignee(l); as who) {
+                  <span class="truncate"><span aria-hidden="true">· </span>{{ t('inbox.assignedTo', { name: who }) }}</span>
+                }
+              </p>
+            </div>
+            <app-stage-badge [stage]="l.stage" />
+            <time class="w-12 text-right text-sm text-ink-3 tabular" [attr.datetime]="l.createdAt?.toISOString()">{{ time(l.createdAt) }}</time>
+            <button
+              type="button"
+              class="btn-secondary btn-sm ml-auto sm:ml-0"
+              [disabled]="opening() !== null"
+              [attr.aria-label]="t('inbox.openAria', { name: l.name, company: companyName(l.tenantId) })"
+              (click)="open(l)"
+            >
+              {{ opening() === key(l) ? t('inbox.opening') : t('inbox.open') }}
+              <svg lucideArrowRight [size]="14" aria-hidden="true"></svg>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

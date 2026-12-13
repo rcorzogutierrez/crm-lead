@@ -1,6 +1,5 @@
 import { Service, computed, effect, inject, signal, untracked } from '@angular/core';
 import {
-  DocumentReference,
   collection,
   collectionGroup,
   doc,
@@ -13,22 +12,13 @@ import {
 } from 'firebase/firestore';
 import { AuthService } from './auth.service';
 import { FIRESTORE } from './firebase';
-import { LiveQuery, liveQuery, toDate } from './firestore-utils';
+import { LiveQuery, liveQuery, tenantOf, toDate } from './firestore-utils';
 import { mapLead } from './leads.service';
 import { NewSite, SiteKey, cleanDomain, mapSite, randomSecret, sha256Hex, siteDetail, siteSnapshot } from './sites.service';
 import { plainSnapshot } from './deletions.service';
 import { MemberRole } from './models';
 import { PlatformInvite, PlatformLead, PlatformMember, PlatformSession, PlatformSite } from './platform-stats';
 
-/**
- * Empresa de un documento de una consulta de grupo (`tenants/{t}/<colección>/{id}`). Las
- * consultas de grupo también devuelven los datos de la raíz anteriores a la multiempresa
- * (`members/{uid}`, `leads/{id}`…): esos no son de ninguna empresa y dan ''.
- */
-function tenantOf(ref: DocumentReference): string {
-  const owner = ref.parent.parent;
-  return owner?.parent.id === 'tenants' && !owner.parent.parent ? owner.id : '';
-}
 /** Solo lo que pertenece a una empresa (descarta la raíz antigua). */
 function inTenant<T extends { tenantId: string }>(rows: T[]): T[] {
   return rows.filter((r) => r.tenantId);

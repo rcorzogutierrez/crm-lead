@@ -73,7 +73,7 @@ src/app/
     team/          miembros, roles, invitaciones
     deletions/     registro de borrados (`/deletions`, solo admin; pestaña "Registro" de Ajustes)
     platform/      panel del super-admin (`/platform`, fuera del riel): Empresas (cifras de cada una, siguiente paso de su puesta en marcha, entrar, crear, invitar admin, suspender; ficha `/platform/companies/:id` con la puesta en marcha (`setupOf`: admin con acceso → sitio conectado → primer formulario), su equipo y sus sitios web, donde crea las claves sin entrar en la empresa; la guía de Astro también en `/platform/guide`),
-                   Usuarios (todas las personas con su rol en cada empresa) y Negocios (todas las empresas, solo lectura); cálculos en `core/platform-stats.ts`
+                   Usuarios (todas las personas con su rol en cada empresa), Negocios (todas las empresas, solo lectura) y Avisos (`/platform/inbox`: negocios nuevos de todas las empresas en 14 días, "Abrir" entra en la empresa y abre el negocio; `core/platform-inbox.ts` + `InboxService`, cuyo número de sin ver sale en el riel, la barra móvil y la pestaña); cálculos en `core/platform-stats.ts`
 ```
 
 ## Modelo de datos (Firestore)
@@ -83,7 +83,7 @@ src/app/
 | Colección | Doc | Campos clave |
 |---|---|---|
 | `tenants/{tenantId}` | empresa | `name`, `active` (suspendida = `false`: nadie de ella lee ni escribe), `createdAt`, `createdBy` — la crea y suspende solo el super-admin |
-| `platformAdmins/{uid}` | super-admin de la plataforma | marca creada **a mano en la consola**; la app solo la lee (la propia). En `/platform` ve empresas, equipos, sitios, entradas y negocios de todas (con consultas de grupo) y cambia rol y acceso de un miembro (nunca el del último admin activo). Con **Entrar** pasa a cualquier empresa activa como admin sin invitación (`AuthService.enterAsPlatform`: crea o reactiva su `members/{uid}` con `platform: true`, que *Equipo* muestra como "Plataforma") |
+| `platformAdmins/{uid}` | super-admin de la plataforma | marca creada **a mano en la consola**; la app solo la lee (la propia) y escribe en ella `inboxSeenAt` (hasta cuándo vio sus Avisos, hora del servidor). En `/platform` ve empresas, equipos, sitios, entradas y negocios de todas (con consultas de grupo) y cambia rol y acceso de un miembro (nunca el del último admin activo). Con **Entrar** pasa a cualquier empresa activa como admin sin invitación (`AuthService.enterAsPlatform`: crea o reactiva su `members/{uid}` con `platform: true`, que *Equipo* muestra como "Plataforma") |
 
 Dentro de cada empresa:
 

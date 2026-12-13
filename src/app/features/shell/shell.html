@@ -67,6 +67,24 @@
     }
   </nav>
 
+  <!-- Super-admin: lo nuevo de todas sus empresas, esté en la que esté -->
+  @if (auth.platformAdmin()) {
+    <div class="px-3 pb-3">
+      <a
+        routerLink="/platform/inbox"
+        class="flex h-10 items-center gap-3 rounded-md px-3 text-[0.9375rem] font-medium text-rail-muted transition-colors duration-150 hover:bg-rail-ink/8 hover:text-rail-ink"
+        [title]="t('shell.inboxTitle')"
+      >
+        <svg lucideBell [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
+        {{ t('shell.inbox') }}
+        @if (inbox.unread(); as n) {
+          <span class="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-pen px-1.5 text-[0.6875rem] font-bold text-white tabular" aria-hidden="true">{{ n }}</span>
+          <span class="sr-only">({{ t('shell.inboxUnread', { n }) }})</span>
+        }
+      </a>
+    </div>
+  }
+
   <div class="flex items-center gap-2 px-4 pb-3">
     <app-lang-switch tone="rail" />
     @if (auth.platformAdmin()) {
@@ -105,6 +123,19 @@
     </div>
   </div>
   <app-lang-switch tone="rail" class="ml-auto shrink-0" />
+  @if (auth.platformAdmin()) {
+    <a
+      routerLink="/platform/inbox"
+      class="relative -mr-1 grid size-11 shrink-0 place-items-center rounded-full text-rail-ink hover:bg-rail-ink/10"
+      [attr.aria-label]="inbox.unread() ? t('shell.inbox') + ' (' + t('shell.inboxUnread', { n: inbox.unread() }) + ')' : t('shell.inbox')"
+      [title]="t('shell.inboxTitle')"
+    >
+      <svg lucideBell [size]="20" [strokeWidth]="1.75" aria-hidden="true"></svg>
+      @if (inbox.unread(); as n) {
+        <span class="absolute top-1.5 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-pen px-1 text-[0.625rem] font-bold text-white tabular ring-2 ring-rail" aria-hidden="true">{{ n }}</span>
+      }
+    </a>
+  }
   @if (auth.member(); as me) {
     <div class="relative -mr-2">
       <button
