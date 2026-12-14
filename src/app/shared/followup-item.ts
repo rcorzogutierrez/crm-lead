@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import { t } from '../core/i18n/i18n';
 import { RouterLink } from '@angular/router';
 import {
@@ -7,16 +7,18 @@ import {
   LucideInfo,
   LucideMessageCircle,
   LucidePhone,
+  LucideShieldBan,
   LucideX,
 } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { Clock } from '../core/clock.service';
+import { ContactsService } from '../core/contacts.service';
 import { dueLabel, dueState, presetDate, timeLabel } from '../core/dates';
 import { firestoreErrorMessage } from '../core/firestore-utils';
 import { FollowUpsService } from '../core/followups.service';
 import { LeadsService } from '../core/leads.service';
 import { MembersService } from '../core/members.service';
-import { ContactChannel, FollowUp, channelLabel } from '../core/models';
+import { ContactChannel, FollowUp, channelLabel, isClosed } from '../core/models';
 import { ToastService } from '../core/toast.service';
 import { UiService } from '../core/ui.service';
 import { Avatar } from './avatar';
@@ -26,7 +28,7 @@ import { telHref, whatsappHref } from './contact-links';
 import { WhenPicker } from './when-picker';
 import { UnsavedChanges } from '../core/unsaved-changes';
 
-type Mode = 'idle' | 'complete' | 'snooze' | 'details';
+type Mode = 'idle' | 'complete' | 'snooze' | 'details' | 'spam';
 
 /**
  * Una entrada de la agenda: a quién, por qué canal y qué hacer.
@@ -34,18 +36,21 @@ type Mode = 'idle' | 'complete' | 'snooze' | 'details';
  */
 @Component({
   selector: 'app-followup-item',
-  imports: [RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideCheck, LucideInfo, LucideCalendarClock, LucidePhone, LucideMessageCircle, LucideX],
+  imports: [RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideCheck, LucideInfo, LucideCalendarClock, LucidePhone, LucideMessageCircle, LucideShieldBan, LucideX],
   templateUrl: './followup-item.html',
   host: { class: 'block' },
 })
 export class FollowUpItem {
   protected readonly auth = inject(AuthService);
   private readonly clock = inject(Clock);
+  private readonly contacts = inject(ContactsService);
   private readonly followUps = inject(FollowUpsService);
   private readonly leads = inject(LeadsService);
   protected readonly members = inject(MembersService);
   private readonly toast = inject(ToastService);
   private readonly ui = inject(UiService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   readonly fu = input.required<FollowUp>();
   /** Muestra la fecha (fuera de la página de hoy) en vez de solo la hora. */
@@ -61,6 +66,7 @@ export class FollowUpItem {
   protected readonly nextChannel = signal<ContactChannel>('call');
   protected readonly nextAt = signal(presetDate('in3', new Date()));
   protected readonly nextNote = signal('');
+  protected readonly archiveContact = signal(true);
 
   protected readonly lead = computed(() => this.leads.byId().get(this.fu().leadId));
   /**
@@ -70,6 +76,20 @@ export class FollowUpItem {
   protected readonly afterSale = computed(() => this.lead()?.stage === 'won' && !!this.lead()?.contactId);
   /** Lo que mandó el formulario del sitio web, si el negocio entró por ahí. */
   protected readonly web = computed(() => this.lead()?.origin ?? null);
+  /** Un negocio abierto que entró por la web se puede cerrar como spam desde la agenda. */
+  protected readonly canSpam = computed(() => !!this.web() && !!this.lead() && !isClosed(this.lead()!.stage));
+  /**
+   * Solo el admin archiva, y solo un contacto que no tiene nada más con nosotros (ninguna venta
+   * ni otro negocio abierto): así nunca se esconde a un cliente real por un formulario raro.
+   */
+  protected readonly spamContact = computed(() => {
+    const lead = this.lead();
+    if (!this.auth.isAdmin() || !lead?.contactId) return null;
+    const contact = this.contacts.byId().get(lead.contactId);
+    if (!contact || contact.archived) return null;
+    const others = this.leads.leads().filter((l) => l.contactId === contact.id && l.id !== lead.id);
+    return others.some((l) => l.stage !== 'lost') ? null : contact;
+  });
   protected readonly mail = computed(() => (this.lead()?.email ? `mailto:${this.lead()!.email}` : ''));
   protected readonly tel = computed(() => telHref(this.lead()?.phone ?? ''));
   protected readonly wa = computed(() => whatsappHref(this.lead()?.phone ?? ''));
@@ -94,6 +114,11 @@ export class FollowUpItem {
       this.nextNote.set('');
       this.scheduleNext.set(!this.afterSale());
     }
+    if (mode === 'spam') {
+      this.archiveContact.set(true);
+      // El foco pasa a la confirmación (y vuelve al botón al cancelar), como en las demás confirmaciones en línea.
+      if (this.mode() === 'spam') this.focus(`#spam-${this.fu().id} .btn-secondary`);
+    }
   }
 
   protected async complete(event: Event, openDeal = false): Promise<void> {
@@ -112,6 +137,33 @@ export class FollowUpItem {
       );
       this.mode.set('idle');
       if (openDeal && contactId) this.ui.openCapture(contactId);
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected cancelSpam(): void {
+    this.mode.set('idle');
+    this.focus(`#spam-btn-${this.fu().id}`);
+  }
+
+  private focus(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
+  }
+
+  /** Cierra el negocio como perdido con el motivo spam (cancela sus follow-ups) y, si se pidió, archiva el contacto. */
+  protected async markSpam(): Promise<void> {
+    const lead = this.lead();
+    if (!lead) return;
+    const contact = this.archiveContact() ? this.spamContact() : null;
+    this.busy.set(true);
+    try {
+      await this.leads.moveToStage(lead, 'lost', { code: 'spam', detail: '' });
+      if (contact) await this.contacts.archive(contact, t('lost.spam'));
+      this.toast.show(t(contact ? 'fu.spamArchived' : 'fu.spamDone', { name: this.fu().leadName }));
+      this.mode.set('idle');
     } catch (err) {
       this.toast.error(firestoreErrorMessage(err));
     } finally {

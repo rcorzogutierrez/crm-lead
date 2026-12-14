@@ -9,7 +9,7 @@ import { addDays, agoLabel, dayDiff, moneyLabel, startOfDay } from '../../core/d
 import { FollowUpsService } from '../../core/followups.service';
 import { intlLocale, t } from '../../core/i18n/i18n';
 import { LeadsService } from '../../core/leads.service';
-import { FollowUp, Lead, channelLabel } from '../../core/models';
+import { FollowUp, Lead, channelLabel, isSpam } from '../../core/models';
 import { dayParam, monthParam, parseDay, parseMonth } from '../../core/reports';
 import { UiService } from '../../core/ui.service';
 import { EmptyState } from '../../shared/empty-state';
@@ -166,7 +166,7 @@ export class Today {
   );
   protected readonly newThisWeek = computed(() => {
     const weekAgo = addDays(this.clock.now(), -7);
-    return this.leads.leads().filter((l) => this.mineOnly(l) && l.createdAt && l.createdAt > weekAgo).length;
+    return this.leads.leads().filter((l) => this.mineOnly(l) && !isSpam(l) && l.createdAt && l.createdAt > weekAgo).length;
   });
   protected readonly openCount = computed(() => this.leads.open().filter(this.mineOnly).length);
 

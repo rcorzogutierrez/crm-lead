@@ -44,6 +44,21 @@
         {{ t('fu.details') }}
       </button>
     }
+    <!-- Formularios que son spam o promoción: se cierran aquí sin abrir la ficha. -->
+    @if (showLead() && canSpam()) {
+      <button
+        type="button"
+        class="ml-2 mt-0.5 inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-[0.8125rem] font-semibold text-ink-2 hover:text-ribbon hover:underline"
+        [attr.aria-expanded]="mode() === 'spam'"
+        [id]="'spam-btn-' + fu().id"
+        [attr.aria-controls]="'spam-' + fu().id"
+        [attr.aria-label]="t('fu.spamOf', { name: fu().leadName })"
+        (click)="open('spam')"
+      >
+        <svg lucideShieldBan [size]="14" aria-hidden="true"></svg>
+        {{ t('fu.spam') }}
+      </button>
+    }
   </div>
 
   <div class="relative z-[2] flex shrink-0 items-center gap-1 max-sm:w-full max-sm:pl-11">
@@ -138,6 +153,34 @@
         <p class="mr-auto text-xs text-ink-3">{{ t('fu.reassignHint') }}</p>
       }
       <a class="btn-secondary btn-sm" [routerLink]="['/leads', l.id]">{{ t('fu.openDeal') }}</a>
+    </div>
+  </div>
+}
+
+@if (mode() === 'spam') {
+  <div
+    [id]="'spam-' + fu().id"
+    class="mb-3 ml-11 space-y-3 rounded-lg bg-sheet-2 p-3 max-sm:ml-0"
+    role="group"
+    [attr.aria-labelledby]="'spam-title-' + fu().id"
+    (keydown.escape)="cancelSpam()"
+  >
+    <div>
+      <p [id]="'spam-title-' + fu().id" class="font-semibold break-words">{{ t('fu.spamTitle', { name: fu().leadName }) }}</p>
+      <p class="mt-0.5 max-w-prose text-sm text-ink-2">{{ t('fu.spamHint') }}</p>
+    </div>
+    @if (spamContact()) {
+      <label class="flex min-h-8 items-center gap-2 text-sm font-medium">
+        <input type="checkbox" class="size-4" [checked]="archiveContact()" (change)="archiveContact.set(!archiveContact())" />
+        {{ t('fu.spamArchive') }}
+      </label>
+    }
+    <div class="flex flex-wrap justify-end gap-2">
+      <button type="button" class="btn-ghost btn-sm" [disabled]="busy()" (click)="cancelSpam()">{{ t('common.cancel') }}</button>
+      <button type="button" class="btn-secondary btn-sm" [disabled]="busy()" (click)="markSpam()">
+        <svg lucideShieldBan [size]="14" aria-hidden="true"></svg>
+        {{ busy() ? t('common.saving') : t('fu.spamConfirm') }}
+      </button>
     </div>
   </div>
 }

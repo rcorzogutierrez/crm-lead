@@ -19,7 +19,7 @@ export type ContactChannel = 'call' | 'whatsapp' | 'email' | 'meeting' | 'task';
 export type ActivityType = ContactChannel | 'note' | 'stage' | 'created' | 'followup' | 'pricing' | 'invoice' | 'payment';
 
 /** Motivo de pérdida, de una lista corta para que los reportes puedan agruparlo. */
-export type LostCode = 'price' | 'competitor' | 'noResponse' | 'timing' | 'notFit' | 'other';
+export type LostCode = 'price' | 'competitor' | 'noResponse' | 'timing' | 'notFit' | 'spam' | 'other';
 
 /** Categoría de venta: porcentaje sobre el precio oficial del servicio. */
 export type PriceTier = 'bronze' | 'silver' | 'gold';
@@ -309,6 +309,7 @@ export const LOST_REASONS: readonly { id: LostCode; readonly label: string }[] =
   { id: 'noResponse', get label() { return t('lost.noResponse'); } },
   { id: 'timing', get label() { return t('lost.timing'); } },
   { id: 'notFit', get label() { return t('lost.notFit'); } },
+  { id: 'spam', get label() { return t('lost.spam'); } },
   { id: 'other', get label() { return t('lost.other'); } },
 ];
 
@@ -316,6 +317,14 @@ export const LOST_REASONS: readonly { id: LostCode; readonly label: string }[] =
 export function lostReasonLabel(lead: Pick<Lead, 'lostCode' | 'lostReason'>): string {
   const code = LOST_REASONS.find((r) => r.id === lead.lostCode)?.label ?? '';
   return [code, lead.lostReason.trim()].filter(Boolean).join(' · ');
+}
+
+/**
+ * Cerrado como spam o promoción: no era un cliente posible, así que no cuenta en Reportes
+ * como negocio que entró ni como perdido.
+ */
+export function isSpam(lead: Pick<Lead, 'stage' | 'lostCode'>): boolean {
+  return lead.stage === 'lost' && lead.lostCode === 'spam';
 }
 
 export function isClosed(stage: Stage): boolean {

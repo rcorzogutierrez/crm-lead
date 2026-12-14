@@ -131,6 +131,9 @@
       } @else {
         <p class="text-sm text-ink-2">{{ t('report.lost.empty') }}</p>
       }
+      @if (r.spam) {
+        <p class="mt-2 text-sm text-ink-2">{{ r.spam === 1 ? t('report.spam1') : t('report.spamN', { n: r.spam }) }}</p>
+      }
     </app-report-row>
 
     @if (showNow()) {
