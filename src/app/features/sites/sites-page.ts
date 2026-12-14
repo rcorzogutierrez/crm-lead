@@ -11,6 +11,7 @@ import { MAX_NOTIFY_EMAILS, NewSite, SiteKey, SitesService, parseEmails } from '
 import { ToastService } from '../../core/toast.service';
 import { EmptyState } from '../../shared/empty-state';
 import { SETTINGS_TABS, SectionTabs } from '../../shared/section-tabs';
+import { UnsavedChanges } from '../../core/unsaved-changes';
 
 /** Token recién creado: se muestra una sola vez. */
 interface Revealed {
@@ -55,6 +56,10 @@ export class SitesPage {
     const active = all.filter((s) => s.active).length;
     return all.length ? t('sites.count', { active, total: all.length }) : t('sites.intro');
   });
+
+  constructor() {
+    inject(UnsavedChanges).watch(() => this.siteForm().dirty());
+  }
 
   protected assigneeName(s: SiteKey): string {
     return s.assigneeId ? this.members.name(s.assigneeId) : t('sites.anyAdmin');

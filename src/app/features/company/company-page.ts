@@ -10,6 +10,7 @@ import { InvoicesService } from '../../core/invoices.service';
 import { ToastService } from '../../core/toast.service';
 import { US_STATES } from '../../core/us-states';
 import { SETTINGS_TABS, SectionTabs } from '../../shared/section-tabs';
+import { UnsavedChanges } from '../../core/unsaved-changes';
 
 /**
  * Ajustes → Empresa: los datos que salen en cada factura, el logo, el % de impuesto de venta
@@ -77,6 +78,7 @@ export class CompanyPage {
   protected readonly logoBusy = signal(false);
 
   constructor() {
+    inject(UnsavedChanges).watch(() => this.dirty());
     // Se vuelve a mirar cada vez que cambia el contador (al emitir o al borrar facturas).
     effect(() => {
       this.invoices.nextNumber();

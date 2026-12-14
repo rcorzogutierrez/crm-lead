@@ -5,6 +5,7 @@ import { AppVersionService } from './core/app-version';
 import { t } from './core/i18n/i18n';
 import { IdleService } from './core/idle.service';
 import { ToastService } from './core/toast.service';
+import { UnsavedChanges } from './core/unsaved-changes';
 
 @Component({
   selector: 'app-root',
@@ -22,7 +23,12 @@ import { ToastService } from './core/toast.service';
           <svg lucideRefreshCw [size]="18" class="mt-0.5 shrink-0 text-highlight" aria-hidden="true"></svg>
           <p class="min-w-56 flex-1">
             <span class="block font-bold">{{ t('update.title') }}</span>
-            <span class="block text-white/75">{{ t('update.body') }}</span>
+            <!-- Con algo a medio escribir, el aviso lo dice (en texto, no solo con color); si no, recargar no pierde nada -->
+            @if (unsaved()) {
+              <span class="mt-0.5 block font-medium text-highlight">{{ t('update.unsaved') }}</span>
+            } @else {
+              <span class="block text-white/75">{{ t('update.body') }}</span>
+            }
           </p>
           <div class="ml-auto flex shrink-0 items-center gap-1">
             <button type="button" class="btn btn-sm px-3 font-medium text-white/80 hover:bg-white/10 hover:text-white" (click)="version.later()">
@@ -56,6 +62,7 @@ import { ToastService } from './core/toast.service';
 export class App {
   protected readonly toasts = inject(ToastService);
   protected readonly version = inject(AppVersionService);
+  protected readonly unsaved = inject(UnsavedChanges).any;
   protected readonly idle = inject(IdleService);
   protected readonly t = t;
 

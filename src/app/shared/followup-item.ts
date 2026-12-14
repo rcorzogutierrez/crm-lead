@@ -24,6 +24,7 @@ import { ChannelIcon } from './channel-icon';
 import { ChannelPicker } from './channel-picker';
 import { telHref, whatsappHref } from './contact-links';
 import { WhenPicker } from './when-picker';
+import { UnsavedChanges } from '../core/unsaved-changes';
 
 type Mode = 'idle' | 'complete' | 'snooze' | 'details';
 
@@ -79,6 +80,10 @@ export class FollowUpItem {
       : timeLabel(this.fu().dueAt),
   );
   protected readonly channelName = computed(() => channelLabel(this.fu().channel));
+
+  constructor() {
+    inject(UnsavedChanges).watch(() => this.mode() !== 'idle' && (!!this.outcome().trim() || !!this.nextNote().trim()));
+  }
 
   protected open(mode: Mode): void {
     this.mode.set(this.mode() === mode ? 'idle' : mode);

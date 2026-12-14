@@ -12,6 +12,7 @@ import { Invite, Member, MemberRole, SessionLog } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { Avatar } from '../../shared/avatar';
 import { SETTINGS_TABS, SectionTabs } from '../../shared/section-tabs';
+import { UnsavedChanges } from '../../core/unsaved-changes';
 
 interface Stamp {
   label: string;
@@ -55,6 +56,10 @@ export class Team {
   protected readonly deleting = signal<{ uid: string; heir: string; busy: boolean } | null>(null);
   /** Quien puede heredar negocios y contactos: miembros con acceso. */
   protected readonly heirs = computed(() => this.members.active());
+
+  constructor() {
+    inject(UnsavedChanges).watch(() => this.inviteForm().dirty());
+  }
 
   protected askDelete(m: Member): void {
     this.deleting.set({ uid: m.uid, heir: this.auth.uid(), busy: false });

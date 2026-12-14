@@ -53,6 +53,7 @@ import { LinesEditor } from '../../shared/lines-editor';
 import { TierPicker } from '../../shared/tier-picker';
 import { DealInvoice } from '../../shared/deal-invoice';
 import { CloseDeal } from '../../shared/close-deal';
+import { UnsavedChanges } from '../../core/unsaved-changes';
 
 const LOG_TYPES: { id: ActivityType; label: I18nKey }[] = [
   { id: 'note', label: 'act.note' },
@@ -264,6 +265,7 @@ export class LeadDetail {
   });
 
   constructor() {
+    inject(UnsavedChanges).watch(() => this.f().dirty() || !!this.logBody().trim());
     // Historial en vivo del lead actual.
     effect((onCleanup) => {
       const id = this.id();

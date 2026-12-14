@@ -31,6 +31,7 @@ import { mailHref, telHref, whatsappHref } from '../../shared/contact-links';
 import { EmptyState } from '../../shared/empty-state';
 import { FollowUpItem } from '../../shared/followup-item';
 import { StageBadge } from '../../shared/stage-badge';
+import { UnsavedChanges } from '../../core/unsaved-changes';
 
 
 interface HistoryEntry extends Activity {
@@ -132,6 +133,7 @@ export class ContactDetail {
   });
 
   constructor() {
+    inject(UnsavedChanges).watch(() => this.editing() && this.f().dirty());
     effect((onCleanup) => {
       this.leadIds();
       const s = untracked(() => this.summary());

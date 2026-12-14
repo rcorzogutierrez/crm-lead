@@ -16,6 +16,7 @@ import { NewSite, SiteKey } from '../../core/sites.service';
 import { ToastService } from '../../core/toast.service';
 import { Avatar } from '../../shared/avatar';
 import { EmptyState } from '../../shared/empty-state';
+import { UnsavedChanges } from '../../core/unsaved-changes';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -108,6 +109,7 @@ export class PlatformCompany {
   protected readonly confirmId = signal<string | null>(null);
 
   constructor() {
+    inject(UnsavedChanges).watch(() => this.siteForm().dirty());
     effect((onCleanup) => {
       const id = this.id();
       const q = untracked(() => this.platform.watchSites(id));

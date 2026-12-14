@@ -12,6 +12,7 @@ import { TenantService } from '../../core/tenant.service';
 import { ToastService } from '../../core/toast.service';
 import { Setup, SetupStep, TenantStats, emptyStats, setupOf, tenantStats } from '../../core/platform-stats';
 import { EmptyState } from '../../shared/empty-state';
+import { UnsavedChanges } from '../../core/unsaved-changes';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -43,6 +44,10 @@ export class PlatformCompanies {
   protected readonly money = moneyLabel;
 
   private readonly stats = computed(() => tenantStats(this.platform.leads(), this.platform.members(), this.clock.now()));
+  constructor() {
+    inject(UnsavedChanges).watch(() => this.createForm().dirty());
+  }
+
   protected statsOf(id: string): TenantStats {
     return this.stats().get(id) ?? emptyStats();
   }

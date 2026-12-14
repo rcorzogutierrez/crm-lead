@@ -16,6 +16,7 @@ import { ITEM_KINDS, ItemKind, ServiceItem, ServiceItemDraft, TIERS, TierRates, 
 import { ToastService } from '../../core/toast.service';
 import { EmptyState } from '../../shared/empty-state';
 import { SETTINGS_TABS, SectionTabs } from '../../shared/section-tabs';
+import { UnsavedChanges } from '../../core/unsaved-changes';
 
 
 function emptyDraft(kind: ItemKind = 'service'): ServiceItemDraft {
@@ -113,6 +114,10 @@ export class ServicesPage {
   /** Unidades sugeridas para el tipo que se está editando. */
   protected readonly unitOptions = computed(() => t(UNIT_KEYS[this.model().kind].units).split(','));
   protected readonly unitPlaceholder = computed(() => t(UNIT_KEYS[this.model().kind].placeholder));
+
+  constructor() {
+    inject(UnsavedChanges).watch(() => this.editing() !== null && this.f().dirty());
+  }
 
   protected setKind(kind: ItemKind): void {
     this.model.update((m) => ({ ...m, kind }));
