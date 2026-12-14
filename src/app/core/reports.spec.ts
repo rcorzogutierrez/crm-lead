@@ -105,6 +105,19 @@ describe('informe de la semana', () => {
     expect(r.lost.length).toBe(2);
   });
 
+  it('el spam no cuenta como entrado ni como perdido: solo se dice cuántos hubo', () => {
+    const leads = [
+      lead({ createdAt: new Date(2026, 9, 20), source: 'web' }),
+      lead({ createdAt: new Date(2026, 9, 21), source: 'web', stage: 'lost', lostCode: 'spam', lostAt: new Date(2026, 9, 21) }),
+      lead({ createdAt: new Date(2026, 9, 22), source: 'web', stage: 'lost', lostCode: 'price', lostAt: new Date(2026, 9, 23) }),
+    ];
+    const r = weekReport(leads, [], week, now);
+    expect(r.created.length).toBe(2);
+    expect(r.bySource).toEqual([{ source: 'web', count: 2, won: 0 }]);
+    expect(r.lost.length).toBe(1);
+    expect(r.spam).toBe(1);
+  });
+
   it('marca vencidos, sin próxima acción, quietos y los próximos 7 días', () => {
     const leads = [
       lead({ id: 'a', stage: 'proposal', createdAt: new Date(2026, 8, 1), lastContactAt: new Date(2026, 9, 1), nextFollowUpAt: new Date(2026, 9, 27) }),

@@ -1,6 +1,6 @@
 import { addDays, dayDiff, startOfDay } from './dates';
 import { dealLines } from './deal-lines';
-import { FollowUp, ITEM_KINDS, ItemKind, Lead, LeadSource, OPEN_STAGES, PriceTier, Stage, TIERS, isClosed, salePrice, wonDate } from './models';
+import { FollowUp, ITEM_KINDS, ItemKind, Lead, LeadSource, OPEN_STAGES, PriceTier, Stage, TIERS, isClosed, isSpam, salePrice, wonDate } from './models';
 
 /**
  * Cálculos de los reportes. Funciones puras sobre los leads y follow-ups que la app ya
@@ -125,6 +125,8 @@ export interface WeekReport {
   won: Lead[];
   wonTotal: number;
   lost: Lead[];
+  /** Cerrados como spam en el rango: fuera de lo que entró y de lo perdido, solo se cuentan. */
+  spam: number;
   /** Pendiente ahora (no depende de la semana elegida). */
   overdue: FollowUp[];
   orphans: Lead[];
@@ -133,7 +135,10 @@ export interface WeekReport {
 }
 
 export function weekReport(leads: Lead[], pending: FollowUp[], range: Range, now: Date): WeekReport {
-  const created = leads.filter((l) => inRange(l.createdAt, range));
+  const spam = leads.filter((l) => isSpam(l) && inRange(lostDate(l), range)).length;
+  // El spam no era un cliente posible: no cuenta como entrado ni como perdido.
+  const real = leads.filter((l) => !isSpam(l));
+  const created = real.filter((l) => inRange(l.createdAt, range));
   const counts = new Map<LeadSource, SourceCount>();
   for (const l of created) {
     const c = counts.get(l.source) ?? { source: l.source, count: 0, won: 0 };
@@ -144,7 +149,7 @@ export function weekReport(leads: Lead[], pending: FollowUp[], range: Range, now
   const bySource = [...counts.values()].sort((a, b) => b.count - a.count);
 
   const won = wonIn(leads, range).sort((a, b) => wonDate(a)!.getTime() - wonDate(b)!.getTime());
-  const lost = leads
+  const lost = real
     .filter((l) => inRange(lostDate(l), range))
     .sort((a, b) => lostDate(a)!.getTime() - lostDate(b)!.getTime());
 
@@ -166,6 +171,7 @@ export function weekReport(leads: Lead[], pending: FollowUp[], range: Range, now
     won,
     wonTotal: sum(won),
     lost,
+    spam,
     overdue: pending.filter((f) => dayDiff(now, f.dueAt) < 0),
     orphans: open.filter((l) => !l.nextFollowUpAt),
     stalled,

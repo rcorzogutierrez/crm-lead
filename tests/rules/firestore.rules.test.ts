@@ -696,6 +696,8 @@ describe('Validación al editar', () => {
     batch.update(doc(fs, 'followups/f-luis'), { status: 'cancelled' });
     await assertSucceeds(batch.commit());
     await assertFails(updateDoc(doc(db(LUIS), 'leads/luis-1'), { lostCode: 'aburrido' }));
+    // Spam o promoción es un motivo más de la lista.
+    await assertSucceeds(updateDoc(doc(db(LUIS), 'leads/luis-1'), { lostCode: 'spam', lostReason: '' }));
   });
 
   it('el historial solo admite tipos conocidos y textos acotados', async () => {
