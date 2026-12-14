@@ -75,7 +75,7 @@
                 }
               </p>
             </div>
-            <app-stage-badge [stage]="l.stage" />
+            <app-stage-badge [stage]="l.stage" [lostCode]="l.lostCode" />
             <time class="w-12 text-right text-sm text-ink-3 tabular" [attr.datetime]="l.createdAt?.toISOString()">{{ time(l.createdAt) }}</time>
             <button
               type="button"

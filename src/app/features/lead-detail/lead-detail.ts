@@ -7,6 +7,7 @@ import {
   LucideMail,
   LucideMessageCircle,
   LucidePhone,
+  LucideShieldBan,
   LucideTrash2,
   LucideTriangleAlert,
   LucideUserRound,
@@ -38,6 +39,7 @@ import {
   sourceLabel,
   channelLabel,
   isClosed,
+  isSpam,
   lostReasonLabel,
   stageMeta,
   tierLabel,
@@ -86,6 +88,7 @@ const LOG_TYPES: { id: ActivityType; label: I18nKey }[] = [
     LucideLock,
     LucideMail,
     LucideTrash2,
+    LucideShieldBan,
   ],
   templateUrl: './lead-detail.html',
 })
@@ -111,6 +114,7 @@ export class LeadDetail {
   protected readonly sources = SOURCES;
   protected readonly logTypes = LOG_TYPES;
   protected readonly lostLabel = lostReasonLabel;
+  protected readonly isSpam = isSpam;
 
   protected readonly lead = computed(() => this.leadsService.byId().get(this.id()));
   protected readonly loading = this.leadsService.loading;
