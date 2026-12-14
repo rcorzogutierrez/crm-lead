@@ -83,7 +83,11 @@
                 }
               </p>
               <div class="mt-2.5 flex items-center justify-between gap-2">
-                <app-due-chip [date]="lead.nextFollowUpAt" [closed]="col.closed" />
+                @if (lead.lostCode === 'spam' && lead.stage === 'lost') {
+                  <app-stage-badge stage="lost" lostCode="spam" />
+                } @else {
+                  <app-due-chip [date]="lead.nextFollowUpAt" [closed]="col.closed" />
+                }
                 @if (lead.value) {
                   <span class="text-xs font-bold tabular">{{ money(lead.value) }}</span>
                 }

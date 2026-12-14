@@ -17,6 +17,7 @@ import { CloseDeal } from '../../shared/close-deal';
 import { DueChip } from '../../shared/due-chip';
 import { ScheduleForm } from '../../shared/schedule-form';
 import { DEAL_TABS, SectionTabs } from '../../shared/section-tabs';
+import { StageBadge } from '../../shared/stage-badge';
 import { UiService } from '../../core/ui.service';
 
 /**
@@ -25,7 +26,7 @@ import { UiService } from '../../core/ui.service';
  */
 @Component({
   selector: 'app-pipeline',
-  imports: [RouterLink, DueChip, Avatar, CloseDeal, ScheduleForm, SectionTabs, LucideLock],
+  imports: [RouterLink, DueChip, Avatar, CloseDeal, ScheduleForm, SectionTabs, StageBadge, LucideLock],
   templateUrl: './pipeline.html',
 })
 export class Pipeline {

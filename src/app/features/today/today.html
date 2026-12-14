@@ -173,7 +173,7 @@
                       <div class="min-w-0 flex-1">
                         <a [routerLink]="['/leads', lead.id]" class="block truncate font-semibold hover:text-pen hover:underline">{{ lead.name }}</a>
                         <p class="mt-0.5 flex items-center gap-2 text-xs text-ink-3">
-                          <app-stage-badge [stage]="lead.stage" class="h-5! px-1.5! text-[0.6875rem]!" />
+                          <app-stage-badge [stage]="lead.stage" [lostCode]="lead.lostCode" class="h-5! px-1.5! text-[0.6875rem]!" />
                           <span class="truncate">{{ ago(lead) }}</span>
                         </p>
                       </div>

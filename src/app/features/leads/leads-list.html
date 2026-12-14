@@ -112,7 +112,7 @@
                 <a [routerLink]="['/leads', lead.id]" class="font-semibold text-ink hover:text-pen" (click)="$event.stopPropagation()">{{ lead.name }}</a>
                 <p class="truncate text-xs text-ink-3" [title]="services(lead) || lead.company">{{ services(lead) || lead.company || lead.phone || lead.email || '—' }}</p>
               </td>
-              <td class="px-3 py-2.5"><app-stage-badge [stage]="lead.stage" /></td>
+              <td class="px-3 py-2.5"><app-stage-badge [stage]="lead.stage" [lostCode]="lead.lostCode" /></td>
               <td class="px-3 py-2.5"><app-due-chip [date]="lead.nextFollowUpAt" [closed]="closed(lead.stage)" /></td>
               <td class="px-3 py-2.5 whitespace-nowrap text-ink-2 tabular">{{ contact(lead) }}</td>
               <td class="px-3 py-2.5 text-right font-semibold whitespace-nowrap tabular">{{ lead.value ? money(lead.value) : '—' }}</td>
@@ -133,7 +133,7 @@
               <div class="min-w-0 flex-1">
                 <p class="truncate font-semibold">{{ lead.name }}</p>
                 <p class="mt-1 flex items-center gap-2">
-                  <app-stage-badge [stage]="lead.stage" />
+                  <app-stage-badge [stage]="lead.stage" [lostCode]="lead.lostCode" />
                   <span class="truncate text-xs text-ink-3">{{ services(lead) || lead.company }}</span>
                 </p>
               </div>
