@@ -10,6 +10,7 @@ import { Invoice, InvoicesService, Payment } from '../core/invoices.service';
 import { dayParam } from '../core/reports';
 import { ToastService } from '../core/toast.service';
 import { PayStateChip } from './pay-state-chip';
+import { UnsavedChanges } from '../core/unsaved-changes';
 
 const METHOD_LABEL: Record<PaymentMethod, I18nKey> = {
   cash: 'pay.m.cash',
@@ -233,6 +234,7 @@ export class InvoicePayments {
   protected readonly dateError = computed(() => (this.tried() && (!this.day() || this.day() > this.today()) ? t('pay.futureDate') : null));
 
   constructor() {
+    inject(UnsavedChanges).watch(() => this.adding() && (!!this.amount().trim() || !!this.note().trim()));
     effect((onCleanup) => {
       const id = this.invoice().id;
       this.loaded.set(false);

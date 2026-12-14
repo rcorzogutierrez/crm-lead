@@ -21,6 +21,7 @@ import { LinesEditor } from '../../shared/lines-editor';
 import { TierPicker } from '../../shared/tier-picker';
 import { WhenPicker } from '../../shared/when-picker';
 import { presetDate } from '../../core/dates';
+import { UnsavedChanges } from '../../core/unsaved-changes';
 
 interface CaptureModel {
   name: string;
@@ -142,6 +143,7 @@ export class CaptureDrawer {
   });
 
   constructor() {
+    inject(UnsavedChanges).watch(() => this.ui.captureOpen() && this.hasDraft());
     effect(() => {
       const el = this.dialog().nativeElement;
       if (this.ui.captureOpen()) {

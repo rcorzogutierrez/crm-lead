@@ -11,6 +11,7 @@ import { Invoice, InvoicesService } from '../core/invoices.service';
 import { Lead } from '../core/models';
 import { ToastService } from '../core/toast.service';
 import { InvoicePayments } from './invoice-payments';
+import { UnsavedChanges } from '../core/unsaved-changes';
 
 /**
  * Factura de una venta ganada, en la ficha del negocio. Si no tiene, el responsable (o un
@@ -156,6 +157,7 @@ export class DealInvoice {
   );
 
   constructor() {
+    inject(UnsavedChanges).watch(() => this.issuing() && !!this.notes().trim());
     effect((onCleanup) => {
       const id = this.lead().invoiceId;
       this.invoice.set(null);

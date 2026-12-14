@@ -8,6 +8,7 @@ import { t } from '../core/i18n/i18n';
 import { LeadsService } from '../core/leads.service';
 import { LOST_REASONS, Lead, LostCode } from '../core/models';
 import { ToastService } from '../core/toast.service';
+import { UnsavedChanges } from '../core/unsaved-changes';
 
 /**
  * Cerrar un negocio, igual desde la ficha y desde el pipeline: ganado propone la postventa,
@@ -114,6 +115,7 @@ export class CloseDeal {
   private readonly box = viewChild.required<ElementRef<HTMLFormElement>>('box');
 
   constructor() {
+    inject(UnsavedChanges).watch(() => !!this.detail().trim());
     // Foco en el primer control para seguir con el teclado (el motivo o la casilla de postventa).
     afterNextRender(() => this.box().nativeElement.querySelector<HTMLElement>('[role=radio], input')?.focus());
   }

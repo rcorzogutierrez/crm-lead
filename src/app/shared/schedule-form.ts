@@ -7,6 +7,7 @@ import { ContactChannel, Lead } from '../core/models';
 import { ToastService } from '../core/toast.service';
 import { ChannelPicker } from './channel-picker';
 import { WhenPicker } from './when-picker';
+import { UnsavedChanges } from '../core/unsaved-changes';
 
 /** Programa la próxima acción de un lead. */
 @Component({
@@ -48,6 +49,10 @@ export class ScheduleForm {
   protected readonly note = signal('');
   protected readonly saving = signal(false);
   protected readonly t = t;
+
+  constructor() {
+    inject(UnsavedChanges).watch(() => !!this.note().trim());
+  }
 
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
