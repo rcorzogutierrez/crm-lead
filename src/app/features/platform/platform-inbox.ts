@@ -1,13 +1,15 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
-import { LucideArrowRight, LucideGlobe } from '@lucide/angular';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LucideArrowRight, LucideBuilding2, LucideCheck, LucideGlobe, LucideMail } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
-import { dayDiff, timeLabel } from '../../core/dates';
+import { agoLabel, dayDiff, timeLabel } from '../../core/dates';
 import { dealServices } from '../../core/deal-lines';
 import { intlLocale, t } from '../../core/i18n/i18n';
-import { InboxService } from '../../core/inbox.service';
+import { AccessRequest, InboxService } from '../../core/inbox.service';
+import { firestoreErrorMessage } from '../../core/firestore-utils';
+import { ToastService } from '../../core/toast.service';
 import { sourceLabel } from '../../core/models';
 import { INBOX_DAYS, byDay, unreadSince } from '../../core/platform-inbox';
 import { PlatformService } from '../../core/platform.service';
@@ -23,7 +25,7 @@ import { StageBadge } from '../../shared/stage-badge';
  */
 @Component({
   selector: 'app-platform-inbox',
-  imports: [EmptyState, StageBadge, LucideArrowRight, LucideGlobe],
+  imports: [EmptyState, StageBadge, RouterLink, LucideArrowRight, LucideBuilding2, LucideCheck, LucideGlobe, LucideMail],
   templateUrl: './platform-inbox.html',
 })
 export class PlatformInbox {
@@ -33,6 +35,7 @@ export class PlatformInbox {
   private readonly tenant = inject(TenantService);
   private readonly router = inject(Router);
   private readonly clock = inject(Clock);
+  private readonly toast = inject(ToastService);
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
   protected readonly t = t;
   protected readonly days = INBOX_DAYS;
@@ -72,6 +75,35 @@ export class PlatformInbox {
         void this.inbox.markSeen();
       });
     });
+  }
+
+  /** Solicitud de acceso que se está marcando atendida. */
+  protected readonly handling = signal<string | null>(null);
+
+  protected ago(d: Date | null): string {
+    return agoLabel(d, this.clock.now());
+  }
+
+  protected tel(phone: string): string {
+    return phone.replace(/[^\d+]/g, '');
+  }
+
+  /** La da por atendida, con "Deshacer" por si fue sin querer. */
+  protected async handled(r: AccessRequest): Promise<void> {
+    this.handling.set(r.id);
+    try {
+      await this.inbox.markHandled(r.id);
+      this.toast.show(t('access.doneToast', { name: r.name }), {
+        action: {
+          label: t('access.undo'),
+          run: () => void this.inbox.reopen(r.id).catch((err) => this.toast.error(firestoreErrorMessage(err))),
+        },
+      });
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    } finally {
+      this.handling.set(null);
+    }
   }
 
   protected key(l: PlatformLead): string {

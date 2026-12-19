@@ -17,6 +17,7 @@
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
       { "source": "/api/intake", "function": { "functionId": "intake", "region": "us-central1" } },
+      { "source": "/api/access-request", "function": { "functionId": "accessRequest", "region": "us-central1" } },
       { "source": "**", "destination": "/index.html" }
     ],
     "headers": [

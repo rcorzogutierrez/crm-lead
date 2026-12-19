@@ -155,10 +155,16 @@
 
   <section class="mt-8" aria-labelledby="create-title">
     <h2 id="create-title" class="section-title">{{ t('platform.newCompany') }}</h2>
+    @if (fromRequest(); as req) {
+      <p class="mt-2 flex items-start gap-2 rounded-lg bg-pen-soft px-3 py-2 text-sm text-ink" role="status">
+        <svg lucideUserPlus [size]="16" class="mt-0.5 shrink-0 text-pen" aria-hidden="true"></svg>
+        {{ t('access.fromRequest', { name: req.from }) }}
+      </p>
+    }
     <form class="sheet mt-2 flex flex-wrap items-start gap-3 p-4" novalidate (submit)="create($event)">
       <div class="min-w-56 flex-1">
         <label class="field-label" for="company-name">{{ t('platform.companyName') }}</label>
-        <input id="company-name" type="text" class="input" autocomplete="organization" [placeholder]="t('platform.companyPlaceholder')" [formField]="createForm.name" />
+        <input id="company-name" #companyName type="text" class="input" autocomplete="organization" [placeholder]="t('platform.companyPlaceholder')" [formField]="createForm.name" />
         @if (createForm.name().touched() && createForm.name().invalid()) {
           <p class="field-error">{{ t($any(createForm.name().errors()[0].message)) }}</p>
         }
