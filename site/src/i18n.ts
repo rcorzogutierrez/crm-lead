@@ -88,6 +88,7 @@ const es = {
   priceIncl: 'Incluye 3 usuarios. Usuario extra: $12/mes.',
   priceYear: 'O $490 al año (dos meses gratis).',
   priceTrial: 'Pruébalo 30 días gratis.',
+  priceFounder: 'Precio de fundador: $29/mes para los 10 primeros clientes.',
   setupTitle: 'Puesta en marcha, opcional: $199',
   setupD: 'Conectamos tu web y cargamos tu listado de clientes por ti, una sola vez.',
 
@@ -192,6 +193,7 @@ const en: typeof es = {
   priceIncl: 'Includes 3 users. Extra user: $12/month.',
   priceYear: 'Or $490 a year (two months free).',
   priceTrial: 'Try it free for 30 days.',
+  priceFounder: 'Founder price: $29/month for the first 10 customers.',
   setupTitle: 'Optional setup: $199',
   setupD: 'We connect your website and load your customer list for you, once.',
 
