@@ -522,10 +522,10 @@ h1 em {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 24px;
-  border-radius: 999px;
+  border-radius: 36px;
   background: var(--sheet);
   color: var(--ink);
-  padding: 22px 22px 22px 40px;
+  padding: 28px 28px 28px 40px;
   box-shadow:
     0 2px 4px oklch(0.1 0.02 262 / 0.2),
     0 24px 48px -16px oklch(0.1 0.02 262 / 0.55);
@@ -558,6 +558,22 @@ h1 em {
 .price-notes li:first-child {
   color: var(--ink);
   font-weight: 650;
+}
+.price-notes .founder {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 4px;
+  color: var(--ink);
+  font-weight: 650;
+}
+.founder-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: oklch(0.82 0.14 88);
+  flex: none;
 }
 .setup {
   margin-top: 14px;
