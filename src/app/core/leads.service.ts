@@ -95,6 +95,8 @@ export interface NewLead {
   /** Contacto existente; si es null se crea uno con `contact`. */
   contactId: string | null;
   contact: ContactDraft;
+  /** Cambios del contacto existente que van en el mismo batch (completar un contacto del listado). */
+  contactPatch?: Record<string, unknown>;
   source: LeadSource;
   stage: Stage;
   assigneeId: string;
@@ -168,7 +170,7 @@ export class LeadsService {
     if (contactId) {
       // Un negocio nuevo reactiva al contacto si estaba archivado.
       const patch = statsPatch(null, deal, await this.firstWonMissing(contactId, deal));
-      batch.update(this.tenant.doc('contacts', contactId), { ...patch, archived: false, archivedAt: null });
+      batch.update(this.tenant.doc('contacts', contactId), { ...input.contactPatch, ...patch, archived: false, archivedAt: null });
     } else {
       const ref = doc(this.tenant.col('contacts'));
       contactId = ref.id;
@@ -178,6 +180,7 @@ export class LeadsService {
         company: c.company,
         email: c.email.toLowerCase(),
         phone: c.phone,
+        address: c.address,
         assigneeId: c.assigneeId || assigneeId,
         notes: c.notes,
         createdBy: uid,

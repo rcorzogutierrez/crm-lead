@@ -256,6 +256,7 @@ export class CaptureDrawer {
             company: person.company,
             email: person.email,
             phone: person.phone,
+            address: contact?.address ?? '',
             assigneeId: m.assigneeId,
             notes: '',
           },

@@ -17,7 +17,8 @@ import { TenantService } from './tenant.service';
 import { toDate } from './firestore-utils';
 import { FollowUpsService } from './followups.service';
 import { t } from './i18n/i18n';
-import { LeadsService } from './leads.service';
+import { LeadsService, NewLead } from './leads.service';
+import { ImportRow, rowMissing } from './contact-import';
 import { Contact, ContactDraft, ContactStats, Lead, isClosed, wonDate } from './models';
 import { teamQuery } from './team-query';
 
@@ -28,8 +29,10 @@ function mapContact(id: string, d: DocumentData): Contact {
     company: d['company'] ?? '',
     email: d['email'] ?? '',
     phone: d['phone'] ?? '',
+    address: d['address'] ?? '',
     assigneeId: d['assigneeId'] ?? '',
     notes: d['notes'] ?? '',
+    toComplete: d['toComplete'] === true,
     createdBy: d['createdBy'] ?? '',
     createdAt: toDate(d['createdAt']),
     updatedAt: toDate(d['updatedAt']),
@@ -91,17 +94,8 @@ const EMPTY_VISIBLE: VisibleSummary = {
   lastContactAt: null,
 };
 
-export const normEmail = (s: string) => s.trim().toLowerCase();
-export const normalizeText = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-export const phoneDigits = (s: string) => s.replace(/\D/g, '');
-
-/** Dos teléfonos coinciden si sus dígitos son iguales o uno termina en el otro (prefijo de país). */
-export function samePhone(a: string, b: string): boolean {
-  const x = phoneDigits(a);
-  const y = phoneDigits(b);
-  if (x.length < 7 || y.length < 7) return false;
-  return x === y || x.endsWith(y) || y.endsWith(x);
-}
+export { normEmail, normalizeText, phoneDigits, samePhone } from './text';
+import { normEmail, normalizeText, phoneDigits, samePhone } from './text';
 
 /** Contactos del equipo (prospectos y clientes) y el resumen de sus leads. */
 @Service()
@@ -269,6 +263,7 @@ export class ContactsService {
       company: patch.company.trim(),
       email: normEmail(patch.email),
       phone: patch.phone.trim(),
+      address: patch.address.trim(),
       assigneeId: patch.assigneeId,
       notes: patch.notes.trim(),
     };
@@ -357,6 +352,103 @@ export class ContactsService {
   }
 
   /**
+   * Carga las filas de un listado como contactos nuevos de `assigneeId` (un vendedor, siempre
+   * a su nombre). Los que tienen teléfono y persona entran listos: se les abre un negocio con
+   * una llamada para ahora, como al completarlos. El resto queda por completar.
+   * Va en lotes de 100 para no pasar el límite de las reglas. Devuelve cuántos entraron.
+   */
+  async importRows(rows: ImportRow[], assigneeId: string, onProgress?: (done: number) => void): Promise<number> {
+    const uid = this.auth.uid();
+    const owner = (this.auth.isAdmin() && assigneeId) || uid;
+    const ready: { id: string; row: ImportRow }[] = [];
+    for (let i = 0; i < rows.length; i += 100) {
+      const batch = writeBatch(this.db);
+      for (const r of rows.slice(i, i + 100)) {
+        const ref = doc(this.tenant.col('contacts'));
+        const m = rowMissing(r);
+        const complete = !m.phone && !m.person;
+        batch.set(ref, {
+          statsV: STATS_VERSION,
+          wonCount: 0,
+          wonTotal: 0,
+          firstWonAt: null,
+          openBy: {},
+          // Sin persona, el contacto se llama como el negocio hasta que se sepa con quién hablar.
+          name: complete || r.person ? r.person || r.business : r.business,
+          company: r.person ? r.business : '',
+          email: normEmail(r.email),
+          phone: r.phone.trim(),
+          address: r.address.trim(),
+          notes: r.notes.trim(),
+          assigneeId: owner,
+          toComplete: !complete,
+          createdBy: uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        if (complete) ready.push({ id: ref.id, row: r });
+      }
+      await batch.commit();
+      onProgress?.(Math.min(rows.length, i + 100));
+    }
+    for (const { id, row } of ready) {
+      await this.leadsService.create(
+        this.readyDeal(id, { name: row.person, company: row.business, email: row.email, phone: row.phone, assigneeId: owner }),
+      );
+    }
+    return rows.length;
+  }
+
+  /**
+   * Guarda lo que se encontró de un contacto por completar. Con teléfono y persona queda
+   * listo para llamar: deja de estar por completar y se le abre un negocio con una llamada
+   * para ahora, en el mismo batch, para que aparezca en Hoy. Devuelve si quedó listo.
+   */
+  async complete(contact: Contact, found: { person: string; phone: string; email: string }): Promise<boolean> {
+    const person = found.person.trim();
+    const phone = found.phone.trim();
+    const email = normEmail(found.email);
+    // El negocio es el nombre que traía mientras faltaba la persona.
+    const business = contact.company.trim() || contact.name;
+    const ready = !!person && !!phone;
+    const data = {
+      name: person || business,
+      company: person ? business : '',
+      phone,
+      email,
+    };
+    if (!ready) {
+      await updateDoc(this.tenant.doc('contacts', contact.id), { ...data, updatedAt: serverTimestamp() });
+      return false;
+    }
+    const owner = (this.auth.isAdmin() && contact.assigneeId) || this.auth.uid();
+    await this.leadsService.create(
+      this.readyDeal(contact.id, { ...data, assigneeId: owner }, { ...data, toComplete: false, updatedAt: serverTimestamp() }),
+    );
+    return true;
+  }
+
+  /** Negocio nuevo de un contacto del listado, con su primera llamada para ahora. */
+  private readyDeal(
+    contactId: string,
+    c: { name: string; company: string; email: string; phone: string; assigneeId: string },
+    contactPatch?: Record<string, unknown>,
+  ): NewLead {
+    return {
+      contactId,
+      contact: { ...c, address: '', notes: '' },
+      contactPatch,
+      source: 'list',
+      stage: 'new',
+      assigneeId: c.assigneeId,
+      notes: '',
+      detail: '',
+      pricing: null,
+      firstFollowUp: { dueAt: new Date(), channel: 'call', note: t('complete.followNote') },
+    };
+  }
+
+  /**
    * Crea un contacto por cada persona de los leads antiguos (agrupando por email o teléfono)
    * y los vincula. Se puede repetir: solo toca leads sin contacto.
    */
@@ -381,8 +473,10 @@ export class ContactsService {
           company: l.company,
           email: e,
           phone: l.phone,
+          address: '',
           assigneeId: l.assigneeId,
           notes: '',
+          toComplete: false,
           createdBy: uid,
           createdAt: null,
           updatedAt: null,

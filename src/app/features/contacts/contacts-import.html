@@ -1,0 +1,230 @@
+<div class="page page-narrow">
+  <a routerLink="/contacts" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-pen">
+    <svg lucideArrowLeft [size]="16"></svg>
+    {{ t('nav.contacts') }}
+  </a>
+  <header class="mt-4">
+    <h1 class="page-title">{{ t('import.title') }}</h1>
+    <p class="mt-1 text-ink-2">{{ t('import.lead') }}</p>
+  </header>
+
+  @if (done(); as d) {
+    <!-- Cargado: el siguiente paso es completar los datos que faltan -->
+    <section class="sheet mt-6 p-5" role="status" aria-live="polite">
+      <p class="flex items-center gap-2 text-base font-bold">
+        <svg lucideCheck [size]="18" [strokeWidth]="2.5" class="text-ok"></svg>
+        {{ d.n === 1 ? t('import.done1') : t('import.doneN', { n: d.n }) }}
+      </p>
+      @if (d.toComplete) {
+        <p class="mt-1 text-sm text-ink-2">{{ t('import.doneToComplete', { n: d.toComplete }) }}</p>
+      }
+      <div class="mt-4 flex flex-wrap gap-2">
+        @if (d.toComplete) {
+          <a routerLink="/contacts/complete" class="btn-primary">{{ t('import.startComplete') }}</a>
+          <a routerLink="/contacts" [queryParams]="{ type: 'to-complete' }" class="btn-secondary">{{ t('import.seeContacts') }}</a>
+        } @else {
+          <a routerLink="/today" class="btn-primary">{{ t('complete.goToday') }}</a>
+        }
+        <button type="button" class="btn-ghost" (click)="reset()">{{ t('import.again') }}</button>
+      </div>
+    </section>
+  } @else {
+    <!-- 1. El listado -->
+    <section class="mt-8" aria-labelledby="step1">
+      <h2 id="step1" class="section-title">{{ t('import.step1') }}</h2>
+      @if (source(); as src) {
+        <div class="sheet mt-2 flex flex-wrap items-center gap-3 px-4 py-3">
+          <svg lucideFileSpreadsheet [size]="20" class="shrink-0 text-ink-2"></svg>
+          <p class="min-w-0 flex-1 truncate text-sm font-semibold tabular">
+            {{ rowCount() === 1 ? t('import.fileRows1', { file: src.file ?? t('import.pasted') }) : t('import.fileRowsN', { file: src.file ?? t('import.pasted'), n: rowCount() }) }}
+          </p>
+          <button type="button" class="btn-ghost btn-sm" [disabled]="saving()" (click)="reset()">{{ t('import.change') }}</button>
+        </div>
+      } @else {
+        <div class="sheet mt-2 p-4">
+          <label
+            class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-rule-strong bg-paper px-4 py-8 text-center transition-colors hover:border-pen hover:bg-pen-soft/40 has-[:focus-visible]:border-pen has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-pen/15"
+          >
+            <svg lucideFileSpreadsheet [size]="28" class="text-ink-3"></svg>
+            <span class="btn-secondary pointer-events-none">{{ reading() ? t('import.reading') : t('import.choose') }}</span>
+            <span class="text-[0.8125rem] text-ink-3">{{ t('import.dropHint') }}</span>
+            <input type="file" class="sr-only" accept=".xlsx,.csv,.tsv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" [disabled]="reading()" (change)="pickFile($event)" />
+          </label>
+          <details class="mt-4 group">
+            <summary class="cursor-pointer text-sm font-semibold text-pen hover:underline">{{ t('import.orPaste') }}</summary>
+            <label class="field-label mt-3" for="paste">{{ t('import.pasteLabel') }}</label>
+            <textarea
+              id="paste"
+              class="input font-[inherit] tabular"
+              rows="6"
+              [placeholder]="t('import.pastePlaceholder')"
+              [value]="pasted()"
+              (input)="pasted.set($any($event.target).value)"
+            ></textarea>
+            <div class="mt-2 flex justify-end">
+              <button type="button" class="btn-secondary btn-sm" [disabled]="!pasted().trim()" (click)="usePaste()">{{ t('import.usePaste') }}</button>
+            </div>
+          </details>
+        </div>
+      }
+      @if (readError()) {
+        <p class="mt-2 text-sm font-medium text-ribbon" role="alert">{{ readError() }}</p>
+      }
+    </section>
+
+    @if (source()) {
+      <!-- 2. Qué es cada columna -->
+      <section class="mt-8" aria-labelledby="step2">
+        <h2 id="step2" class="section-title">{{ t('import.step2') }}</h2>
+        <div class="sheet mt-2 overflow-hidden">
+          <label class="flex items-center gap-2 border-b border-rule px-4 py-3 text-sm">
+            <input type="checkbox" class="size-4 accent-pen" [checked]="hasHeader()" (change)="hasHeader.set($any($event.target).checked)" />
+            {{ t('import.hasHeader') }}
+          </label>
+          <table class="w-full text-sm">
+            <thead class="border-b border-rule bg-sheet-2 text-left text-xs font-semibold text-ink-2">
+              <tr>
+                <th scope="col" class="px-4 py-2">{{ t('import.column') }}</th>
+                <th scope="col" class="px-3 py-2 max-sm:hidden">{{ t('import.example') }}</th>
+                <th scope="col" class="w-48 px-4 py-2 max-sm:w-40">{{ t('import.goesTo') }}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-rule">
+              @for (col of columns(); track col.index) {
+                <tr>
+                  <th scope="row" class="max-w-0 px-4 py-2 text-left font-semibold">
+                    <span class="block truncate" [title]="col.title">{{ col.title }}</span>
+                    <span class="block truncate text-xs font-normal text-ink-3 sm:hidden" [title]="col.example">{{ col.example || '—' }}</span>
+                  </th>
+                  <td class="max-w-0 px-3 py-2 text-ink-2 max-sm:hidden"><span class="block truncate" [title]="col.example">{{ col.example || '—' }}</span></td>
+                  <td class="px-4 py-1.5">
+                    <select
+                      class="input h-9"
+                      [attr.aria-label]="t('import.goesTo') + ': ' + col.title"
+                      [value]="fields()[col.index]"
+                      (change)="setField(col.index, $any($event.target).value)"
+                    >
+                      @for (f of fieldOptions; track f) {
+                        <option [value]="f" [selected]="fields()[col.index] === f">{{ fieldLabel(f) }}</option>
+                      }
+                    </select>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-[0.8125rem] text-ink-3">{{ t('import.addressHint') }}</p>
+        @if (!hasName()) {
+          <p class="mt-2 text-sm font-medium text-ribbon" role="alert">{{ t('import.needName') }}</p>
+        }
+      </section>
+
+      @if (hasName()) {
+        <!-- 3. Revisar y cargar -->
+        <section class="mt-8" aria-labelledby="step3">
+          <h2 id="step3" class="section-title">{{ t('import.step3') }}</h2>
+          <div class="sheet mt-2">
+            <ul class="flex flex-wrap gap-x-6 gap-y-2 border-b border-rule px-4 py-3 text-sm" aria-live="polite">
+              <li><strong class="tabular">{{ counts().toComplete }}</strong> {{ t('import.toComplete') }}</li>
+              <li><strong class="tabular">{{ counts().ready }}</strong> {{ t('import.ready') }}</li>
+              @if (counts().duplicate) {
+                <li class="text-ink-2"><strong class="tabular text-ink">{{ counts().duplicate }}</strong> {{ t('import.duplicates') }}</li>
+              }
+              @if (counts().empty) {
+                <li class="text-ink-2"><strong class="tabular text-ink">{{ counts().empty }}</strong> {{ t('import.empty') }}</li>
+              }
+            </ul>
+
+            <div class="px-4 pt-3">
+              <p class="text-xs font-semibold text-ink-2">{{ t('import.preview') }}</p>
+            </div>
+            <ul class="divide-y divide-rule px-4">
+              @for (p of preview(); track p.row.line) {
+                <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                  <!-- En el móvil la etiqueta baja a su propia línea antes que recortar el nombre -->
+                  <div class="min-w-48 flex-1">
+                    <p class="truncate font-semibold" [class.text-ink-3]="p.fate === 'empty' || p.fate === 'duplicate'">
+                      {{ p.row.business || t('import.noName') }}
+                      @if (p.row.person) { <span class="font-normal text-ink-2">· {{ p.row.person }}</span> }
+                    </p>
+                    <p class="truncate text-xs text-ink-3">{{ p.row.address || p.row.phone || p.row.email || '—' }}</p>
+                  </div>
+                  @switch (p.fate) {
+                    @case ('ready') {
+                      <span class="inline-flex h-6 items-center gap-1 rounded-md bg-ok-soft px-2 text-xs font-semibold text-ok">
+                        <svg lucideCheck [size]="12" [strokeWidth]="3"></svg>{{ t('complete.ready') }}
+                      </span>
+                    }
+                    @case ('toComplete') {
+                      <span class="inline-flex h-6 items-center rounded-md bg-pen-soft px-2 text-xs font-semibold text-pen-strong">{{ t(missingKey(rowMissing(p.row))!) }}</span>
+                    }
+                    @case ('duplicate') {
+                      <span class="block h-6 max-w-full truncate rounded-md border border-rule-strong px-2 text-xs leading-[1.375rem] font-semibold text-ink-2">{{ t('import.dupOf', { name: p.match?.name ?? '' }) }}</span>
+                    }
+                    @default {
+                      <span class="inline-flex h-6 items-center rounded-md border border-rule-strong px-2 text-xs font-semibold text-ink-2">{{ t('import.noName') }}</span>
+                    }
+                  }
+                </li>
+              }
+            </ul>
+            @if (plan().length > preview().length) {
+              <p class="px-4 pb-3 text-xs text-ink-3">{{ t('import.more', { n: plan().length - preview().length }) }}</p>
+            }
+
+            @if (duplicates().length) {
+              <div class="border-t border-rule px-4 py-3">
+                <button type="button" class="text-sm font-semibold text-pen hover:underline" [attr.aria-expanded]="showDuplicates()" (click)="showDuplicates.set(!showDuplicates())">
+                  {{ t('import.showDuplicates') }} ({{ duplicates().length }})
+                </button>
+                @if (showDuplicates()) {
+                  <ul class="mt-2 space-y-1 text-[0.8125rem] text-ink-2">
+                    @for (p of duplicates(); track p.row.line) {
+                      <li>
+                        {{ p.row.business }} →
+                        <a class="font-semibold text-pen hover:underline" [routerLink]="['/contacts', p.match?.id]" target="_blank">{{ p.match?.name }}</a>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+
+            <div class="space-y-3 border-t border-rule px-4 py-4">
+              @if (auth.isAdmin()) {
+                <div class="max-w-sm">
+                  <label class="field-label" for="owner">{{ t('import.owner') }}</label>
+                  <select id="owner" class="input" [value]="owner()" (change)="owner.set($any($event.target).value)">
+                    @for (m of members.active(); track m.uid) {
+                      <option [value]="m.uid" [selected]="owner() === m.uid">{{ m.displayName }}</option>
+                    }
+                  </select>
+                  <p class="mt-1 text-xs text-ink-3">{{ t('import.ownerHint') }}</p>
+                </div>
+              }
+              @if (counts().ready) {
+                <p class="text-[0.8125rem] text-ink-2">{{ t('import.readyNote') }}</p>
+              }
+              @if (saveError()) {
+                <p class="text-sm text-ribbon" role="alert">{{ saveError() }}</p>
+              }
+              <div class="flex flex-wrap items-center justify-end gap-3">
+                @if (saving()) {
+                  <p class="text-sm text-ink-2 tabular" aria-live="polite">{{ t('import.saving', { done: progress(), n: toLoad().length }) }}</p>
+                }
+                @if (toLoad().length) {
+                  <button type="button" class="btn-primary" [disabled]="saving()" (click)="load()">
+                    {{ toLoad().length === 1 ? t('import.do1') : t('import.doN', { n: toLoad().length }) }}
+                  </button>
+                } @else {
+                  <p class="text-sm text-ink-2">{{ t('import.nothing') }}</p>
+                }
+              </div>
+            </div>
+          </div>
+        </section>
+      }
+    }
+  }
+</div>

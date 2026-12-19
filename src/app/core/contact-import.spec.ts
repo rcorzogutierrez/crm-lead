@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildRows,
+  contactMissing,
+  guessFields,
+  looksLikeHeader,
+  missingKey,
+  parseDelimited,
+  planImport,
+} from './contact-import';
+
+describe('parseDelimited', () => {
+  it('lee filas pegadas de Excel (tabuladores)', () => {
+    expect(parseDelimited('Nombre\tDirección\nPanadería Sol\t120 Main St\n\n')).toEqual([
+      ['Nombre', 'Dirección'],
+      ['Panadería Sol', '120 Main St'],
+    ]);
+  });
+
+  it('lee CSV con comillas, comas dentro y saltos de línea', () => {
+    const csv = '\uFEFFname,address\r\n"Sol, Inc.","120 Main St\nMiami"\r\n"Dice ""hola""",x';
+    expect(parseDelimited(csv)).toEqual([
+      ['name', 'address'],
+      ['Sol, Inc.', '120 Main St Miami'],
+      ['Dice "hola"', 'x'],
+    ]);
+  });
+
+  it('elige punto y coma si es el separador (Excel en español)', () => {
+    expect(parseDelimited('Nombre;Dirección\nSol;Calle 1, Miami')).toEqual([
+      ['Nombre', 'Dirección'],
+      ['Sol', 'Calle 1, Miami'],
+    ]);
+  });
+
+  it('iguala el número de columnas', () => {
+    expect(parseDelimited('a,b,c\nx')).toEqual([
+      ['a', 'b', 'c'],
+      ['x', '', ''],
+    ]);
+  });
+});
+
+describe('guessFields / looksLikeHeader', () => {
+  it('reconoce encabezados en español e inglés', () => {
+    expect(guessFields(['Nombre del negocio', 'Dirección', 'Ciudad', 'ZIP', 'Teléfono', 'Persona de contacto', 'Otra'])).toEqual([
+      'business',
+      'address',
+      'address',
+      'address',
+      'phone',
+      'person',
+      'skip',
+    ]);
+    expect(guessFields(['Business Name', 'Street Address', 'Phone', 'Email'])).toEqual(['business', 'address', 'phone', 'email']);
+  });
+
+  it('distingue encabezado de una fila de datos', () => {
+    expect(looksLikeHeader(['Nombre', 'Dirección'])).toBe(true);
+    expect(looksLikeHeader(['Panadería Sol', '120 Main St'])).toBe(false);
+    expect(looksLikeHeader(['Nombre', '305 555 0101'])).toBe(false);
+  });
+});
+
+describe('buildRows / planImport', () => {
+  const table = [
+    ['Nombre', 'Dirección', 'Ciudad', 'Teléfono', 'Contacto'],
+    ['Panadería Sol', '120 Main St', 'Miami', '', ''],
+    ['Taller Luna', '5 Ocean Dr', 'Miami', '305 555 0101', 'Marta'],
+    ['', 'Sin nombre', '', '', ''],
+    ['Panadería Sol', '120 Main St', 'Miami', '', ''],
+    ['Café Mar', '9 Bay Rd', 'Tampa', '305-555-0199', ''],
+  ];
+  const fields = guessFields(table[0]);
+  const rows = buildRows(table, fields, true);
+
+  it('junta la dirección de varias columnas', () => {
+    expect(rows[0]).toMatchObject({ line: 1, business: 'Panadería Sol', address: '120 Main St, Miami', phone: '', person: '' });
+    expect(rows[1]).toMatchObject({ business: 'Taller Luna', person: 'Marta', phone: '305 555 0101' });
+  });
+
+  it('decide qué entra listo, qué falta, qué se repite y qué no tiene nombre', () => {
+    const existing = [{ id: 'c1', name: 'Juan', company: 'Café Mar', email: '', phone: '+1 305 555 0199', address: '' }];
+    const plan = planImport(rows, existing);
+    expect(plan.map((p) => p.fate)).toEqual(['toComplete', 'ready', 'empty', 'duplicate', 'duplicate']);
+    expect(plan[4].match?.id).toBe('c1');
+  });
+
+  it('el mismo nombre en otra dirección no es un repetido', () => {
+    const plan = planImport(buildRows([['Subway', '1 A St'], ['Subway', '2 B St']], ['business', 'address'], false), []);
+    expect(plan.map((p) => p.fate)).toEqual(['toComplete', 'toComplete']);
+  });
+
+  it('sin columna de negocio, el nombre es la persona', () => {
+    const [r] = buildRows([['Ana Pérez', '305 555 0101']], ['person', 'phone'], false);
+    expect(r).toMatchObject({ business: 'Ana Pérez', person: '' });
+  });
+});
+
+describe('contactMissing', () => {
+  it('dice qué falta a un contacto por completar', () => {
+    expect(missingKey(contactMissing({ toComplete: true, phone: '', company: '' }))).toBe('complete.missingBoth');
+    expect(missingKey(contactMissing({ toComplete: true, phone: '', company: 'Sol' }))).toBe('complete.missingPhone');
+    expect(missingKey(contactMissing({ toComplete: true, phone: '555 0101', company: '' }))).toBe('complete.missingPerson');
+    expect(missingKey(contactMissing({ toComplete: false, phone: '', company: '' }))).toBeNull();
+  });
+});

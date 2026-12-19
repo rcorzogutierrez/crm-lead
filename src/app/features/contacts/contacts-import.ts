@@ -1,0 +1,199 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { LucideArrowLeft, LucideCheck, LucideFileSpreadsheet } from '@lucide/angular';
+import { AuthService } from '../../core/auth.service';
+import {
+  IMPORT_FIELDS,
+  ImportField,
+  MAX_IMPORT_ROWS,
+  PlannedRow,
+  buildRows,
+  cleanTable,
+  guessFields,
+  looksLikeHeader,
+  missingKey,
+  parseDelimited,
+  planImport,
+  rowMissing,
+} from '../../core/contact-import';
+import { ContactsService } from '../../core/contacts.service';
+import { firestoreErrorMessage } from '../../core/firestore-utils';
+import { I18nKey, t } from '../../core/i18n/i18n';
+import { MembersService } from '../../core/members.service';
+import { UnsavedChanges } from '../../core/unsaved-changes';
+
+/** Lo que se ha leído del listado. */
+interface Source {
+  /** Nombre del archivo, o null si se pegó. */
+  file: string | null;
+  table: string[][];
+}
+
+/**
+ * Cargar un listado de contactos: archivo Excel/CSV o filas pegadas → qué es cada columna →
+ * revisar (nuevos, repetidos, sin nombre) y cargar. Los que no traen teléfono y persona quedan
+ * "por completar" y se trabajan en /contacts/complete.
+ */
+@Component({
+  selector: 'app-contacts-import',
+  imports: [RouterLink, LucideArrowLeft, LucideCheck, LucideFileSpreadsheet],
+  templateUrl: './contacts-import.html',
+})
+export class ContactsImport {
+  protected readonly auth = inject(AuthService);
+  protected readonly members = inject(MembersService);
+  private readonly contacts = inject(ContactsService);
+
+  protected readonly t = t;
+  protected readonly fieldOptions = IMPORT_FIELDS;
+  protected readonly missingKey = missingKey;
+  protected readonly rowMissing = rowMissing;
+
+  protected readonly source = signal<Source | null>(null);
+  protected readonly reading = signal(false);
+  protected readonly readError = signal('');
+  protected readonly pasted = signal('');
+  protected readonly fields = signal<ImportField[]>([]);
+  protected readonly hasHeader = signal(true);
+  protected readonly owner = signal('');
+  protected readonly showDuplicates = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly progress = signal(0);
+  protected readonly saveError = signal('');
+  /** Resultado de la carga: cuántos entraron y cuántos quedan por completar. */
+  protected readonly done = signal<{ n: number; toComplete: number } | null>(null);
+
+  /** Columnas: título (o "Columna N") y un ejemplo de la primera fila con dato. */
+  protected readonly columns = computed(() => {
+    const table = this.source()?.table ?? [];
+    const header = this.hasHeader() ? (table[0] ?? []) : [];
+    const body = this.hasHeader() ? table.slice(1) : table;
+    const width = table[0]?.length ?? 0;
+    return Array.from({ length: width }, (_, i) => ({
+      index: i,
+      title: header[i] || t('import.columnN', { n: i + 1 }),
+      example: body.find((r) => r[i])?.[i] ?? '',
+    }));
+  });
+
+  protected readonly hasName = computed(() => this.fields().includes('business') || this.fields().includes('person'));
+
+  /** Mientras se carga, el plan se congela: si no, cada fila cargada pasaría a "ya existe". */
+  private readonly frozen = signal<PlannedRow[] | null>(null);
+  protected readonly plan = computed<PlannedRow[]>(() => {
+    const frozen = this.frozen();
+    if (frozen) return frozen;
+    const src = this.source();
+    if (!src || !this.hasName()) return [];
+    return planImport(buildRows(src.table, this.fields(), this.hasHeader()), this.contacts.contacts());
+  });
+  protected readonly toLoad = computed(() => this.plan().filter((p) => p.fate === 'ready' || p.fate === 'toComplete'));
+  protected readonly counts = computed(() => {
+    const c = { ready: 0, toComplete: 0, duplicate: 0, empty: 0 };
+    for (const p of this.plan()) c[p.fate]++;
+    return c;
+  });
+  protected readonly duplicates = computed(() => this.plan().filter((p) => p.fate === 'duplicate'));
+  protected readonly preview = computed(() => this.plan().slice(0, 8));
+  protected readonly rowCount = computed(() => {
+    const n = this.source()?.table.length ?? 0;
+    return this.hasHeader() ? Math.max(0, n - 1) : n;
+  });
+
+  constructor() {
+    this.owner.set(this.auth.uid());
+    // Un listado leído y sin cargar no se pierde sin avisar.
+    inject(UnsavedChanges).watch(() => !!this.source() && !this.done());
+  }
+
+  protected fieldLabel(f: ImportField): string {
+    return t(`import.field.${f}` as I18nKey);
+  }
+
+  protected async pickFile(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.readError.set('');
+    const name = file.name.toLowerCase();
+    if (!/\.(xlsx|csv|txt|tsv)$/.test(name)) {
+      this.readError.set(t('import.badType'));
+      return;
+    }
+    this.reading.set(true);
+    try {
+      let table: string[][];
+      if (name.endsWith('.xlsx')) {
+        // La lectura de Excel se carga solo cuando hace falta.
+        const { readSheet } = await import('read-excel-file/browser');
+        table = cleanTable(await readSheet(file));
+      } else {
+        table = parseDelimited(await file.text());
+      }
+      this.use({ file: file.name, table });
+    } catch (err) {
+      console.error(err);
+      this.readError.set(t('import.readError'));
+    } finally {
+      this.reading.set(false);
+    }
+  }
+
+  protected usePaste(): void {
+    this.readError.set('');
+    this.use({ file: null, table: parseDelimited(this.pasted()) });
+  }
+
+  private use(src: Source): void {
+    if (!src.table.length) {
+      this.readError.set(t('import.noRows'));
+      return;
+    }
+    if (src.table.length > MAX_IMPORT_ROWS + 1) {
+      this.readError.set(t('import.tooMany', { n: src.table.length, max: MAX_IMPORT_ROWS }));
+      return;
+    }
+    const header = looksLikeHeader(src.table[0]);
+    this.hasHeader.set(header);
+    // Sin títulos, la primera columna suele ser el nombre.
+    this.fields.set(header ? guessFields(src.table[0]) : src.table[0].map((_, i) => (i === 0 ? 'business' : 'skip')));
+    this.source.set(src);
+    this.showDuplicates.set(false);
+    this.saveError.set('');
+  }
+
+  protected reset(): void {
+    this.source.set(null);
+    this.frozen.set(null);
+    this.pasted.set('');
+    this.fields.set([]);
+    this.done.set(null);
+    this.readError.set('');
+  }
+
+  protected setField(index: number, value: string): void {
+    this.fields.update((f) => f.map((x, i) => (i === index ? (value as ImportField) : x)));
+  }
+
+  protected async load(): Promise<void> {
+    const rows = this.toLoad().map((p) => p.row);
+    if (!rows.length) return;
+    // Se cuenta antes: al cargar, las filas pasan a ser contactos que "ya existen".
+    const toComplete = this.counts().toComplete;
+    this.frozen.set(this.plan());
+    this.saving.set(true);
+    this.saveError.set('');
+    this.progress.set(0);
+    try {
+      const n = await this.contacts.importRows(rows, this.owner(), (d) => this.progress.set(d));
+      this.done.set({ n, toComplete });
+    } catch (err) {
+      // Lo que llegó a cargarse sale ya como "ya existe": se puede volver a intentar sin duplicar.
+      this.frozen.set(null);
+      this.saveError.set(firestoreErrorMessage(err));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}

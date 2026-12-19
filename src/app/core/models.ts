@@ -12,6 +12,8 @@ export type LeadSource =
   | 'social'
   | 'event'
   | 'email'
+  // Cargado de un listado de contactos (Contactos → Cargar listado).
+  | 'list'
   | 'other';
 
 export type ContactChannel = 'call' | 'whatsapp' | 'email' | 'meeting' | 'task';
@@ -66,8 +68,15 @@ export interface Contact {
   /** En minúsculas, para detectar duplicados. */
   email: string;
   phone: string;
+  /** Dirección postal, en texto libre (llega así de los listados). */
+  address: string;
   assigneeId: string;
   notes: string;
+  /**
+   * Cargado de un listado y aún sin los datos para llamarle (teléfono y persona de contacto).
+   * Mientras le falte la persona, `name` guarda el nombre del negocio y `company` va vacío.
+   */
+  toComplete: boolean;
   createdBy: string;
   createdAt: Date | null;
   updatedAt: Date | null;
@@ -89,7 +98,7 @@ export interface ContactStats {
   openBy: Record<string, number>;
 }
 
-export type ContactDraft = Pick<Contact, 'name' | 'company' | 'email' | 'phone' | 'assigneeId' | 'notes'>;
+export type ContactDraft = Pick<Contact, 'name' | 'company' | 'email' | 'phone' | 'address' | 'assigneeId' | 'notes'>;
 
 /** Qué es lo que se vende: un servicio, un producto o un material (sin control de stock). */
 export type ItemKind = 'service' | 'product' | 'material';
@@ -284,6 +293,7 @@ export const SOURCES: readonly { id: LeadSource; readonly label: string }[] = [
   { id: 'social', get label() { return t('source.social'); } },
   { id: 'event', get label() { return t('source.event'); } },
   { id: 'email', get label() { return t('source.email'); } },
+  { id: 'list', get label() { return t('source.list'); } },
   { id: 'other', get label() { return t('source.other'); } },
 ];
 

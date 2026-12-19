@@ -1,0 +1,222 @@
+// Cargar un listado de contactos (CSV, Excel o pegado desde una hoja de cálculo).
+// Todo lo de aquí es puro: leer el texto, adivinar qué es cada columna, armar las filas y
+// decidir qué falta para poder llamar. La escritura en Firestore está en ContactsService.
+
+import type { Contact } from './models';
+import { normalizeText, samePhone } from './text';
+
+/** A qué dato del contacto va una columna del listado. */
+export type ImportField = 'skip' | 'business' | 'person' | 'phone' | 'email' | 'address' | 'notes';
+
+export const IMPORT_FIELDS: readonly ImportField[] = ['business', 'person', 'phone', 'email', 'address', 'notes', 'skip'];
+
+/** Una fila lista para guardar. `business` es el nombre del negocio o, si no hay, de la persona. */
+export interface ImportRow {
+  /** Número de fila en el archivo (1 = primera fila de datos), para los avisos. */
+  line: number;
+  business: string;
+  person: string;
+  phone: string;
+  email: string;
+  address: string;
+  notes: string;
+}
+
+/** Qué pasa con cada fila al cargar. */
+export type RowFate = 'ready' | 'toComplete' | 'duplicate' | 'empty';
+
+export interface PlannedRow {
+  row: ImportRow;
+  fate: RowFate;
+  /** Contacto que ya existe, si es duplicado. */
+  match: Pick<Contact, 'id' | 'name' | 'company'> | null;
+}
+
+/** Máximo de filas por carga: un equipo pequeño cabe en memoria y la carga va en lotes. */
+export const MAX_IMPORT_ROWS = 1000;
+
+/**
+ * Lee un CSV o un texto pegado desde Excel/Sheets: separa por tabulador si lo hay, si no por
+ * punto y coma o coma (el que más aparezca en la primera línea). Respeta comillas dobles,
+ * comillas escapadas ("") y saltos de línea dentro de comillas. Quita filas vacías.
+ */
+export function parseDelimited(text: string): string[][] {
+  const src = text.replace(/^\uFEFF/, '');
+  const firstLine = src.split(/\r?\n/, 1)[0] ?? '';
+  const sep = firstLine.includes('\t')
+    ? '\t'
+    : count(firstLine, ';') > count(firstLine, ',')
+      ? ';'
+      : ',';
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (src[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else {
+          quoted = false;
+        }
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"' && cell.trim() === '') {
+      cell = '';
+      quoted = true;
+    } else if (ch === sep) {
+      row.push(cell);
+      cell = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && src[i + 1] === '\n') i++;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+  row.push(cell);
+  rows.push(row);
+  return cleanTable(rows);
+}
+
+/** Recorta celdas, quita filas vacías e iguala el número de columnas. */
+export function cleanTable(rows: unknown[][]): string[][] {
+  const out = rows
+    .map((r) => r.map((c) => cellText(c)))
+    .filter((r) => r.some((c) => c !== ''));
+  const width = Math.max(0, ...out.map((r) => r.length));
+  return out.map((r) => [...r, ...Array<string>(width - r.length).fill('')]);
+}
+
+function cellText(c: unknown): string {
+  if (c == null) return '';
+  if (c instanceof Date) return c.toISOString().slice(0, 10);
+  return String(c).replace(/\s+/g, ' ').trim();
+}
+
+function count(s: string, ch: string): number {
+  return s.split(ch).length - 1;
+}
+
+// Palabras de los encabezados más comunes, en español e inglés (sin acentos, en minúsculas).
+const HINTS: [ImportField, RegExp][] = [
+  ['phone', /\b(tel|telefono|phone|movil|celular|cel|mobile|whatsapp|numero)\b/],
+  ['email', /\b(e-?mail|correo)\b/],
+  ['person', /\b(contacto|persona|contact|person|encargad[oa]|responsable|duen[oa]|owner|manager|gerente|attn)\b/],
+  ['address', /\b(direccion|address|domicilio|calle|street|ciudad|city|estado|state|zip|codigo postal|cp|postal|municipio|colonia|county|condado)\b/],
+  ['notes', /\b(nota|notas|notes|comentario|comentarios|observaciones|comments)\b/],
+  ['business', /\b(nombre|name|negocio|business|empresa|company|cliente|customer|razon social|comercio|establecimiento|tienda|store)\b/],
+];
+
+/** Adivina a qué dato va cada columna por su encabezado. */
+export function guessFields(header: string[]): ImportField[] {
+  const used = new Set<ImportField>();
+  return header.map((h) => {
+    const n = normalizeText(h);
+    for (const [field, re] of HINTS) {
+      // La dirección puede venir en varias columnas (calle, ciudad, ZIP); lo demás, en una.
+      if (re.test(n) && (field === 'address' || !used.has(field))) {
+        used.add(field);
+        return field;
+      }
+    }
+    return 'skip';
+  });
+}
+
+/**
+ * ¿La primera fila es un encabezado? Sí si alguna celda se reconoce como nombre de columna y
+ * ninguna parece un dato (teléfono o email).
+ */
+export function looksLikeHeader(first: string[]): boolean {
+  const known = guessFields(first).some((f) => f !== 'skip');
+  const data = first.some((c) => /@/.test(c) || c.replace(/\D/g, '').length >= 7);
+  return known && !data;
+}
+
+/** Arma las filas según lo que el usuario dijo de cada columna. */
+export function buildRows(table: string[][], fields: ImportField[], hasHeader: boolean): ImportRow[] {
+  const body = hasHeader ? table.slice(1) : table;
+  return body.map((cells, i) => {
+    const pick = (f: ImportField) =>
+      cells
+        .filter((_, col) => fields[col] === f)
+        .filter(Boolean)
+        .join(f === 'address' ? ', ' : ' ')
+        .trim();
+    const business = pick('business');
+    const person = pick('person');
+    return {
+      line: i + 1,
+      // Sin negocio, el nombre del contacto es la persona.
+      business: business || person,
+      person: business ? person : '',
+      phone: pick('phone'),
+      email: pick('email').toLowerCase(),
+      address: pick('address'),
+      notes: pick('notes'),
+    };
+  });
+}
+
+/** Lo que le falta a un contacto para poder llamarle. */
+export interface Missing {
+  phone: boolean;
+  person: boolean;
+}
+
+/** Qué le falta a una fila: el teléfono y, si es un negocio, la persona con quien hablar. */
+export function rowMissing(r: Pick<ImportRow, 'person' | 'phone'>): Missing {
+  return { phone: !r.phone.trim(), person: !r.person.trim() };
+}
+
+/** Qué le falta a un contacto marcado como por completar (ver `Contact.toComplete`). */
+export function contactMissing(c: Pick<Contact, 'toComplete' | 'phone' | 'company'>): Missing {
+  if (!c.toComplete) return { phone: false, person: false };
+  return { phone: !c.phone.trim(), person: !c.company.trim() };
+}
+
+/** Clave de la etiqueta que dice qué falta ("Falta el teléfono"…), o null si no falta nada. */
+export function missingKey(m: Missing): 'complete.missingBoth' | 'complete.missingPhone' | 'complete.missingPerson' | null {
+  if (m.phone && m.person) return 'complete.missingBoth';
+  if (m.phone) return 'complete.missingPhone';
+  if (m.person) return 'complete.missingPerson';
+  return null;
+}
+
+/**
+ * Decide qué pasa con cada fila: sin nombre se salta; si ya existe un contacto con el mismo
+ * email, teléfono o (nombre + dirección), o se repite dentro del propio listado, es duplicado;
+ * si no, entra listo para llamar o por completar.
+ */
+export function planImport(
+  rows: ImportRow[],
+  existing: Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'address'>[],
+): PlannedRow[] {
+  const seen: Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'address'>[] = [...existing];
+  return rows.map((row) => {
+    if (!row.business) return { row, fate: 'empty', match: null };
+    const match = seen.find((c) => sameContact(c, row)) ?? null;
+    if (match) return { row, fate: 'duplicate', match: { id: match.id, name: match.name, company: match.company } };
+    seen.push({ id: '', name: row.business, company: row.person ? row.business : '', email: row.email, phone: row.phone, address: row.address });
+    const m = rowMissing(row);
+    return { row, fate: m.phone || m.person ? 'toComplete' : 'ready', match: null };
+  });
+}
+
+function sameContact(c: Pick<Contact, 'name' | 'company' | 'email' | 'phone' | 'address'>, r: ImportRow): boolean {
+  if (r.email && c.email && c.email.toLowerCase() === r.email) return true;
+  if (r.phone && c.phone && samePhone(c.phone, r.phone)) return true;
+  const key = (s: string) => normalizeText(s).replace(/[^a-z0-9]/g, '');
+  const names = [c.name, c.company].map(key).filter(Boolean);
+  if (!names.includes(key(r.business))) return false;
+  // Mismo nombre: es el mismo si la dirección coincide o si alguno no la tiene.
+  return !r.address || !c.address || key(c.address) === key(r.address);
+}

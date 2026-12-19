@@ -7,6 +7,7 @@ import {
   LucideArchiveRestore,
   LucideArrowLeft,
   LucideCheck,
+  LucideListChecks,
   LucideMail,
   LucideMessageCircle,
   LucidePhone,
@@ -32,6 +33,7 @@ import { EmptyState } from '../../shared/empty-state';
 import { FollowUpItem } from '../../shared/followup-item';
 import { StageBadge } from '../../shared/stage-badge';
 import { UnsavedChanges } from '../../core/unsaved-changes';
+import { contactMissing, missingKey } from '../../core/contact-import';
 
 
 interface HistoryEntry extends Activity {
@@ -58,6 +60,7 @@ interface HistoryEntry extends Activity {
     LucideUsers,
     LucideArchive,
     LucideArchiveRestore,
+    LucideListChecks,
   ],
   templateUrl: './contact-detail.html',
 })
@@ -107,6 +110,12 @@ export class ContactDetail {
   });
   protected readonly editing = signal(false);
 
+  /** Qué le falta a un contacto del listado ("falta el teléfono"…), en minúsculas para la frase. */
+  protected missingLabel(c: Contact): string {
+    const key = missingKey(contactMissing(c));
+    return key ? t(key).toLocaleLowerCase(intlLocale()) : '';
+  }
+
   protected readonly tel = computed(() => telHref(this.contact()?.phone ?? ''));
   protected readonly wa = computed(() => whatsappHref(this.contact()?.phone ?? ''));
   protected readonly mail = computed(() => mailHref(this.contact()?.email ?? ''));
@@ -121,7 +130,7 @@ export class ContactDetail {
   protected readonly historyLoading = computed(() => this.histories().some(({ q }) => q.loading()));
   protected readonly historyLimit = signal(15);
 
-  protected readonly model = signal<ContactDraft>({ name: '', company: '', email: '', phone: '', assigneeId: '', notes: '' });
+  protected readonly model = signal<ContactDraft>({ name: '', company: '', email: '', phone: '', address: '', assigneeId: '', notes: '' });
   protected readonly f = form(this.model, (p) => {
     required(p.name, { message: 'form.nameEmpty' });
     email(p.email, { message: 'form.emailInvalid' });
@@ -147,7 +156,7 @@ export class ContactDetail {
   protected startEdit(): void {
     const c = this.contact();
     if (!c) return;
-    this.model.set({ name: c.name, company: c.company, email: c.email, phone: c.phone, assigneeId: c.assigneeId, notes: c.notes });
+    this.model.set({ name: c.name, company: c.company, email: c.email, phone: c.phone, address: c.address, assigneeId: c.assigneeId, notes: c.notes });
     this.f().reset();
     this.editing.set(true);
   }

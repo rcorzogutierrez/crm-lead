@@ -56,6 +56,14 @@
       </div>
     }
 
+    @if (c.toComplete && !c.archived) {
+      <div class="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-pen/30 bg-pen-soft px-4 py-3" role="status">
+        <svg lucideListChecks [size]="16" class="shrink-0 text-pen-strong"></svg>
+        <p class="min-w-60 flex-1 text-sm">{{ t('complete.banner', { missing: missingLabel(c) }) }}</p>
+        <a routerLink="/contacts/complete" [queryParams]="{ id: c.id }" class="btn-primary btn-sm">{{ t('complete.title') }}</a>
+      </div>
+    }
+
     <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div class="min-w-0 space-y-8">
         <!-- Oportunidades abiertas -->
@@ -216,6 +224,10 @@
                 <input id="k-company" class="input" [formField]="f.company" />
               </div>
               <div>
+                <label class="field-label" for="k-address">{{ t('field.address') }}</label>
+                <input id="k-address" class="input" autocomplete="street-address" [formField]="f.address" />
+              </div>
+              <div>
                 <label class="field-label" for="k-phone">{{ t('field.phoneWa') }}</label>
                 <input id="k-phone" class="input tabular" type="tel" [formField]="f.phone" />
               </div>
@@ -251,6 +263,9 @@
             <dl class="sheet mt-2 space-y-2 p-4 text-sm">
               <div><dt class="text-xs text-ink-3">{{ t('field.phoneWa') }}</dt><dd class="tabular">{{ c.phone || '—' }}</dd></div>
               <div><dt class="text-xs text-ink-3">{{ t('field.email') }}</dt><dd class="break-all">{{ c.email || '—' }}</dd></div>
+              @if (c.address) {
+                <div><dt class="text-xs text-ink-3">{{ t('field.address') }}</dt><dd class="break-words">{{ c.address }}</dd></div>
+              }
               <div><dt class="text-xs text-ink-3">{{ t('list.lastContact') }}</dt><dd>{{ ago(summary().lastContactAt) }}</dd></div>
               @if (c.notes) {
                 <div><dt class="text-xs text-ink-3">{{ t('field.notes') }}</dt><dd class="whitespace-pre-line">{{ c.notes }}</dd></div>
