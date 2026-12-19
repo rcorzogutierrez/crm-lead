@@ -33,7 +33,8 @@ npm run test:rules        # pruebas de firestore.rules contra el emulador (neces
 npm run deploy:rules      # publica firestore.rules + firestore.indexes.json
 npm --prefix functions test               # lógica pura de /api/intake (Vitest)
 npm --prefix functions run test:emulator  # la transacción de /api/intake contra el emulador (necesita Java)
-npm run deploy            # build + Firebase Hosting + reglas
+npm run deploy            # build + Firebase Hosting (app y landing) + reglas
+npm run site              # landing pública (site/, Astro) en modo desarrollo
 ```
 
 CI/CD: `.github/workflows/deploy.yml` publica en cada push a `main` que no sea solo documentación (`paths-ignore`: `*.md`, `docs/`, `LICENSE`, `.claude/`, `.impeccable/`, `.vscode/`) (lint + tests + pruebas de reglas y de la función + build, y luego `firebase deploy --only hosting,firestore,functions --force`; `--force` deja puesta la limpieza de imágenes viejas de las funciones) con el secreto `FIREBASE_SERVICE_ACCOUNT`; en los PR hace lo mismo sin publicar. Las pruebas de reglas viven en `tests/rules/`: un cambio en `firestore.rules` va con su caso.
@@ -43,6 +44,7 @@ Con emuladores, `window.__emulatorSignIn(email, nombre)` hace login sin popup (s
 ## Estructura
 
 ```
+site/              landing pública en Astro (crmlead.app): HTML estático, sin JS; textos ES/EN en `site/src/i18n.ts`
 src/app/
   core/            servicios y modelo (sin UI)
     firebase.ts        init de Firebase + tokens DI (emuladores según environment)
@@ -135,6 +137,7 @@ Reglas de dominio:
 ## Acceso y seguridad
 
 - La config web de Firebase en `core/firebase.config.ts` es pública; la seguridad está en `firestore.rules`.
+- Dominios (decidido con Rafa, 19 dic 2026): la landing en `crmlead.app` (sitio de Hosting `crmlead-site`, target `landing`, carpeta `site/`) y la app en `app.crmlead.app` (sitio `crm-lead-follow-up`, target `app`; las direcciones de Firebase siguen funcionando). En `app.crmlead.app` el `authDomain` es el propio (`authDomainFor`), así la ventana de Google muestra ese dominio. La landing manda el email a `/login?mode=request&email=` (`prefillEmail`).
 - Empresas: solo el super-admin (`platformAdmins/{uid}`) las crea en `/platform`, junto con la invitación de su primer admin. No hay "primer usuario que se queda de admin".
 - Entrar (`AuthService.ensureMembership`): consultas de grupo de colecciones sobre `members` (`uid` = yo) e `invites` (`email` = mi email, minúsculas) en todas las empresas; las reglas solo devuelven lo propio (índices de campo de grupo en `firestore.indexes.json`). Consume las invitaciones de empresas donde aún no tiene ficha (aunque ya esté en otra); sin ninguna empresa activa, "Acceso pendiente". Con una empresa entra en ella; con varias, en la última elegida en este navegador (`localStorage` `crm-lead.tenant`) o, si no hay, pasa por `/select-company` (estado `choose`). `AuthService.tenants` lista sus empresas activas y `enterTenant(id)` cambia en vivo (los servicios rehacen sus consultas al pasar por `loading`). El nombre de la empresa va en el riel bajo "CRM Lead" (con varias, enlaza a `/select-company`) y en la barra móvil; el menú de cuenta tiene "Cambiar de empresa". El super-admin siempre puede cambiar (`AuthService.canSwitch`): `/select-company` le lista todas las empresas activas (en las que no está, entra como admin de la plataforma) y la barra de `/platform` tiene "Cambiar de empresa" e "Ir a {empresa}". Cada pantalla de acceso navega con `statusHome(status)` de `auth.guards.ts`. Una persona = una cuenta, con un rol distinto en cada empresa.
 - Solo miembros `active` de una empresa `active` leen/escriben (las reglas leen `tenants/{t}` en `isMember()`). Contactos y catálogo: toda la empresa. Los datos de la raíz (anteriores a la multiempresa) ya no se leen.

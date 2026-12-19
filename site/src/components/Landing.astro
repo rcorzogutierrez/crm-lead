@@ -1,0 +1,307 @@
+---
+/**
+ * La landing completa en un idioma. Opción A "El embudo" (elegida el 19 dic 2026):
+ * las tres barras del logo (Entra, Sigue, Cierra) son el héroe, y el formulario de acceso va
+ * dentro de la barra blanca. Sin JavaScript: el formulario abre la solicitud de acceso de la app.
+ */
+import '@fontsource-variable/archivo/wdth.css';
+import '../styles/global.css';
+import { APP, messages, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const m = messages[lang];
+const site = 'https://crmlead.app';
+const self = lang === 'es' ? `${site}/` : `${site}/en/`;
+const legal = (path: string) => `${APP}/${path}`;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${site}/#org`,
+      name: 'CS Premier Group Corp',
+      brand: 'CRM Lead',
+      url: site,
+      logo: `${site}/apple-touch-icon.png`,
+      address: { '@type': 'PostalAddress', addressLocality: 'Homestead', addressRegion: 'FL', addressCountry: 'US' },
+    },
+    {
+      '@type': 'SoftwareApplication',
+      name: 'CRM Lead',
+      url: self,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      inLanguage: ['es', 'en'],
+      description: m.description,
+      publisher: { '@id': `${site}/#org` },
+      areaServed: { '@type': 'State', name: 'Florida' },
+      offers: { '@type': 'Offer', price: '49', priceCurrency: 'USD' },
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: [
+        [m.q1, m.a1],
+        [m.q2, m.a2],
+        [m.q3, m.a3],
+        [m.q4, m.a4],
+        [m.q5, m.a5],
+      ].map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+    },
+  ],
+};
+const faq = [
+  [m.q1, m.a1],
+  [m.q2, m.a2],
+  [m.q3, m.a3],
+  [m.q4, m.a4],
+  [m.q5, m.a5],
+];
+---
+
+<!doctype html>
+<html lang={m.htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{m.title}</title>
+    <meta name="description" content={m.description} />
+    <link rel="canonical" href={self} />
+    <link rel="alternate" hreflang="es" href={`${site}/`} />
+    <link rel="alternate" hreflang="en" href={`${site}/en/`} />
+    <link rel="alternate" hreflang="x-default" href={`${site}/`} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#262a36" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="CRM Lead" />
+    <meta property="og:locale" content={m.locale} />
+    <meta property="og:title" content={m.title} />
+    <meta property="og:description" content={m.description} />
+    <meta property="og:url" content={self} />
+    <meta property="og:image" content={`${site}/og-${lang}.png`} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={m.ogAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="logo" viewBox="0 0 64 64"
+        ><defs
+          ><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"
+            ><stop offset="0" stop-color="#2a2575"></stop><stop offset="1" stop-color="#5b4ff0"></stop></linearGradient
+          ></defs
+        ><rect width="64" height="64" rx="18" fill="url(#lg)"></rect><rect x="14" y="17" width="36" height="7" rx="3.5" fill="#fff" opacity=".4"
+        ></rect><rect x="19" y="28.5" width="26" height="7" rx="3.5" fill="#fff" opacity=".7"></rect><rect
+          x="24"
+          y="40"
+          width="16"
+          height="7"
+          rx="3.5"
+          fill="#fff"></rect><circle cx="47" cy="43.5" r="4" fill="#ffd25e"></circle></symbol
+      >
+      <!-- Iconos de lucide (mismo trazo que la app) -->
+      <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"></path></symbol>
+      <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></symbol>
+      <symbol id="phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></symbol>
+      <symbol id="msg" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></symbol>
+      <symbol id="cal" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></symbol>
+      <symbol id="kanban" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M8 7v7M12 7v4M16 7v9"></path></symbol>
+      <symbol id="users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></symbol>
+      <symbol id="file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"></path></symbol>
+      <symbol id="wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></symbol>
+      <symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v18h18"></path><path d="M18 17V9M13 17V5M8 17v-3"></path></symbol>
+      <symbol id="plug" viewBox="0 0 24 24"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"></path></symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"></path></symbol>
+    </svg>
+
+    <a class="skip" href="#main">{m.skip}</a>
+
+    <div class="wrap">
+      <header class="top">
+        <a class="brand" href={lang === 'es' ? '/' : '/en/'}
+          ><svg width="34" height="34" aria-hidden="true"><use href="#logo"></use></svg><span class="brand-name">CRM Lead</span
+          ><span class="sr-only">CRM Lead</span></a
+        >
+        <nav class="nav" aria-label={m.navMain}>
+          <a class="nav-link" href="#funciones">{m.navWhat}</a>
+          <a class="nav-link" href="#conecta">{m.navConnect}</a>
+          <a class="nav-link" href="#precio">{m.navPrice}</a>
+          <a class="nav-link" href="#preguntas">{m.navFaq}</a>
+          <span class="lang" role="group" aria-label={m.langLabel}>
+            <a href="/" hreflang="es" lang="es" aria-current={lang === 'es' ? 'page' : undefined}>ES</a>
+            <a href="/en/" hreflang="en" lang="en" aria-current={lang === 'en' ? 'page' : undefined}>EN</a>
+          </span>
+          <a class="btn-line" href={`${APP}/login`}>{m.signIn}</a>
+        </nav>
+      </header>
+    </div>
+
+    <main id="main">
+      <section class="hero wrap" aria-labelledby="h-hero">
+        <h1 id="h-hero" class="face">{m.h1a} <em>{m.h1b}</em></h1>
+        <p class="sub">{m.sub}</p>
+
+        <ol class="funnel" aria-label={m.funnelLabel}>
+          <li class="bar b1">
+            <span class="bar-step">{m.bar1Step}</span>
+            <span class="bar-title">{m.bar1}</span>
+            <ul class="chips">
+              <li class="chip"><svg class="i" aria-hidden="true"><use href="#globe"></use></svg>{m.chipWeb}</li>
+              <li class="chip"><svg class="i" aria-hidden="true"><use href="#list"></use></svg>{m.chipLists}</li>
+              <li class="chip"><svg class="i" aria-hidden="true"><use href="#phone"></use></svg>{m.chipCalls}</li>
+              <li class="chip"><svg class="i" aria-hidden="true"><use href="#msg"></use></svg>{m.chipWhatsapp}</li>
+            </ul>
+          </li>
+          <li class="bar b2">
+            <span class="bar-step">{m.bar2Step}</span>
+            <span class="bar-title">{m.bar2}</span>
+            <ul class="chips">
+              <li class="chip"><svg class="i" aria-hidden="true"><use href="#cal"></use></svg>{m.chipToday}</li>
+              <li class="chip"><svg class="i" aria-hidden="true"><use href="#kanban"></use></svg>{m.chipBoard}</li>
+            </ul>
+          </li>
+          <li class="bar b3">
+            <span class="lead-dot" aria-hidden="true"></span>
+            <span class="bar-step">{m.bar3Step}</span>
+            <span class="bar-title">{m.bar3}</span>
+            <form class="ask" action={`${APP}/login`} method="get">
+              <input type="hidden" name="mode" value="request" />
+              <label class="sr-only" for="email-hero">{m.emailLabel}</label>
+              <input id="email-hero" name="email" type="email" autocomplete="email" inputmode="email" placeholder={m.emailPlaceholder} required maxlength="160" />
+              <button class="go" type="submit"><span class="go-dot" aria-hidden="true"></span>{m.request}</button>
+            </form>
+          </li>
+        </ol>
+        <p class="fine">{m.fine} <a href={`${APP}/login`}>{m.signIn}</a></p>
+      </section>
+
+      <section class="band" id="funciones" aria-labelledby="h-in">
+        <div class="wrap band-grid">
+          <div>
+            <span class="pill pill-1" aria-hidden="true"></span>
+            <h2 id="h-in" class="face">{m.inTitle}</h2>
+            <p class="lede">{m.inLede}</p>
+          </div>
+          <ul class="list">
+            <li><svg class="i" aria-hidden="true"><use href="#globe"></use></svg><div><h3>{m.in1}</h3><p>{m.in1d}</p></div></li>
+            <li><svg class="i" aria-hidden="true"><use href="#list"></use></svg><div><h3>{m.in2}</h3><p>{m.in2d}</p></div></li>
+            <li><svg class="i" aria-hidden="true"><use href="#phone"></use></svg><div><h3>{m.in3}</h3><p>{m.in3d}</p></div></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band" aria-labelledby="h-follow">
+        <div class="wrap band-grid">
+          <div>
+            <span class="pill pill-2" aria-hidden="true"></span>
+            <h2 id="h-follow" class="face">{m.followTitle}</h2>
+            <p class="lede">{m.followLede}</p>
+          </div>
+          <ul class="list">
+            <li><svg class="i" aria-hidden="true"><use href="#cal"></use></svg><div><h3>{m.fo1}</h3><p>{m.fo1d}</p></div></li>
+            <li><svg class="i" aria-hidden="true"><use href="#kanban"></use></svg><div><h3>{m.fo2}</h3><p>{m.fo2d}</p></div></li>
+            <li><svg class="i" aria-hidden="true"><use href="#users"></use></svg><div><h3>{m.fo3}</h3><p>{m.fo3d}</p></div></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band" aria-labelledby="h-close">
+        <div class="wrap band-grid">
+          <div>
+            <span class="pill pill-3" aria-hidden="true"></span>
+            <h2 id="h-close" class="face">{m.closeTitle}</h2>
+            <p class="lede">{m.closeLede}</p>
+          </div>
+          <ul class="list">
+            <li><svg class="i" aria-hidden="true"><use href="#file"></use></svg><div><h3>{m.cl1}</h3><p>{m.cl1d}</p></div></li>
+            <li><svg class="i" aria-hidden="true"><use href="#wallet"></use></svg><div><h3>{m.cl2}</h3><p>{m.cl2d}</p></div></li>
+            <li><svg class="i" aria-hidden="true"><use href="#chart"></use></svg><div><h3>{m.cl3}</h3><p>{m.cl3d}</p></div></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band" id="conecta" aria-labelledby="h-connect">
+        <div class="wrap band-grid">
+          <div>
+            <span class="pill pill-dot" aria-hidden="true"></span>
+            <h2 id="h-connect" class="face">{m.connectTitle}</h2>
+            <p class="lede">{m.connectLede}</p>
+          </div>
+          <ol class="steps">
+            <li class="step"><span class="step-k">{m.st1k}</span><h3>{m.st1}</h3><p>{m.st1d}</p></li>
+            <li class="step"><span class="step-k">{m.st2k}</span><h3>{m.st2}</h3><p>{m.st2d}</p></li>
+            <li class="step"><span class="step-k">{m.st3k}</span><h3>{m.st3}</h3><p>{m.st3d}</p></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="band" id="precio" aria-labelledby="h-price">
+        <div class="wrap band-grid">
+          <div>
+            <span class="pill pill-3" aria-hidden="true"></span>
+            <h2 id="h-price" class="face">{m.priceTitle}</h2>
+            <p class="lede">{m.priceLede}</p>
+          </div>
+          <div>
+            <div class="price">
+              <div>
+                <p class="amount">$49<small>{m.perMonth}</small></p>
+                <ul class="price-notes">
+                  <li>{m.priceTrial}</li>
+                  <li>{m.priceIncl}</li>
+                  <li>{m.priceYear}</li>
+                </ul>
+              </div>
+              <a class="go" href={`${APP}/login?mode=request`}><span class="go-dot" aria-hidden="true"></span>{m.request}</a>
+            </div>
+            <div class="setup">
+              <svg class="i" aria-hidden="true"><use href="#plug"></use></svg>
+              <div><h3>{m.setupTitle}</h3><p>{m.setupD}</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="preguntas" aria-labelledby="h-faq">
+        <div class="wrap band-grid">
+          <div>
+            <span class="pill pill-2" aria-hidden="true"></span>
+            <h2 id="h-faq" class="face">{m.faqTitle}</h2>
+          </div>
+          <div class="faq">
+            {
+              faq.map(([q, a]) => (
+                <details>
+                  <summary>
+                    {q}
+                    <svg class="i" aria-hidden="true">
+                      <use href="#plus" />
+                    </svg>
+                  </summary>
+                  <p>{a}</p>
+                </details>
+              ))
+            }
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap foot">
+        <span>© {new Date().getFullYear()} {m.footRights}</span>
+        <nav aria-label={m.footLegal}>
+          <a href={legal('privacy')}>{m.privacy}</a>
+          <a href={legal('terms')}>{m.terms}</a>
+          <a href="mailto:privacy@crmlead.app">{m.contact}</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

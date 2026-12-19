@@ -1,4 +1,6 @@
 # Compila, prueba y publica en Firebase (Hosting, reglas e índices de Firestore y Cloud Functions).
+# Hosting tiene dos sitios: la app (target "app", app.crmlead.app) y la landing en Astro (target "landing",
+# site/, crmlead.app).
 # - push a main: lint + tests + pruebas de reglas + build, y luego deploy (como `npm run deploy`).
 #   Si el push solo toca documentación (paths-ignore), no corre: no hay nada nuevo que publicar.
 # - pull request: lo mismo sin deploy, para ver si el cambio rompe algo antes de fusionarlo.
@@ -39,17 +41,31 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            site/package-lock.json
 
       - run: npm ci
       - run: npm run lint
       - run: npx ng test --watch=false
       - run: npm run build
 
+      # Landing pública (site/): HTML estático con Astro.
+      - run: npm ci --prefix site
+      - run: npm --prefix site run build
+
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
           name: dist
           path: dist/crm-lead/browser
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: site
+          path: site/dist
           retention-days: 7
 
   # firestore.rules y la función de entrada de leads contra el emulador de Firestore (necesita Java).
@@ -94,7 +110,7 @@ jobs:
     timeout-minutes: 15
     environment:
       name: production
-      url: https://crm-lead-follow-up.web.app
+      url: https://crmlead.app
     steps:
       - uses: actions/checkout@v5
 
@@ -106,6 +122,11 @@ jobs:
         with:
           name: dist
           path: dist/crm-lead/browser
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site/dist
 
       # El predeploy de functions compila con tsc.
       - run: npm ci --prefix functions
@@ -120,6 +141,13 @@ jobs:
           fi
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-sa.json" >> "$GITHUB_ENV"
+
+      # El sitio de Hosting de la landing se crea solo la primera vez (luego ya existe).
+      - name: Sitio de la landing
+        run: |
+          if ! npx -y firebase-tools@latest hosting:sites:get crmlead-site --project crm-lead-follow-up >/dev/null 2>&1; then
+            npx -y firebase-tools@latest hosting:sites:create crmlead-site --project crm-lead-follow-up --non-interactive
+          fi
 
       # --force deja puesta la limpieza automática de imágenes viejas de las funciones
       # (si no, se acumulan y cobran céntimos de almacenamiento) y no pregunta nada.

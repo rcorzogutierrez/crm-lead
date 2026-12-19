@@ -1,6 +1,6 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormField, email, form, maxLength, required, submit, validate } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LucideMailCheck } from '@lucide/angular';
 import { AccessRequestError, sendAccessRequest } from '../../core/access-request';
 import { I18nKey, lang, t } from '../../core/i18n/i18n';
@@ -153,7 +153,14 @@ export class RequestAccess {
   protected readonly formError = signal<I18nKey | null>(null);
 
   /** Solicitar acceso: otro modelo, para no mezclar el nombre con el de crear contraseña. */
-  protected readonly requestModel = signal({ name: '', company: '', email: '', phone: '', message: '' });
+  protected readonly requestModel = signal({
+    name: '',
+    company: '',
+    // La landing (crmlead.app) manda aquí el email que se escribió en ella (`?email=`).
+    email: prefillEmail(inject(ActivatedRoute).snapshot.queryParamMap.get('email')),
+    phone: '',
+    message: '',
+  });
   protected readonly requestForm = form(this.requestModel, (p) => {
     required(p.name, { message: 'signup.nameRequired' });
     maxLength(p.name, 120, { message: 'request.err.invalid' });
@@ -195,4 +202,10 @@ export class RequestAccess {
       return undefined;
     });
   }
+}
+
+/** Email que llega en la URL desde la landing: solo si parece un email y no es enorme. */
+export function prefillEmail(value: string | null): string {
+  const v = (value ?? '').trim();
+  return v.length <= 160 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v : '';
 }
