@@ -101,12 +101,13 @@ async function notify(tenantId: string, entryId: string, leadId: string, n: Noti
   }
 }
 
-/** Orígenes desde los que se acepta una solicitud de acceso (la app y `ng serve`). */
+/** Orígenes desde los que se acepta una solicitud de acceso (la app en sus dominios y `ng serve`). */
 function allowedOrigin(origin: string | undefined): boolean {
   if (!origin) return true;
   const app = appUrl.value().replace(/\/+$/, '');
   return (
     origin === app ||
+    origin === 'https://app.crmlead.app' ||
     /^https:\/\/crm-lead-follow-up\.(web\.app|firebaseapp\.com)$/.test(origin) ||
     /^http:\/\/localhost(:\d+)?$/.test(origin)
   );

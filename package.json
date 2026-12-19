@@ -10,7 +10,8 @@
     "start:emulator": "ng serve -c emulator",
     "emulators": "npx -y firebase-tools@latest emulators:start --only auth,firestore --project demo-crm-lead",
     "deploy:rules": "npx -y firebase-tools@latest deploy --only firestore",
-    "deploy": "ng build && npx -y firebase-tools@latest deploy",
+    "deploy": "ng build && npm --prefix site ci && npm --prefix site run build && npx -y firebase-tools@latest deploy",
+    "site": "npm --prefix site run dev",
     "lint": "ng lint",
     "test:rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project demo-crm-lead \"vitest run --config tests/rules/vitest.config.mts\""
   },

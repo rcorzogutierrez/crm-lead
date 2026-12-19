@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "crm-lead-follow-up"
+  },
+  "targets": {
+    "crm-lead-follow-up": {
+      "hosting": {
+        "app": [
+          "crm-lead-follow-up"
+        ],
+        "landing": [
+          "crmlead-site"
+        ]
+      }
+    }
   }
 }
