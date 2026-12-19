@@ -28,6 +28,19 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/pending').then((m) => m.Pending),
   },
   {
+    // Política de privacidad y términos de uso: públicas, con o sin sesión (las enlazan el login y Google).
+    path: 'privacy',
+    title: 'legal.privacy',
+    data: { doc: 'privacy' },
+    loadComponent: () => import('./features/legal/legal-page').then((m) => m.LegalPage),
+  },
+  {
+    path: 'terms',
+    title: 'legal.terms',
+    data: { doc: 'terms' },
+    loadComponent: () => import('./features/legal/legal-page').then((m) => m.LegalPage),
+  },
+  {
     // Elegir empresa: quien está en varias, al entrar por primera vez en este navegador o para cambiar.
     path: 'select-company',
     canActivate: [chooseGuard],

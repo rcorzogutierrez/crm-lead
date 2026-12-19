@@ -13,7 +13,8 @@ export const appConfig: ApplicationConfig = {
       routes,
       withComponentInputBinding(),
       withViewTransitions({ skipInitialTransition: true }),
-      withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
+      // anchorScrolling: el índice de /privacy y /terms lleva a cada sección (`#id`).
+      withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
       // Pestaña abierta de antes de publicar: recarga en vez de quedarse quieta.
       withNavigationErrorHandler(reloadOnStaleChunk),
     ),

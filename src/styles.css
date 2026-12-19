@@ -470,6 +470,19 @@ dialog.drawer[open]::backdrop {
   height: 1px;
   background: var(--color-rule);
 }
+/* Enlaces dentro de un texto largo (privacidad, términos): subrayado índigo que se refuerza al pasar */
+.legal-link {
+  color: var(--color-pen);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: oklch(0.5 0.2 275 / 0.35);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  transition: text-decoration-color 150ms var(--ease-out-quart);
+}
+.legal-link:hover {
+  text-decoration-color: currentColor;
+}
 /* Enlaces sobre el tablero: subrayado índigo claro, más fuerte al pasar */
 .login-link {
   text-decoration: underline;
