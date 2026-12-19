@@ -131,6 +131,11 @@ import { I18nKey, lang, t } from '../../core/i18n/i18n';
             {{ t(err) }}
           </p>
         }
+        <!-- Aviso en el momento de recoger los datos (CCPA) -->
+        <p class="text-[0.8125rem] text-ink-2">
+          {{ t('request.privacy') }}
+          <a routerLink="/privacy" class="font-semibold text-pen underline underline-offset-2 hover:text-pen-strong">{{ t('request.privacyLink') }}</a>
+        </p>
         <button
           type="submit"
           class="btn-primary h-11 w-full text-[0.9375rem]"

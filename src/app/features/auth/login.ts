@@ -66,6 +66,12 @@ import { LoginBrand } from './login-brand';
           </li>
         }
       </ul>
+
+      <!-- Privacidad y términos: siempre a la vista, también para la pantalla de consentimiento de Google -->
+      <nav class="login-in mt-6 flex justify-center gap-x-5 text-[0.8125rem] text-rail-muted" style="--d: 420ms" [attr.aria-label]="t('login.legal')">
+        <a routerLink="/privacy" class="login-link inline-flex min-h-8 items-center">{{ t('legal.privacy') }}</a>
+        <a routerLink="/terms" class="login-link inline-flex min-h-8 items-center">{{ t('legal.terms') }}</a>
+      </nav>
     </app-auth-board>
   `,
 })
