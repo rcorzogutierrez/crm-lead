@@ -17,7 +17,7 @@ import { TenantService } from './tenant.service';
 import { toDate } from './firestore-utils';
 import { FollowUpsService } from './followups.service';
 import { t } from './i18n/i18n';
-import { LeadsService, NewLead } from './leads.service';
+import { LeadsService } from './leads.service';
 import { ImportRow, rowMissing } from './contact-import';
 import { Contact, ContactDraft, ContactStats, Lead, isClosed, wonDate } from './models';
 import { teamQuery } from './team-query';
@@ -33,6 +33,9 @@ function mapContact(id: string, d: DocumentData): Contact {
     assigneeId: d['assigneeId'] ?? '',
     notes: d['notes'] ?? '',
     toComplete: d['toComplete'] === true,
+    toCall: d['toCall'] === true,
+    callAttempts: Number(d['callAttempts'] ?? 0),
+    lastCallAt: toDate(d['lastCallAt']),
     createdBy: d['createdBy'] ?? '',
     createdAt: toDate(d['createdAt']),
     updatedAt: toDate(d['updatedAt']),
@@ -353,28 +356,26 @@ export class ContactsService {
 
   /**
    * Carga las filas de un listado como contactos nuevos de `assigneeId` (un vendedor, siempre
-   * a su nombre). Los que tienen teléfono y persona entran listos: se les abre un negocio con
-   * una llamada para ahora, como al completarlos. El resto queda por completar.
+   * a su nombre). Ninguno lleva negocio todavía: aún no se sabe si sirven. Los que traen
+   * teléfono y persona quedan "por llamar"; el resto, "por completar".
    * Va en lotes de 100 para no pasar el límite de las reglas. Devuelve cuántos entraron.
    */
   async importRows(rows: ImportRow[], assigneeId: string, onProgress?: (done: number) => void): Promise<number> {
     const uid = this.auth.uid();
     const owner = (this.auth.isAdmin() && assigneeId) || uid;
-    const ready: { id: string; row: ImportRow }[] = [];
     for (let i = 0; i < rows.length; i += 100) {
       const batch = writeBatch(this.db);
       for (const r of rows.slice(i, i + 100)) {
-        const ref = doc(this.tenant.col('contacts'));
         const m = rowMissing(r);
         const complete = !m.phone && !m.person;
-        batch.set(ref, {
+        batch.set(doc(this.tenant.col('contacts')), {
           statsV: STATS_VERSION,
           wonCount: 0,
           wonTotal: 0,
           firstWonAt: null,
           openBy: {},
           // Sin persona, el contacto se llama como el negocio hasta que se sepa con quién hablar.
-          name: complete || r.person ? r.person || r.business : r.business,
+          name: r.person || r.business,
           company: r.person ? r.business : '',
           email: normEmail(r.email),
           phone: r.phone.trim(),
@@ -382,70 +383,65 @@ export class ContactsService {
           notes: r.notes.trim(),
           assigneeId: owner,
           toComplete: !complete,
+          toCall: complete,
+          callAttempts: 0,
           createdBy: uid,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
-        if (complete) ready.push({ id: ref.id, row: r });
       }
       await batch.commit();
       onProgress?.(Math.min(rows.length, i + 100));
-    }
-    for (const { id, row } of ready) {
-      await this.leadsService.create(
-        this.readyDeal(id, { name: row.person, company: row.business, email: row.email, phone: row.phone, assigneeId: owner }),
-      );
     }
     return rows.length;
   }
 
   /**
-   * Guarda lo que se encontró de un contacto por completar. Con teléfono y persona queda
-   * listo para llamar: deja de estar por completar y se le abre un negocio con una llamada
-   * para ahora, en el mismo batch, para que aparezca en Hoy. Devuelve si quedó listo.
+   * Guarda lo que se encontró de un contacto por completar. Con teléfono y persona pasa a
+   * "por llamar". Devuelve si quedó listo para llamar.
    */
   async complete(contact: Contact, found: { person: string; phone: string; email: string }): Promise<boolean> {
     const person = found.person.trim();
     const phone = found.phone.trim();
-    const email = normEmail(found.email);
     // El negocio es el nombre que traía mientras faltaba la persona.
     const business = contact.company.trim() || contact.name;
     const ready = !!person && !!phone;
-    const data = {
+    await updateDoc(this.tenant.doc('contacts', contact.id), {
       name: person || business,
       company: person ? business : '',
       phone,
-      email,
-    };
-    if (!ready) {
-      await updateDoc(this.tenant.doc('contacts', contact.id), { ...data, updatedAt: serverTimestamp() });
-      return false;
-    }
-    const owner = (this.auth.isAdmin() && contact.assigneeId) || this.auth.uid();
-    await this.leadsService.create(
-      this.readyDeal(contact.id, { ...data, assigneeId: owner }, { ...data, toComplete: false, updatedAt: serverTimestamp() }),
-    );
-    return true;
+      email: normEmail(found.email),
+      ...(ready ? { toComplete: false, toCall: true } : {}),
+      updatedAt: serverTimestamp(),
+    });
+    return ready;
   }
 
-  /** Negocio nuevo de un contacto del listado, con su primera llamada para ahora. */
-  private readyDeal(
-    contactId: string,
-    c: { name: string; company: string; email: string; phone: string; assigneeId: string },
-    contactPatch?: Record<string, unknown>,
-  ): NewLead {
-    return {
-      contactId,
-      contact: { ...c, address: '', notes: '' },
-      contactPatch,
-      source: 'list',
-      stage: 'new',
-      assigneeId: c.assigneeId,
-      notes: '',
-      detail: '',
-      pricing: null,
-      firstFollowUp: { dueAt: new Date(), channel: 'call', note: t('complete.followNote') },
-    };
+  /** Llamada sin respuesta desde la cola: se apunta el intento y el contacto pasa al final. */
+  noAnswer(contact: Contact): Promise<void> {
+    return updateDoc(this.tenant.doc('contacts', contact.id), {
+      callAttempts: contact.callAttempts + 1,
+      lastCallAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  /**
+   * No le sirve: sale de la cola. Un admin lo archiva (no tiene negocios); un vendedor, que no
+   * puede archivar, solo lo saca de la cola y queda como prospecto.
+   */
+  async discard(contact: Contact): Promise<void> {
+    if (this.auth.isAdmin()) {
+      await updateDoc(this.tenant.doc('contacts', contact.id), {
+        toCall: false,
+        toComplete: false,
+        archived: true,
+        archivedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(this.tenant.doc('contacts', contact.id), { toCall: false, toComplete: false, updatedAt: serverTimestamp() });
+    }
   }
 
   /**
@@ -477,6 +473,9 @@ export class ContactsService {
           assigneeId: l.assigneeId,
           notes: '',
           toComplete: false,
+          toCall: false,
+          callAttempts: 0,
+          lastCallAt: null,
           createdBy: uid,
           createdAt: null,
           updatedAt: null,

@@ -103,6 +103,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/contacts/contacts-complete').then((m) => m.ContactsComplete),
       },
       {
+        path: 'contacts/call',
+        title: 'call.title',
+        loadComponent: () => import('./features/contacts/contacts-call').then((m) => m.ContactsCall),
+      },
+      {
         path: 'contacts/:id',
         title: 'contacts.customer',
         loadComponent: () => import('./features/contacts/contact-detail').then((m) => m.ContactDetail),

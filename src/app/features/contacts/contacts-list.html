@@ -19,13 +19,13 @@
     </div>
   </header>
 
-  @if (toCompleteCount() && kind() !== 'to-complete' && !contacts.loading()) {
+  @if ((toCompleteCount() || toCallCount()) && kind() !== 'to-complete' && kind() !== 'to-call' && !contacts.loading()) {
     <div class="mt-6 flex flex-wrap items-center gap-3 rounded-lg border border-pen/30 bg-pen-soft px-4 py-3" role="status">
       <svg lucideListChecks [size]="18" class="shrink-0 text-pen-strong"></svg>
       <p class="min-w-60 flex-1 text-sm">
-        {{ toCompleteCount() === 1 ? t('contacts.toCompleteBanner1') : t('contacts.toCompleteBannerN', { n: toCompleteCount() }) }}
+        {{ t('contacts.listBanner', { complete: toCompleteCount(), call: toCallCount() }) }}
       </p>
-      <a routerLink="/contacts/complete" class="btn-primary btn-sm">{{ t('complete.title') }}</a>
+      <a [routerLink]="toCompleteCount() ? '/contacts/complete' : '/contacts/call'" class="btn-primary btn-sm">{{ t('contacts.listContinue') }}</a>
     </div>
   }
 
@@ -113,6 +113,8 @@
                   <span class="inline-flex h-6 items-center rounded-md border border-rule-strong px-2 text-xs font-semibold text-ink-2">{{ t('contacts.archivedTag') }}</span>
                 } @else if (row.c.toComplete) {
                   <span class="inline-flex h-6 items-center rounded-md bg-pen-soft px-2 text-xs font-semibold whitespace-nowrap text-pen-strong">{{ t(missingKey(contactMissing(row.c)) ?? 'contacts.toComplete') }}</span>
+                } @else if (row.c.toCall) {
+                  <span class="inline-flex h-6 items-center rounded-md border border-pen/40 px-2 text-xs font-semibold whitespace-nowrap text-pen-strong">{{ t('contacts.toCall') }}</span>
                 } @else if (row.s.wonCount) {
                   <span class="inline-flex h-6 items-center rounded-md bg-ok-soft px-2 text-xs font-semibold whitespace-nowrap text-ok">{{ t('contacts.customerSince', { date: since(row.s) }) }}</span>
                 } @else {
@@ -137,6 +139,17 @@
                     <svg lucideListChecks [size]="14"></svg>
                     {{ t('complete.do') }}
                   </a>
+                } @else if (row.c.toCall && !row.c.archived) {
+                  <a
+                    class="btn-ghost btn-sm text-pen"
+                    routerLink="/contacts/call"
+                    [queryParams]="{ id: row.c.id }"
+                    [attr.aria-label]="t('contacts.callFor', { name: row.c.name })"
+                    (click)="$event.stopPropagation()"
+                  >
+                    <svg lucidePhone [size]="14"></svg>
+                    {{ t('call.do') }}
+                  </a>
                 } @else {
                   <button type="button" class="btn-ghost btn-sm text-pen" [attr.aria-label]="t('contacts.newDealFor', { name: row.c.name })" (click)="$event.stopPropagation(); ui.openCapture(row.c.id)">
                     <svg lucidePlus [size]="14"></svg>
@@ -156,7 +169,7 @@
               <div class="min-w-0 flex-1">
                 <p class="truncate font-semibold">{{ row.c.name }}</p>
                 <p class="mt-0.5 truncate text-xs text-ink-3">
-                  {{ row.c.archived ? t('contacts.archivedTag') : row.c.toComplete ? t(missingKey(contactMissing(row.c)) ?? 'contacts.toComplete') : row.s.wonCount ? t('contacts.customer') : t('contacts.prospect') }}
+                  {{ row.c.archived ? t('contacts.archivedTag') : row.c.toComplete ? t(missingKey(contactMissing(row.c)) ?? 'contacts.toComplete') : row.c.toCall ? t('contacts.toCall') : row.s.wonCount ? t('contacts.customer') : t('contacts.prospect') }}
                   @if (row.s.totalWon) { · {{ money(row.s.totalWon) }} }
                   @if (row.c.company) { · {{ row.c.company }} }
                 </p>
@@ -166,6 +179,10 @@
             @if (row.c.toComplete && !row.c.archived) {
               <a class="mr-2 grid size-11 shrink-0 place-items-center rounded-lg text-pen active:bg-pen-soft" routerLink="/contacts/complete" [queryParams]="{ id: row.c.id }" [attr.aria-label]="t('contacts.completeFor', { name: row.c.name })">
                 <svg lucideListChecks [size]="18"></svg>
+              </a>
+            } @else if (row.c.toCall && !row.c.archived) {
+              <a class="mr-2 grid size-11 shrink-0 place-items-center rounded-lg text-pen active:bg-pen-soft" routerLink="/contacts/call" [queryParams]="{ id: row.c.id }" [attr.aria-label]="t('contacts.callFor', { name: row.c.name })">
+                <svg lucidePhone [size]="18"></svg>
               </a>
             } @else {
               <button type="button" class="mr-2 grid size-11 shrink-0 place-items-center rounded-lg text-pen active:bg-pen-soft" [attr.aria-label]="t('contacts.newDealFor', { name: row.c.name })" (click)="ui.openCapture(row.c.id)">

@@ -327,7 +327,11 @@ service cloud.firestore {
           && d.assigneeId is string
           && d.get('archived', false) is bool
           // Cargado de un listado y aún sin teléfono o persona de contacto.
-          && d.get('toComplete', false) is bool;
+          && d.get('toComplete', false) is bool
+          // Del listado, completo y aún sin llamar; intentos sin respuesta.
+          && d.get('toCall', false) is bool
+          && d.get('callAttempts', 0) is number
+          && (d.get('lastCallAt', null) == null || d.lastCallAt is timestamp);
       }
       // Archivar es cosa del admin. Cualquiera puede reactivar (abrir un negocio nuevo
       // con un contacto archivado lo reactiva en el mismo batch).

@@ -6,7 +6,8 @@ import { AuthService } from '../../core/auth.service';
 import { contactMissing, missingKey } from '../../core/contact-import';
 import { ContactsService } from '../../core/contacts.service';
 import { firestoreErrorMessage } from '../../core/firestore-utils';
-import { intlLocale, t } from '../../core/i18n/i18n';
+import { t } from '../../core/i18n/i18n';
+import { ListTabs, listQueues } from './list-queues';
 import { MembersService } from '../../core/members.service';
 import { Contact } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
@@ -15,11 +16,11 @@ import { EmptyState } from '../../shared/empty-state';
 /**
  * Completar los contactos cargados de un listado, uno tras otro: se copia el nombre o la
  * dirección para buscarlos en otro sistema y se apuntan teléfono y persona de contacto.
- * Con los dos queda listo para llamar (negocio + llamada en Hoy) y pasa al siguiente.
+ * Con los dos pasa a "Por llamar" y se sigue con el siguiente.
  */
 @Component({
   selector: 'app-contacts-complete',
-  imports: [RouterLink, EmptyState, LucideArrowLeft, LucideCheck, LucideCopy, LucideMapPin],
+  imports: [RouterLink, EmptyState, ListTabs, LucideArrowLeft, LucideCheck, LucideCopy, LucideMapPin],
   templateUrl: './contacts-complete.html',
 })
 export class ContactsComplete {
@@ -39,14 +40,7 @@ export class ContactsComplete {
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
 
   /** La cola: los por completar visibles para mí (un vendedor, los suyos; el admin, todos). */
-  protected readonly queue = computed(() => {
-    const uid = this.auth.uid();
-    const admin = this.auth.isAdmin();
-    return this.contacts
-      .contacts()
-      .filter((c) => c.toComplete && !c.archived && (admin || c.assigneeId === uid))
-      .sort((a, b) => a.name.localeCompare(b.name, intlLocale()));
-  });
+  protected readonly queue = listQueues().toComplete;
 
   /** El que se está completando: el de `?id=` si sigue en la cola, si no el primero. */
   protected readonly current = computed<Contact | null>(() => {

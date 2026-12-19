@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideListChecks, LucidePlus, LucideSearch, LucideUpload } from '@lucide/angular';
+import { LucideListChecks, LucidePhone, LucidePlus, LucideSearch, LucideUpload } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { ContactSummary, ContactsService, normalizeText, phoneDigits } from '../../core/contacts.service';
 import { moneyLabel } from '../../core/dates';
@@ -16,11 +16,12 @@ import { Avatar } from '../../shared/avatar';
 import { DueChip } from '../../shared/due-chip';
 import { EmptyState } from '../../shared/empty-state';
 
-type Kind = 'all' | 'to-complete' | 'customers' | 'prospects' | 'idle' | 'archived';
+type Kind = 'all' | 'to-complete' | 'to-call' | 'customers' | 'prospects' | 'idle' | 'archived';
 
 const KINDS: { id: Kind; label: I18nKey }[] = [
   { id: 'all', label: 'contacts.all' },
   { id: 'to-complete', label: 'contacts.toComplete' },
+  { id: 'to-call', label: 'contacts.toCall' },
   { id: 'customers', label: 'contacts.customers' },
   { id: 'prospects', label: 'contacts.prospects' },
   { id: 'idle', label: 'contacts.idle' },
@@ -31,7 +32,7 @@ const KINDS: { id: Kind; label: I18nKey }[] = [
 /** Clientes y prospectos, con lo que han comprado y lo que tienen abierto. */
 @Component({
   selector: 'app-contacts-list',
-  imports: [RouterLink, Avatar, DueChip, EmptyState, LucideListChecks, LucidePlus, LucideSearch, LucideUpload],
+  imports: [RouterLink, Avatar, DueChip, EmptyState, LucideListChecks, LucidePhone, LucidePlus, LucideSearch, LucideUpload],
   templateUrl: './contacts-list.html',
 })
 export class ContactsList {
@@ -50,10 +51,12 @@ export class ContactsList {
     KINDS.filter(
       (k) =>
         (k.id !== 'archived' || this.kind() === 'archived' || this.contacts.contacts().some((c) => c.archived)) &&
-        (k.id !== 'to-complete' || this.kind() === 'to-complete' || this.toCompleteCount() > 0),
+        (k.id !== 'to-complete' || this.kind() === 'to-complete' || this.toCompleteCount() > 0) &&
+        (k.id !== 'to-call' || this.kind() === 'to-call' || this.toCallCount() > 0),
     ),
   );
   protected readonly toCompleteCount = computed(() => this.contacts.contacts().filter((c) => c.toComplete && !c.archived).length);
+  protected readonly toCallCount = computed(() => this.contacts.contacts().filter((c) => c.toCall && !c.archived).length);
   protected readonly missingKey = missingKey;
   protected readonly contactMissing = contactMissing;
   protected readonly money = moneyLabel;
@@ -78,6 +81,7 @@ export class ContactsList {
         if (kind === 'prospects' && customer) return false;
         if (kind === 'idle' && (!customer || s.openCount > 0)) return false;
         if (kind === 'to-complete' && !c.toComplete) return false;
+        if (kind === 'to-call' && !c.toCall) return false;
         // El teléfono se compara por dígitos: "55 1234" encuentra "+52 (55) 1234-5678".
         const phoneHit = digits.length >= 3 && phoneDigits(c.phone).includes(digits);
         if (q && !phoneHit && !normalizeText(`${c.name} ${c.company} ${c.email} ${c.phone}`).includes(q)) return false;

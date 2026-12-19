@@ -12,6 +12,7 @@
         {{ queue().length ? countLabel() : t('complete.empty') }}
       }
     </p>
+    <app-list-tabs class="mt-3 block" />
   </header>
 
   @if (contacts.error(); as err) {
@@ -31,7 +32,7 @@
     <div class="sheet mt-6">
       <app-empty-state [title]="t('complete.empty')">
         {{ t('complete.emptyBody') }}
-        <div actions><a routerLink="/today" class="btn-primary btn-sm">{{ t('complete.goToday') }}</a></div>
+        <div actions><a routerLink="/contacts/call" class="btn-primary btn-sm">{{ t('call.go') }}</a></div>
       </app-empty-state>
     </div>
   } @else if (current(); as c) {
@@ -138,7 +139,7 @@
                 <button type="button" class="btn-ghost" (click)="skip()">{{ t('complete.skip') }}</button>
               }
               <button type="submit" class="btn-primary" [disabled]="saving() || (!person().trim() && !phone().trim() && !email().trim())">
-                {{ saving() ? t('common.saving') : ready() ? t('complete.readyDo') : t('complete.saveNext') }}
+                {{ saving() ? t('common.saving') : ready() ? t('complete.ready') : t('complete.saveNext') }}
               </button>
             </div>
           </div>

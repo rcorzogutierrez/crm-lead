@@ -170,6 +170,9 @@ export async function processIntake(
           [`openBy.${assigneeId}`]: FieldValue.increment(1),
           archived: false,
           archivedAt: null,
+          // Si venía de un listado, ya no está por completar ni por llamar: escribió él.
+          toComplete: false,
+          toCall: false,
           updatedAt: stamp,
         });
       } else {

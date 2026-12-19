@@ -18,12 +18,15 @@
       @if (d.toComplete) {
         <p class="mt-1 text-sm text-ink-2">{{ t('import.doneToComplete', { n: d.toComplete }) }}</p>
       }
+      @if (d.toCall) {
+        <p class="mt-1 text-sm text-ink-2">{{ t('import.doneToCall', { n: d.toCall }) }}</p>
+      }
       <div class="mt-4 flex flex-wrap gap-2">
         @if (d.toComplete) {
           <a routerLink="/contacts/complete" class="btn-primary">{{ t('import.startComplete') }}</a>
           <a routerLink="/contacts" [queryParams]="{ type: 'to-complete' }" class="btn-secondary">{{ t('import.seeContacts') }}</a>
         } @else {
-          <a routerLink="/today" class="btn-primary">{{ t('complete.goToday') }}</a>
+          <a routerLink="/contacts/call" class="btn-primary">{{ t('import.startCall') }}</a>
         }
         <button type="button" class="btn-ghost" (click)="reset()">{{ t('import.again') }}</button>
       </div>

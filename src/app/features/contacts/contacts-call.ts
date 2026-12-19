@@ -1,0 +1,111 @@
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LucideArrowLeft, LucideMapPin, LucideMessageCircle, LucidePhone } from '@lucide/angular';
+import { AuthService } from '../../core/auth.service';
+import { ContactsService } from '../../core/contacts.service';
+import { agoLabel } from '../../core/dates';
+import { firestoreErrorMessage } from '../../core/firestore-utils';
+import { t } from '../../core/i18n/i18n';
+import { MembersService } from '../../core/members.service';
+import { Contact } from '../../core/models';
+import { ToastService } from '../../core/toast.service';
+import { UiService } from '../../core/ui.service';
+import { EmptyState } from '../../shared/empty-state';
+import { telHref, whatsappHref } from '../../shared/contact-links';
+import { ListTabs, listQueues } from './list-queues';
+
+/**
+ * Llamar a los contactos del listado que ya tienen teléfono y persona, sin negocio todavía.
+ * Tras la llamada: le interesa (se abre el negocio con la captura de siempre), no contesta
+ * (otro intento más tarde) o no me sirve (sale de la cola). Nada de esto toca Reportes.
+ */
+@Component({
+  selector: 'app-contacts-call',
+  imports: [RouterLink, EmptyState, ListTabs, LucideArrowLeft, LucideMapPin, LucideMessageCircle, LucidePhone],
+  templateUrl: './contacts-call.html',
+})
+export class ContactsCall {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+  protected readonly auth = inject(AuthService);
+  protected readonly contacts = inject(ContactsService);
+  protected readonly members = inject(MembersService);
+  protected readonly ui = inject(UiService);
+  protected readonly t = t;
+
+  private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
+  protected readonly queue = listQueues().toCall;
+
+  /** El de `?id=` si sigue en la cola; si no, el primero. */
+  protected readonly current = computed<Contact | null>(() => {
+    const q = this.queue();
+    const id = this.params().get('id');
+    return q.find((c) => c.id === id) ?? q[0] ?? null;
+  });
+  protected readonly position = computed(() => {
+    const c = this.current();
+    return c ? this.queue().indexOf(c) + 1 : 0;
+  });
+  protected readonly busy = signal(false);
+  protected readonly error = signal('');
+
+  protected readonly tel = computed(() => telHref(this.current()?.phone ?? ''));
+  protected readonly wa = computed(() => whatsappHref(this.current()?.phone ?? ''));
+
+  constructor() {
+    const currentId = computed(() => this.current()?.id ?? null);
+    effect(() => {
+      currentId();
+      untracked(() => this.error.set(''));
+    });
+  }
+
+  protected countLabel(): string {
+    const n = this.queue().length;
+    const mine = !this.auth.isAdmin();
+    if (n === 1) return t(mine ? 'call.countMine1' : 'call.count1');
+    return t(mine ? 'call.countMineN' : 'call.countN', { n });
+  }
+
+  protected attempts(c: Contact): string {
+    if (!c.callAttempts) return '';
+    const ago = agoLabel(c.lastCallAt, new Date());
+    return c.callAttempts === 1 ? t('call.attempts1', { ago }) : t('call.attemptsN', { n: c.callAttempts, ago });
+  }
+
+  protected go(c: Contact | null): void {
+    void this.router.navigate([], { queryParams: { id: c?.id ?? null }, replaceUrl: true });
+  }
+
+  /** Le interesa: la captura de siempre, con el contacto ya puesto. Al guardar sale de la cola. */
+  protected interested(c: Contact): void {
+    this.ui.openCapture(c.id);
+  }
+
+  protected async noAnswer(c: Contact): Promise<void> {
+    await this.run(() => this.contacts.noAnswer(c), t('call.noAnswerMsg', { name: c.name }));
+  }
+
+  protected async discard(c: Contact): Promise<void> {
+    const msg = this.auth.isAdmin() ? t('call.discardedMsg', { name: c.name }) : t('call.removedMsg', { name: c.name });
+    await this.run(() => this.contacts.discard(c), msg);
+  }
+
+  private async run(action: () => Promise<void>, ok: string): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await action();
+      this.toast.show(ok);
+      // El siguiente lo elige la cola: el de ahora sale de ella o se va al final.
+      this.go(null);
+    } catch (err) {
+      this.error.set(firestoreErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

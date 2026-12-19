@@ -77,6 +77,14 @@ export interface Contact {
    * Mientras le falte la persona, `name` guarda el nombre del negocio y `company` va vacío.
    */
   toComplete: boolean;
+  /**
+   * Del listado, con teléfono y persona, y aún sin saber si sirve: se llama desde la cola
+   * "Por llamar". Si le interesa se le abre un negocio (y deja de estar por llamar).
+   */
+  toCall: boolean;
+  /** Llamadas sin respuesta desde la cola "Por llamar", y la última. */
+  callAttempts: number;
+  lastCallAt: Date | null;
   createdBy: string;
   createdAt: Date | null;
   updatedAt: Date | null;

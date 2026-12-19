@@ -61,7 +61,7 @@ export class ContactsImport {
   protected readonly progress = signal(0);
   protected readonly saveError = signal('');
   /** Resultado de la carga: cuántos entraron y cuántos quedan por completar. */
-  protected readonly done = signal<{ n: number; toComplete: number } | null>(null);
+  protected readonly done = signal<{ n: number; toComplete: number; toCall: number } | null>(null);
 
   /** Columnas: título (o "Columna N") y un ejemplo de la primera fila con dato. */
   protected readonly columns = computed(() => {
@@ -180,14 +180,14 @@ export class ContactsImport {
     const rows = this.toLoad().map((p) => p.row);
     if (!rows.length) return;
     // Se cuenta antes: al cargar, las filas pasan a ser contactos que "ya existen".
-    const toComplete = this.counts().toComplete;
+    const { toComplete, ready: toCall } = this.counts();
     this.frozen.set(this.plan());
     this.saving.set(true);
     this.saveError.set('');
     this.progress.set(0);
     try {
       const n = await this.contacts.importRows(rows, this.owner(), (d) => this.progress.set(d));
-      this.done.set({ n, toComplete });
+      this.done.set({ n, toComplete, toCall });
     } catch (err) {
       // Lo que llegó a cargarse sale ya como "ya existe": se puede volver a intentar sin duplicar.
       this.frozen.set(null);
