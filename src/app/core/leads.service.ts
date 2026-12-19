@@ -168,7 +168,8 @@ export class LeadsService {
     if (contactId) {
       // Un negocio nuevo reactiva al contacto si estaba archivado.
       const patch = statsPatch(null, deal, await this.firstWonMissing(contactId, deal));
-      batch.update(this.tenant.doc('contacts', contactId), { ...patch, archived: false, archivedAt: null });
+      // Y lo saca de las colas del listado: ya es un negocio.
+      batch.update(this.tenant.doc('contacts', contactId), { ...patch, archived: false, archivedAt: null, toComplete: false, toCall: false });
     } else {
       const ref = doc(this.tenant.col('contacts'));
       contactId = ref.id;
@@ -178,6 +179,7 @@ export class LeadsService {
         company: c.company,
         email: c.email.toLowerCase(),
         phone: c.phone,
+        address: c.address,
         assigneeId: c.assigneeId || assigneeId,
         notes: c.notes,
         createdBy: uid,

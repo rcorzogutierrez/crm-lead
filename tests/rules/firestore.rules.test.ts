@@ -340,6 +340,58 @@ describe('Contactos (todo el equipo)', () => {
     await assertFails(deleteDoc(doc(db(LUIS), 'followups/f-pedro')));
   });
 
+  it('un vendedor carga un listado de 100 contactos por completar en un solo lote', async () => {
+    const fs = db(LUIS);
+    const batch = writeBatch(fs);
+    const stats = { statsV: 1, wonCount: 0, wonTotal: 0, firstWonAt: null, openBy: {} };
+    for (let i = 0; i < 100; i++) {
+      batch.set(doc(fs, `contacts/l${i}`), {
+        ...contact(LUIS),
+        ...stats,
+        name: `Panadería ${i}`,
+        company: '',
+        email: '',
+        address: `${i} Main St, Miami, FL 33101`,
+        toComplete: true,
+        toCall: false,
+        callAttempts: 0,
+      });
+    }
+    await assertSucceeds(batch.commit());
+  });
+
+  it('dirección y "por completar" se validan', async () => {
+    await assertFails(setDoc(doc(db(LUIS), 'contacts/c3'), { ...contact(LUIS), address: 'x'.repeat(501) }));
+    await assertFails(setDoc(doc(db(LUIS), 'contacts/c3'), { ...contact(LUIS), toComplete: 'sí' }));
+    await assertFails(setDoc(doc(db(LUIS), 'contacts/c3'), { ...contact(LUIS), address: 5 }));
+  });
+
+  it('del listado: completar, llamada sin respuesta, descartar y abrir negocio', async () => {
+    await seed({ 'contacts/c3': { ...contact(LUIS), name: 'Panadería Sol', company: '', phone: '', toComplete: true } });
+    const fs = db(LUIS);
+    // Completo: pasa a por llamar, sin negocio.
+    await assertSucceeds(
+      updateDoc(doc(fs, 'contacts/c3'), { name: 'Marta Ruiz', company: 'Panadería Sol', phone: '305 555 0101', toComplete: false, toCall: true }),
+    );
+    await assertSucceeds(updateDoc(doc(fs, 'contacts/c3'), { callAttempts: 1, lastCallAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(fs, 'contacts/c3'), { callAttempts: 'dos' }));
+    await assertFails(updateDoc(doc(fs, 'contacts/c3'), { toCall: 'sí' }));
+    // Le interesa: negocio del listado y el contacto sale de la cola, en el mismo lote.
+    const batch = writeBatch(fs);
+    batch.update(doc(fs, 'contacts/c3'), { toCall: false, openBy: { [LUIS]: 1 } });
+    batch.set(doc(fs, 'leads/luis-3'), lead(LUIS, { contactId: 'c3', source: 'list' }));
+    batch.set(doc(fs, 'followups/f-3'), followUp('luis-3', LUIS));
+    await assertSucceeds(batch.commit());
+    await assertFails(setDoc(doc(fs, 'leads/luis-4'), lead(LUIS, { source: 'listado' })));
+  });
+
+  it('del listado: "no me sirve" lo archiva el admin; el vendedor solo lo saca de la cola', async () => {
+    await seed({ 'contacts/c3': { ...contact(LUIS), toCall: true } });
+    await assertFails(updateDoc(doc(db(LUIS), 'contacts/c3'), { toCall: false, archived: true, archivedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(db(LUIS), 'contacts/c3'), { toCall: false }));
+    await assertSucceeds(updateDoc(doc(db(ANA), 'contacts/c3'), { toCall: false, archived: true, archivedAt: serverTimestamp() }));
+  });
+
   it('nadie crea un contacto a nombre de otro creador', async () => {
     await assertFails(setDoc(doc(db(LUIS), 'contacts/c3'), contact(LUIS, PEDRO)));
   });

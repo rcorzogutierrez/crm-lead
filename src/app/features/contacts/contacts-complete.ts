@@ -1,0 +1,150 @@
+import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LucideArrowLeft, LucideCheck, LucideCopy, LucideMapPin } from '@lucide/angular';
+import { AuthService } from '../../core/auth.service';
+import { contactMissing, missingKey } from '../../core/contact-import';
+import { ContactsService } from '../../core/contacts.service';
+import { firestoreErrorMessage } from '../../core/firestore-utils';
+import { t } from '../../core/i18n/i18n';
+import { ListTabs, listQueues } from './list-queues';
+import { MembersService } from '../../core/members.service';
+import { Contact } from '../../core/models';
+import { ToastService } from '../../core/toast.service';
+import { EmptyState } from '../../shared/empty-state';
+
+/**
+ * Completar los contactos cargados de un listado, uno tras otro: se copia el nombre o la
+ * dirección para buscarlos en otro sistema y se apuntan teléfono y persona de contacto.
+ * Con los dos pasa a "Por llamar" y se sigue con el siguiente.
+ */
+@Component({
+  selector: 'app-contacts-complete',
+  imports: [RouterLink, EmptyState, ListTabs, LucideArrowLeft, LucideCheck, LucideCopy, LucideMapPin],
+  templateUrl: './contacts-complete.html',
+})
+export class ContactsComplete {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly toast = inject(ToastService);
+  protected readonly auth = inject(AuthService);
+  protected readonly contacts = inject(ContactsService);
+  protected readonly members = inject(MembersService);
+
+  protected readonly t = t;
+  protected readonly missingKey = missingKey;
+  protected readonly contactMissing = contactMissing;
+
+  private readonly personInput = viewChild<ElementRef<HTMLInputElement>>('personInput');
+  private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
+
+  /** La cola: los por completar visibles para mí (un vendedor, los suyos; el admin, todos). */
+  protected readonly queue = listQueues().toComplete;
+
+  /** El que se está completando: el de `?id=` si sigue en la cola, si no el primero. */
+  protected readonly current = computed<Contact | null>(() => {
+    const q = this.queue();
+    const id = this.params().get('id');
+    return q.find((c) => c.id === id) ?? q[0] ?? null;
+  });
+  protected readonly position = computed(() => {
+    const c = this.current();
+    return c ? this.queue().indexOf(c) + 1 : 0;
+  });
+  /** `?id=` de un contacto que ya no está por completar (p. ej. desde su ficha, ya hecho). */
+  protected readonly notInQueue = computed(() => {
+    const id = this.params().get('id');
+    return !!id && !this.contacts.loading() && !this.queue().some((c) => c.id === id);
+  });
+
+  protected readonly person = signal('');
+  protected readonly phone = signal('');
+  protected readonly email = signal('');
+  protected readonly saving = signal(false);
+  protected readonly error = signal('');
+
+  protected readonly business = computed(() => {
+    const c = this.current();
+    return c ? c.company || c.name : '';
+  });
+  protected readonly ready = computed(() => !!this.person().trim() && !!this.phone().trim());
+  protected readonly mapHref = computed(() => {
+    const c = this.current();
+    if (!c?.address) return '';
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${this.business()} ${c.address}`)}`;
+  });
+
+  constructor() {
+    // Al cambiar de contacto, el formulario toma lo que ya se sabía de él.
+    // Va por id: otro cambio en la lista de contactos no borra lo que se está escribiendo.
+    const currentId = computed(() => this.current()?.id ?? null);
+    effect(() => {
+      currentId();
+      untracked(() => {
+        const c = this.current();
+        this.person.set(c && c.company ? c.name : '');
+        this.phone.set(c?.phone ?? '');
+        this.email.set(c?.email ?? '');
+        this.error.set('');
+      });
+    });
+  }
+
+  protected countLabel(): string {
+    const n = this.queue().length;
+    const mine = !this.auth.isAdmin();
+    if (n === 1) return t(mine ? 'complete.countMine1' : 'complete.count1');
+    return t(mine ? 'complete.countMineN' : 'complete.countN', { n });
+  }
+
+  protected go(c: Contact | null): void {
+    void this.router.navigate([], { queryParams: { id: c?.id ?? null }, replaceUrl: true });
+    this.focusPerson();
+  }
+
+  /** El siguiente de la cola (vuelve al principio al llegar al final). */
+  private nextAfter(c: Contact): Contact | null {
+    const q = this.queue().filter((x) => x.id !== c.id);
+    if (!q.length) return null;
+    const i = this.queue().indexOf(c);
+    return this.queue()[i + 1] ?? q[0];
+  }
+
+  protected skip(): void {
+    const c = this.current();
+    if (c) this.go(this.nextAfter(c));
+  }
+
+  protected async save(event: Event): Promise<void> {
+    event.preventDefault();
+    const c = this.current();
+    if (!c || this.saving()) return;
+    const next = this.nextAfter(c);
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      const ready = await this.contacts.complete(c, { person: this.person(), phone: this.phone(), email: this.email() });
+      const name = this.person().trim() || this.business();
+      this.toast.show(ready ? t('complete.readyMsg', { name }) : t('complete.savedMsg', { name }));
+      this.go(next);
+    } catch (err) {
+      this.error.set(firestoreErrorMessage(err));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected async copy(text: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      this.toast.show(t('complete.copied'));
+    } catch {
+      // Sin permiso para el portapapeles: no pasa nada, el texto está a la vista.
+    }
+  }
+
+  private focusPerson(): void {
+    afterNextRender(() => this.personInput()?.nativeElement.focus(), { injector: this.injector });
+  }
+}

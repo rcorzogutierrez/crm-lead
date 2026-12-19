@@ -323,8 +323,15 @@ service cloud.firestore {
           && isString(d.email, 200)
           && isString(d.phone, 50)
           && isString(d.notes, 5000)
+          && isString(d.get('address', ''), 500)
           && d.assigneeId is string
-          && d.get('archived', false) is bool;
+          && d.get('archived', false) is bool
+          // Cargado de un listado y aún sin teléfono o persona de contacto.
+          && d.get('toComplete', false) is bool
+          // Del listado, completo y aún sin llamar; intentos sin respuesta.
+          && d.get('toCall', false) is bool
+          && d.get('callAttempts', 0) is number
+          && (d.get('lastCallAt', null) == null || d.lastCallAt is timestamp);
       }
       // Archivar es cosa del admin. Cualquiera puede reactivar (abrir un negocio nuevo
       // con un contacto archivado lo reactiva en el mismo batch).
@@ -397,7 +404,8 @@ service cloud.firestore {
           && (d.get('lostCode', null) == null
               || d.lostCode in ['price', 'competitor', 'noResponse', 'timing', 'notFit', 'spam', 'other'])
           && d.stage in ['new', 'contacted', 'qualified', 'proposal', 'negotiation', 'won', 'lost']
-          && d.source in ['web', 'whatsapp', 'phone', 'referral', 'social', 'event', 'email', 'other']
+          // Una sola expresión (matches) en lugar de una lista: las reglas de leads van justas del tope.
+          && d.source is string && d.source.matches('web|whatsapp|phone|referral|social|event|email|list|other')
           && d.value is number && d.value >= 0
           && validExtras(d)
           && d.assigneeId is string

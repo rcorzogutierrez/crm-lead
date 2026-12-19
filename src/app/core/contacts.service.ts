@@ -18,6 +18,7 @@ import { toDate } from './firestore-utils';
 import { FollowUpsService } from './followups.service';
 import { t } from './i18n/i18n';
 import { LeadsService } from './leads.service';
+import { ImportRow, rowMissing } from './contact-import';
 import { Contact, ContactDraft, ContactStats, Lead, isClosed, wonDate } from './models';
 import { teamQuery } from './team-query';
 
@@ -28,8 +29,13 @@ function mapContact(id: string, d: DocumentData): Contact {
     company: d['company'] ?? '',
     email: d['email'] ?? '',
     phone: d['phone'] ?? '',
+    address: d['address'] ?? '',
     assigneeId: d['assigneeId'] ?? '',
     notes: d['notes'] ?? '',
+    toComplete: d['toComplete'] === true,
+    toCall: d['toCall'] === true,
+    callAttempts: Number(d['callAttempts'] ?? 0),
+    lastCallAt: toDate(d['lastCallAt']),
     createdBy: d['createdBy'] ?? '',
     createdAt: toDate(d['createdAt']),
     updatedAt: toDate(d['updatedAt']),
@@ -91,17 +97,8 @@ const EMPTY_VISIBLE: VisibleSummary = {
   lastContactAt: null,
 };
 
-export const normEmail = (s: string) => s.trim().toLowerCase();
-export const normalizeText = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-export const phoneDigits = (s: string) => s.replace(/\D/g, '');
-
-/** Dos teléfonos coinciden si sus dígitos son iguales o uno termina en el otro (prefijo de país). */
-export function samePhone(a: string, b: string): boolean {
-  const x = phoneDigits(a);
-  const y = phoneDigits(b);
-  if (x.length < 7 || y.length < 7) return false;
-  return x === y || x.endsWith(y) || y.endsWith(x);
-}
+export { normEmail, normalizeText, phoneDigits, samePhone } from './text';
+import { normEmail, normalizeText, phoneDigits, samePhone } from './text';
 
 /** Contactos del equipo (prospectos y clientes) y el resumen de sus leads. */
 @Service()
@@ -269,6 +266,7 @@ export class ContactsService {
       company: patch.company.trim(),
       email: normEmail(patch.email),
       phone: patch.phone.trim(),
+      address: patch.address.trim(),
       assigneeId: patch.assigneeId,
       notes: patch.notes.trim(),
     };
@@ -357,6 +355,96 @@ export class ContactsService {
   }
 
   /**
+   * Carga las filas de un listado como contactos nuevos de `assigneeId` (un vendedor, siempre
+   * a su nombre). Ninguno lleva negocio todavía: aún no se sabe si sirven. Los que traen
+   * teléfono y persona quedan "por llamar"; el resto, "por completar".
+   * Va en lotes de 100 para no pasar el límite de las reglas. Devuelve cuántos entraron.
+   */
+  async importRows(rows: ImportRow[], assigneeId: string, onProgress?: (done: number) => void): Promise<number> {
+    const uid = this.auth.uid();
+    const owner = (this.auth.isAdmin() && assigneeId) || uid;
+    for (let i = 0; i < rows.length; i += 100) {
+      const batch = writeBatch(this.db);
+      for (const r of rows.slice(i, i + 100)) {
+        const m = rowMissing(r);
+        const complete = !m.phone && !m.person;
+        batch.set(doc(this.tenant.col('contacts')), {
+          statsV: STATS_VERSION,
+          wonCount: 0,
+          wonTotal: 0,
+          firstWonAt: null,
+          openBy: {},
+          // Sin persona, el contacto se llama como el negocio hasta que se sepa con quién hablar.
+          name: r.person || r.business,
+          company: r.person ? r.business : '',
+          email: normEmail(r.email),
+          phone: r.phone.trim(),
+          address: r.address.trim(),
+          notes: r.notes.trim(),
+          assigneeId: owner,
+          toComplete: !complete,
+          toCall: complete,
+          callAttempts: 0,
+          createdBy: uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+      onProgress?.(Math.min(rows.length, i + 100));
+    }
+    return rows.length;
+  }
+
+  /**
+   * Guarda lo que se encontró de un contacto por completar. Con teléfono y persona pasa a
+   * "por llamar". Devuelve si quedó listo para llamar.
+   */
+  async complete(contact: Contact, found: { person: string; phone: string; email: string }): Promise<boolean> {
+    const person = found.person.trim();
+    const phone = found.phone.trim();
+    // El negocio es el nombre que traía mientras faltaba la persona.
+    const business = contact.company.trim() || contact.name;
+    const ready = !!person && !!phone;
+    await updateDoc(this.tenant.doc('contacts', contact.id), {
+      name: person || business,
+      company: person ? business : '',
+      phone,
+      email: normEmail(found.email),
+      ...(ready ? { toComplete: false, toCall: true } : {}),
+      updatedAt: serverTimestamp(),
+    });
+    return ready;
+  }
+
+  /** Llamada sin respuesta desde la cola: se apunta el intento y el contacto pasa al final. */
+  noAnswer(contact: Contact): Promise<void> {
+    return updateDoc(this.tenant.doc('contacts', contact.id), {
+      callAttempts: contact.callAttempts + 1,
+      lastCallAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  /**
+   * No le sirve: sale de la cola. Un admin lo archiva (no tiene negocios); un vendedor, que no
+   * puede archivar, solo lo saca de la cola y queda como prospecto.
+   */
+  async discard(contact: Contact): Promise<void> {
+    if (this.auth.isAdmin()) {
+      await updateDoc(this.tenant.doc('contacts', contact.id), {
+        toCall: false,
+        toComplete: false,
+        archived: true,
+        archivedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(this.tenant.doc('contacts', contact.id), { toCall: false, toComplete: false, updatedAt: serverTimestamp() });
+    }
+  }
+
+  /**
    * Crea un contacto por cada persona de los leads antiguos (agrupando por email o teléfono)
    * y los vincula. Se puede repetir: solo toca leads sin contacto.
    */
@@ -381,8 +469,13 @@ export class ContactsService {
           company: l.company,
           email: e,
           phone: l.phone,
+          address: '',
           assigneeId: l.assigneeId,
           notes: '',
+          toComplete: false,
+          toCall: false,
+          callAttempts: 0,
+          lastCallAt: null,
           createdBy: uid,
           createdAt: null,
           updatedAt: null,

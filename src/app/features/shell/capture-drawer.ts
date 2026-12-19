@@ -256,6 +256,7 @@ export class CaptureDrawer {
             company: person.company,
             email: person.email,
             phone: person.phone,
+            address: contact?.address ?? '',
             assigneeId: m.assigneeId,
             notes: '',
           },
@@ -309,6 +310,8 @@ export class CaptureDrawer {
     const fixed = untracked(() => this.fixedContact());
     if (fixed) {
       Object.assign(model, { name: fixed.name, company: fixed.company, email: fixed.email, phone: fixed.phone, assigneeId: this.ownerOf(fixed) });
+      // Un contacto del listado al que se acaba de llamar: el negocio viene del listado.
+      if (fixed.toCall || fixed.toComplete) model.source = 'list';
     }
     this.model.set(model);
     this.f().reset();
