@@ -44,7 +44,7 @@ Con emuladores, `window.__emulatorSignIn(email, nombre)` hace login sin popup (s
 ## Estructura
 
 ```
-site/              landing pública en Astro (crmlead.app): HTML estático, sin JS; textos ES/EN en `site/src/i18n.ts`
+site/              landing pública en Astro (crmlead.app): HTML estático (un script pequeño solo pausa los ejemplos animados y traza el vuelo del héroe); textos ES/EN en `site/src/i18n.ts`
 src/app/
   core/            servicios y modelo (sin UI)
     firebase.ts        init de Firebase + tokens DI (emuladores según environment)
