@@ -85,6 +85,7 @@ src/app/
 |---|---|---|
 | `tenants/{tenantId}` | empresa | `name`, `active` (suspendida = `false`: nadie de ella lee ni escribe), `createdAt`, `createdBy` — la crea y suspende solo el super-admin |
 | `platformAdmins/{uid}` | super-admin de la plataforma | marca creada **a mano en la consola**; la app solo la lee (la propia) y escribe en ella `inboxSeenAt` (hasta cuándo vio sus Avisos, hora del servidor). En `/platform` ve empresas, equipos, sitios, entradas y negocios de todas (con consultas de grupo) y cambia rol y acceso de un miembro (nunca el del último admin activo). Con **Entrar** pasa a cualquier empresa activa como admin sin invitación (`AuthService.enterAsPlatform`: crea o reactiva su `members/{uid}` con `platform: true`, que *Equipo* muestra como "Plataforma") |
+| `accessRequests/{huella del email}` | solicitud de acceso | "Solicitar acceso" del login (`/login?mode=request`, `features/auth/request-access.ts`): `name`, `company`, `email`, `phone`, `message`, `lang`, `status: new\|done`, `count`, `createdAt`, `lastAt`, `handledAt/By` — la escribe solo la función `accessRequest` (`POST /api/access-request`, `functions/src/access*.ts`: trampa invisible + tiempo mínimo de rellenado, 4 KB, solo desde la app, 20/hora en toda la plataforma con `platformMeta/accessRequests`, un aviso por email al día por solicitante a los super-admins). El super-admin la ve en Plataforma → Avisos (cuenta en el número hasta que la atiende), *Crear su empresa* abre el alta rellena y la da por atendida al crear |
 
 Dentro de cada empresa:
 

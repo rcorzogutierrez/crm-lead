@@ -45,11 +45,17 @@ import { LoginBrand } from './login-brand';
 
       <app-login-sheet class="login-in mx-auto mt-7 block w-full max-w-[25.5rem] sm:mt-8" style="--d: 220ms" />
 
-      @if (!signup()) {
-        <p class="login-in mt-5 text-[0.875rem] text-rail-muted" style="--d: 320ms">
-          {{ t('login.firstTime') }}
-          <a routerLink="/login" [queryParams]="{ mode: 'signup' }" class="login-link font-semibold text-rail-ink">{{ t('login.createPw') }}</a>
-        </p>
+      @if (mode() !== 'signup' && mode() !== 'request') {
+        <div class="login-in mt-5 grid gap-1.5 text-[0.875rem] text-rail-muted" style="--d: 320ms">
+          <p>
+            {{ t('login.firstTime') }}
+            <a routerLink="/login" [queryParams]="{ mode: 'signup' }" class="login-link font-semibold text-rail-ink">{{ t('login.createPw') }}</a>
+          </p>
+          <p>
+            {{ t('login.noAccess') }}
+            <a routerLink="/login" [queryParams]="{ mode: 'request' }" class="login-link font-semibold text-rail-ink">{{ t('login.requestIt') }}</a>
+          </p>
+        </div>
       }
 
       <!-- Las garantías solo caben con altura de sobra: en un portátil bajo mandan la hoja y el enlace -->
@@ -68,9 +74,9 @@ export class Login {
   protected readonly idle = inject(IdleService);
   protected readonly idleMinutes = IDLE_MINUTES;
   private readonly router = inject(Router);
-  /** Creando contraseña: el enlace "¿Primera vez?" sobra. */
-  protected readonly signup = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map((p) => p.get('mode') === 'signup')), {
-    initialValue: false,
+  /** Creando contraseña o pidiendo acceso, los enlaces de debajo de la hoja sobran. */
+  protected readonly mode = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map((p) => p.get('mode'))), {
+    initialValue: null,
   });
   protected readonly t = t;
 

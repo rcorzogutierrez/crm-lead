@@ -62,6 +62,25 @@ service cloud.firestore {
       allow read: if isPlatformAdmin();
     }
 
+    // "Solicitar acceso" del login: las escribe solo la función `accessRequest` (Admin SDK).
+    // El super-admin las lee en sus Avisos y las marca atendidas (o pendientes otra vez);
+    // nada más de la ficha cambia. Su contador (`platformMeta`) no lo lee nadie.
+    match /accessRequests/{id} {
+      allow read: if isPlatformAdmin();
+      allow update: if isPlatformAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'handledAt', 'handledBy'])
+        && ((request.resource.data.status == 'done'
+              && request.resource.data.handledAt == request.time
+              && request.resource.data.handledBy == request.auth.uid)
+          || (request.resource.data.status == 'new'
+              && !('handledAt' in request.resource.data)
+              && !('handledBy' in request.resource.data)));
+      allow create, delete: if false;
+    }
+    match /platformMeta/{id} {
+      allow read, write: if false;
+    }
+
     // ---- Empresa (tenant) ----
     match /tenants/{t} {
       function tenantKeys() {

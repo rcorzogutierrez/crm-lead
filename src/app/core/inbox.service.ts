@@ -1,5 +1,5 @@
 import { Service, computed, effect, inject, signal, untracked } from '@angular/core';
-import { collectionGroup, doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { collection, collectionGroup, deleteField, doc, onSnapshot, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { AuthService } from './auth.service';
 import { Clock } from './clock.service';
 import { FIRESTORE } from './firebase';
@@ -7,6 +7,35 @@ import { LiveQuery, liveQuery, tenantOf, toDate } from './firestore-utils';
 import { mapLead } from './leads.service';
 import { inboxItems, unreadCount } from './platform-inbox';
 import { PlatformLead } from './platform-stats';
+
+/** "Solicitar acceso" del login, pendiente de respuesta (`accessRequests`, la escribe la función). */
+export interface AccessRequest {
+  id: string;
+  name: string;
+  company: string;
+  email: string;
+  phone: string;
+  message: string;
+  lang: 'es' | 'en';
+  /** Veces que lo pidió con ese email. */
+  count: number;
+  lastAt: Date | null;
+}
+
+function mapRequest(id: string, d: Record<string, unknown>): AccessRequest {
+  const str = (v: unknown) => (typeof v === 'string' ? v : '');
+  return {
+    id,
+    name: str(d['name']),
+    company: str(d['company']),
+    email: str(d['email']),
+    phone: str(d['phone']),
+    message: str(d['message']),
+    lang: d['lang'] === 'en' ? 'en' : 'es',
+    count: typeof d['count'] === 'number' ? d['count'] : 1,
+    lastAt: toDate(d['lastAt']),
+  };
+}
 
 /**
  * Avisos del super-admin: los negocios nuevos de todas las empresas (`core/platform-inbox.ts`),
@@ -23,6 +52,13 @@ export class InboxService {
   private readonly auth = inject(AuthService);
   private readonly clock = inject(Clock);
   private readonly leadsQuery = signal<LiveQuery<PlatformLead> | null>(null);
+  private readonly requestsQuery = signal<LiveQuery<AccessRequest> | null>(null);
+
+  /** Solicitudes de acceso sin atender, la más reciente primero. */
+  readonly requests = computed(() =>
+    [...(this.requestsQuery()?.data() ?? [])].sort((a, b) => (b.lastAt?.getTime() ?? 0) - (a.lastAt?.getTime() ?? 0)),
+  );
+  readonly requestsError = () => this.requestsQuery()?.error() ?? null;
 
   /** Última vez que abrió sus avisos (`null` = nunca, o aún no ha llegado). */
   readonly seenAt = signal<Date | null>(null);
@@ -34,8 +70,11 @@ export class InboxService {
   /** Solo lo de alguna empresa (las consultas de grupo también traen la raíz antigua). */
   private readonly leads = computed(() => (this.leadsQuery()?.data() ?? []).filter((l) => l.tenantId));
   readonly items = computed(() => inboxItems(this.leads(), this.auth.uid(), this.seenAt(), this.clock.now()));
-  /** Cuántos llegaron desde su última visita; 0 mientras carga, para no parpadear. */
-  readonly unread = computed(() => (this.loading() ? 0 : unreadCount(this.items())));
+  /**
+   * Lo que espera por él: negocios que llegaron desde su última visita más las solicitudes de
+   * acceso sin atender (esas cuentan hasta que las atiende). 0 mientras carga, para no parpadear.
+   */
+  readonly unread = computed(() => (this.loading() ? 0 : unreadCount(this.items()) + this.requests().length));
 
   constructor() {
     effect((onCleanup) => {
@@ -47,6 +86,10 @@ export class InboxService {
         liveQuery(collectionGroup(this.db, 'leads'), (id, d, ref) => ({ ...mapLead(id, d), tenantId: tenantOf(ref) })),
       );
       this.leadsQuery.set(leads);
+      const requests = untracked(() =>
+        liveQuery(query(collection(this.db, 'accessRequests'), where('status', '==', 'new')), (id, d) => mapRequest(id, d)),
+      );
+      this.requestsQuery.set(requests);
       const stop = onSnapshot(
         doc(this.db, 'platformAdmins', uid),
         (snap) => {
@@ -58,7 +101,9 @@ export class InboxService {
       onCleanup(() => {
         stop();
         leads.stop();
+        requests.stop();
         this.leadsQuery.set(null);
+        this.requestsQuery.set(null);
       });
     });
   }
@@ -69,5 +114,17 @@ export class InboxService {
     if (!uid || !this.auth.platformAdmin()) return;
     this.seenAt.set(new Date());
     await updateDoc(doc(this.db, 'platformAdmins', uid), { inboxSeenAt: serverTimestamp() }).catch((err) => console.error(err));
+  }
+
+  /** Marca atendida una solicitud de acceso (sale de la lista y del número). */
+  async markHandled(id: string): Promise<void> {
+    const uid = this.auth.uid();
+    if (!uid) return;
+    await updateDoc(doc(this.db, 'accessRequests', id), { status: 'done', handledAt: serverTimestamp(), handledBy: uid });
+  }
+
+  /** Deshace "Atendida": vuelve a estar pendiente. */
+  async reopen(id: string): Promise<void> {
+    await updateDoc(doc(this.db, 'accessRequests', id), { status: 'new', handledAt: deleteField(), handledBy: deleteField() });
   }
 }

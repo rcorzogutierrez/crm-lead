@@ -9,8 +9,9 @@ import { I18nKey, intlLocale, t } from '../../core/i18n/i18n';
 import { IdleService } from '../../core/idle.service';
 import { GoogleMark } from './google-mark';
 import { PasswordRules } from './password-rules';
+import { RequestAccess } from './request-access';
 
-type Mode = 'signin' | 'signup' | 'reset';
+type Mode = 'signin' | 'signup' | 'reset' | 'request';
 
 /**
  * Hoja de entrar (propuesta A, "Hoja de agenda"): una página de la agenda con margen rojo y la
@@ -24,6 +25,7 @@ type Mode = 'signin' | 'signup' | 'reset';
     RouterLink,
     GoogleMark,
     PasswordRules,
+    RequestAccess,
     LucideEye,
     LucideEyeOff,
     LucideMailCheck,
@@ -302,6 +304,10 @@ type Mode = 'signin' | 'signup' | 'reset';
               </p>
             }
           }
+
+          @case ('request') {
+            <app-request-access />
+          }
         }
       </div>
     </section>
@@ -317,14 +323,16 @@ export class LoginSheet {
   );
   protected readonly mode = computed<Mode>(() => {
     const m = this.query();
-    return m === 'signup' || m === 'reset' ? m : 'signin';
+    return m === 'signup' || m === 'reset' || m === 'request' ? m : 'signin';
   });
   protected readonly heading = computed<I18nKey>(() =>
     this.mode() === 'signup'
       ? 'signup.title'
       : this.mode() === 'reset'
         ? 'reset.title'
-        : 'login.sheetTitle',
+        : this.mode() === 'request'
+          ? 'request.title'
+          : 'login.sheetTitle',
   );
   protected readonly today = computed(() =>
     new Intl.DateTimeFormat(intlLocale(), {

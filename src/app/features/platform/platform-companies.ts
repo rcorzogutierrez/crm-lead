@@ -1,13 +1,14 @@
-import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { FormField, email, form, required, submit } from '@angular/forms/signals';
-import { Router, RouterLink } from '@angular/router';
-import { LucideArrowRight, LucideBuilding2, LucideChevronRight, LucideCircleCheck } from '@lucide/angular';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LucideArrowRight, LucideBuilding2, LucideChevronRight, LucideCircleCheck, LucideUserPlus } from '@lucide/angular';
 import { Clock } from '../../core/clock.service';
 import { agoLabel, moneyLabel } from '../../core/dates';
 import { AuthService } from '../../core/auth.service';
 import { firestoreErrorMessage } from '../../core/firestore-utils';
 import { I18nKey, intlLocale, t } from '../../core/i18n/i18n';
 import { PlatformService, Tenant, TenantAdmins } from '../../core/platform.service';
+import { InboxService } from '../../core/inbox.service';
 import { TenantService } from '../../core/tenant.service';
 import { ToastService } from '../../core/toast.service';
 import { Setup, SetupStep, TenantStats, emptyStats, setupOf, tenantStats } from '../../core/platform-stats';
@@ -28,7 +29,7 @@ export const STEP_TITLES: Record<SetupStep, I18nKey> = {
  */
 @Component({
   selector: 'app-platform-companies',
-  imports: [FormField, RouterLink, EmptyState, LucideArrowRight, LucideBuilding2, LucideChevronRight, LucideCircleCheck],
+  imports: [FormField, RouterLink, EmptyState, LucideArrowRight, LucideBuilding2, LucideChevronRight, LucideCircleCheck, LucideUserPlus],
   templateUrl: './platform-companies.html',
 })
 export class PlatformCompanies {
@@ -44,8 +45,27 @@ export class PlatformCompanies {
   protected readonly money = moneyLabel;
 
   private readonly stats = computed(() => tenantStats(this.platform.leads(), this.platform.members(), this.clock.now()));
+  private readonly inbox = inject(InboxService);
+  private readonly companyName = viewChild<ElementRef<HTMLInputElement>>('companyName');
+  /**
+   * Viene de "Crear su empresa" en una solicitud de acceso (`?request=&name=&email=&from=`):
+   * el formulario llega relleno y, al crear la empresa, la solicitud queda atendida.
+   */
+  protected readonly fromRequest = signal<{ id: string; from: string } | null>(null);
+
   constructor() {
     inject(UnsavedChanges).watch(() => this.createForm().dirty());
+    const q = inject(ActivatedRoute).snapshot.queryParamMap;
+    const request = q.get('request');
+    if (request) {
+      this.createModel.set({ name: q.get('name') ?? '', email: q.get('email') ?? '' });
+      this.fromRequest.set({ id: request, from: q.get('from') || q.get('name') || '' });
+      afterNextRender(() => {
+        const el = this.companyName()?.nativeElement;
+        el?.scrollIntoView({ block: 'center' });
+        el?.focus({ preventScroll: true });
+      });
+    }
   }
 
   protected statsOf(id: string): TenantStats {
@@ -131,6 +151,12 @@ export class PlatformCompanies {
         );
         this.createModel.set({ name: '', email: '' });
         this.createForm().reset();
+        const req = this.fromRequest();
+        if (req) {
+          this.fromRequest.set(null);
+          await this.inbox.markHandled(req.id).catch((err) => console.error(err));
+          void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+        }
         await this.joinIfMe(mail.trim().toLowerCase());
       } catch (err) {
         this.toast.error(firestoreErrorMessage(err));

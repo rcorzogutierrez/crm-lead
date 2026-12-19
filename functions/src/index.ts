@@ -4,6 +4,8 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import { onRequest } from 'firebase-functions/v2/https';
+import { accessEmail, validateAccessRequest } from './access-core.js';
+import { saveAccessRequest } from './access.js';
 import { IntakeForm, parseToken, validatePayload } from './intake-core.js';
 import { noticeAddresses, noticeEmail, noticeRecipients } from './notify-core.js';
 import { sendWithResend } from './notify.js';
@@ -98,3 +100,63 @@ async function notify(tenantId: string, entryId: string, leadId: string, n: Noti
     logger.error('aviso por email falló', { tenantId, entryId, error: String(e) });
   }
 }
+
+/** Orígenes desde los que se acepta una solicitud de acceso (la app y `ng serve`). */
+function allowedOrigin(origin: string | undefined): boolean {
+  if (!origin) return true;
+  const app = appUrl.value().replace(/\/+$/, '');
+  return (
+    origin === app ||
+    /^https:\/\/crm-lead-follow-up\.(web\.app|firebaseapp\.com)$/.test(origin) ||
+    /^http:\/\/localhost(:\d+)?$/.test(origin)
+  );
+}
+
+/**
+ * "Solicitar acceso" del login: `POST /api/access-request` (ruta de Hosting) con nombre, empresa,
+ * email y, si quiere, teléfono y para qué lo usaría. Sin cuenta. Contra el spam: trampa invisible
+ * y tiempo mínimo de rellenado (a un bot se le responde "ok" sin guardar), cuerpo pequeño, solo
+ * desde la app, 20 por hora en toda la plataforma y un solo aviso al día por email. Guarda la
+ * solicitud en `accessRequests` (la ve el super-admin en Plataforma → Avisos) y le avisa por email.
+ */
+export const accessRequest = onRequest(
+  { region: 'us-central1', memory: '256MiB', maxInstances: 2, timeoutSeconds: 20, secrets: [resendKey] },
+  async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+      if (req.method !== 'POST') throw new HttpError(405, 'method');
+      if (!req.is('application/json')) throw new HttpError(415, 'content-type');
+      if ((req.rawBody?.length ?? 0) > 4 * 1024) throw new HttpError(413, 'too-large');
+      if (!allowedOrigin(req.get('origin'))) throw new HttpError(403, 'origin');
+      const valid = validateAccessRequest(req.body);
+      if (!valid.ok) throw new HttpError(400, `invalid:${valid.error}`);
+      if ('spam' in valid) {
+        logger.info('solicitud de acceso descartada como spam');
+        res.status(201).json({ ok: true });
+        return;
+      }
+      const out = await saveAccessRequest(getFirestore(), valid.data);
+      if (out.notify) {
+        try {
+          const apiKey = resendKey.value();
+          const to = await platformEmails();
+          if (apiKey && to.length) {
+            const inbox = `${appUrl.value().replace(/\/+$/, '')}/platform/inbox`;
+            await sendWithResend(apiKey, notifyFrom.value(), to.slice(0, 5), [], accessEmail(valid.data, out.count, inbox), `access-${out.id}-${out.count}`);
+          }
+        } catch (e) {
+          logger.error('aviso de solicitud de acceso falló', { id: out.id, error: String(e) });
+        }
+      }
+      res.status(201).json({ ok: true });
+    } catch (e) {
+      if (e instanceof HttpError) {
+        if (e.status === 429 || e.status === 403) logger.warn('solicitud de acceso rechazada', { code: e.code });
+        res.status(e.status).json({ ok: false, error: e.code });
+        return;
+      }
+      logger.error('solicitud de acceso falló', e);
+      res.status(500).json({ ok: false, error: 'internal' });
+    }
+  },
+);

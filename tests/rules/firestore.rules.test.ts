@@ -12,6 +12,7 @@ import {
   collection as rawCollection,
   collectionGroup,
   deleteDoc,
+  deleteField,
   doc as rawDoc,
   getDoc,
   getDocs,
@@ -1332,5 +1333,32 @@ describe('Super-admin de la plataforma', () => {
     await assertFails(updateDoc(rawDoc(db(RAFA), `platformAdmins/${RAFA}`), { inboxSeenAt: serverTimestamp(), email: 'x@y.z' }));
     await assertFails(updateDoc(rawDoc(db(ANA), `platformAdmins/${RAFA}`), { inboxSeenAt: serverTimestamp() }));
     await assertFails(deleteDoc(rawDoc(db(RAFA), `platformAdmins/${RAFA}`)));
+  });
+});
+
+describe('Solicitudes de acceso (login)', () => {
+  const req = { name: 'Ana', company: 'Alba', email: 'ana@alba.com', status: 'new', count: 1 };
+
+  it('solo las lee el super-admin; nadie las crea ni las borra desde la app', async () => {
+    await seedRaw({ 'accessRequests/r1': req });
+    await assertSucceeds(getDoc(rawDoc(db(RAFA), 'accessRequests/r1')));
+    await assertSucceeds(getDocs(rawCollection(db(RAFA), 'accessRequests')));
+    await assertFails(getDoc(rawDoc(db(ANA), 'accessRequests/r1')));
+    await assertFails(setDoc(rawDoc(db(RAFA), 'accessRequests/r2'), req));
+    await assertFails(setDoc(rawDoc(db(STRANGER), 'accessRequests/r2'), req));
+    await assertFails(deleteDoc(rawDoc(db(RAFA), 'accessRequests/r1')));
+    await assertFails(getDoc(rawDoc(db(RAFA), 'platformMeta/accessRequests')));
+  });
+
+  it('el super-admin la marca atendida (con su uid y la hora del servidor) y la reabre', async () => {
+    await seedRaw({ 'accessRequests/r1': req });
+    const ref = rawDoc(db(RAFA), 'accessRequests/r1');
+    await assertFails(updateDoc(ref, { status: 'done', handledAt: new Date(2030, 0, 1), handledBy: RAFA }));
+    await assertFails(updateDoc(ref, { status: 'done', handledAt: serverTimestamp(), handledBy: ANA }));
+    await assertFails(updateDoc(ref, { status: 'done', handledAt: serverTimestamp(), handledBy: RAFA, email: 'x@y.z' }));
+    await assertFails(updateDoc(rawDoc(db(ANA), 'accessRequests/r1'), { status: 'done', handledAt: serverTimestamp(), handledBy: ANA }));
+    await assertSucceeds(updateDoc(ref, { status: 'done', handledAt: serverTimestamp(), handledBy: RAFA }));
+    await assertFails(updateDoc(ref, { status: 'new' }));
+    await assertSucceeds(updateDoc(ref, { status: 'new', handledAt: deleteField(), handledBy: deleteField() }));
   });
 });
