@@ -117,6 +117,9 @@ const faq = [
       <symbol id="wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></symbol>
       <symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v18h18"></path><path d="M18 17V9M13 17V5M8 17v-3"></path></symbol>
       <symbol id="plug" viewBox="0 0 24 24"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"></path></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"></path></symbol>
       <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"></path></symbol>
     </svg>
 
@@ -144,41 +147,89 @@ const faq = [
 
     <main id="main">
       <section class="hero wrap" aria-labelledby="h-hero">
-        <h1 id="h-hero" class="face">{m.h1a} <em>{m.h1b}</em></h1>
-        <p class="sub">{m.sub}</p>
-
-        <ol class="funnel" aria-label={m.funnelLabel}>
-          <li class="bar b1">
-            <span class="bar-step">{m.bar1Step}</span>
-            <span class="bar-title">{m.bar1}</span>
-            <ul class="chips">
-              <li class="chip"><svg class="i" aria-hidden="true"><use href="#globe"></use></svg>{m.chipWeb}</li>
-              <li class="chip"><svg class="i" aria-hidden="true"><use href="#list"></use></svg>{m.chipLists}</li>
-              <li class="chip"><svg class="i" aria-hidden="true"><use href="#phone"></use></svg>{m.chipCalls}</li>
-              <li class="chip"><svg class="i" aria-hidden="true"><use href="#msg"></use></svg>{m.chipWhatsapp}</li>
-            </ul>
-          </li>
-          <li class="bar b2">
-            <span class="bar-step">{m.bar2Step}</span>
-            <span class="bar-title">{m.bar2}</span>
-            <ul class="chips">
-              <li class="chip"><svg class="i" aria-hidden="true"><use href="#cal"></use></svg>{m.chipToday}</li>
-              <li class="chip"><svg class="i" aria-hidden="true"><use href="#kanban"></use></svg>{m.chipBoard}</li>
-            </ul>
-          </li>
-          <li class="bar b3">
-            <span class="lead-dot" aria-hidden="true"></span>
-            <span class="bar-step">{m.bar3Step}</span>
-            <span class="bar-title">{m.bar3}</span>
+        <div class="hero-head">
+          <div>
+            <h1 id="h-hero" class="face">{m.h1a} <em>{m.h1b}</em></h1>
+            <p class="sub">{m.sub}</p>
+          </div>
+          <div class="hero-cta">
             <form class="ask" action={`${APP}/login`} method="get">
               <input type="hidden" name="mode" value="request" />
               <label class="sr-only" for="email-hero">{m.emailLabel}</label>
               <input id="email-hero" name="email" type="email" autocomplete="email" inputmode="email" placeholder={m.emailPlaceholder} required maxlength="160" />
               <button class="go" type="submit"><span class="go-dot" aria-hidden="true"></span>{m.request}</button>
             </form>
-          </li>
-        </ol>
-        <p class="fine">{m.fine} <a href={`${APP}/login`}>{m.signIn}</a></p>
+            <p class="fine">{m.fine} <a href={`${APP}/login`}>{m.signIn}</a></p>
+          </div>
+        </div>
+
+        <!-- Del formulario a la llamada: ejemplo decorativo; el texto de la página está arriba -->
+        <div class="web-demo" data-demo>
+          <div class="demo-bar">
+            <span>{m.demoTag}</span>
+            <button class="pause" type="button" aria-pressed="false" hidden>
+              <svg class="i i-pause" aria-hidden="true"><use href="#pause"></use></svg>
+              <svg class="i i-play" aria-hidden="true"><use href="#play"></use></svg>
+              <span>{m.demoPause}</span>
+            </button>
+          </div>
+          <div class="wd-col" aria-hidden="true">
+            <span class="wd-lbl">{m.wdWebLabel}</span>
+            <div class="wd-card">
+              <div class="wd-top"><i></i><i></i><i></i><span class="wd-url">{m.wdUrl}</span></div>
+              <div class="wd-site">
+                <p class="wd-h">{m.wdFormTitle}</p>
+                <div class="wd-f"><span>{m.wdName}</span><div><b>Ana Pérez</b></div></div>
+                <div class="wd-f"><span>{m.wdPhone}</span><div><b>(305) 555-0142</b></div></div>
+                <div class="wd-f"><span>{m.wdNeed}</span><div><b>{m.wdNeedValue}</b></div></div>
+                <div class="wd-send" data-from>{m.wdSend}</div>
+              </div>
+            </div>
+          </div>
+          <div class="wd-fly" aria-hidden="true"><span><span><svg class="i"><use href="#globe"></use></svg>{m.wdFly}</span></span></div>
+          <div class="wd-col wd-crm" aria-hidden="true">
+            <span class="wd-lbl">{m.wdCrmLabel}</span>
+            <div class="wd-mail"><span class="wd-ic"><svg class="i"><use href="#msg"></use></svg></span><span><b>{m.wdMailTitle}</b><small>{m.wdMailSub}</small></span></div>
+            <div class="wd-card">
+              <div class="wd-top wd-top-crm"><svg width="20" height="20"><use href="#logo"></use></svg><b>{m.wdToday}</b><span>{m.wdDate}</span></div>
+              <div class="wd-hoy" data-to>
+                <div class="wd-new"><div><div class="wd-r"><time>{m.wdNow}</time><p>Ana Pérez<small>{m.wdNewNote}</small></p><span class="wd-chan"><svg class="i"><use href="#phone"></use></svg>{m.wdCall}</span></div></div></div>
+                <div class="wd-r"><time>{m.wdT1}</time><p>Grupo Delta<small>{m.wdR1}</small></p><span class="wd-chan"><svg class="i"><use href="#cal"></use></svg>{m.wdC1}</span></div>
+                <div class="wd-r"><time>{m.wdT2}</time><p>Hotel Brisa<small>{m.wdR2}</small></p><span class="wd-chan"><svg class="i"><use href="#msg"></use></svg>WhatsApp</span></div>
+                <div class="wd-r"><time>{m.wdT3}</time><p>Luis Ortega<small>{m.wdR3}</small></p><span class="wd-chan"><svg class="i"><use href="#phone"></use></svg>{m.wdC3}</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band funnel-band" aria-labelledby="h-funnel">
+        <div class="wrap">
+          <h2 id="h-funnel" class="face">{m.funnelTitleA} <em>{m.funnelTitleB}</em></h2>
+          <p class="lede">{m.funnelLede}</p>
+          <!-- Los textos de las barras son contenido; las fichas que bajan son un ejemplo decorativo -->
+          <div class="stage" data-demo>
+            <div class="demo-bar">
+              <span>{m.demoTag}</span>
+              <button class="pause" type="button" aria-pressed="false" hidden>
+                <svg class="i i-pause" aria-hidden="true"><use href="#pause"></use></svg>
+                <svg class="i i-play" aria-hidden="true"><use href="#play"></use></svg>
+                <span>{m.demoPause}</span>
+              </button>
+            </div>
+            <ol class="funnel" aria-label={m.funnelLabel}>
+              <li class="bar b1"><span class="bar-step">{m.bar1Step}</span><span class="bar-title">{m.bar1}</span></li>
+              <li class="bar b2"><span class="bar-step">{m.bar2Step}</span><span class="bar-title">{m.bar2}</span></li>
+              <li class="bar b3"><span class="bar-step">{m.bar3Step}</span><span class="bar-title">{m.bar3}</span></li>
+            </ol>
+            <span class="lead-dot" aria-hidden="true"></span>
+            <div class="flow" aria-hidden="true">
+              <div class="tok"><span class="s1"><svg class="i"><use href="#globe"></use></svg>{m.tok1a}</span><span class="s2"><svg class="i"><use href="#cal"></use></svg>{m.tok1b}</span><span class="s3"><svg class="i"><use href="#check"></use></svg>{m.tok1c}</span></div>
+              <div class="tok short"><span class="s1"><svg class="i"><use href="#msg"></use></svg>{m.tok2a}</span><span class="s2"><svg class="i"><use href="#cal"></use></svg>{m.tok2b}</span></div>
+              <div class="tok"><span class="s1"><svg class="i"><use href="#phone"></use></svg>{m.tok3a}</span><span class="s2"><svg class="i"><use href="#cal"></use></svg>{m.tok3b}</span><span class="s3"><svg class="i"><use href="#check"></use></svg>{m.tok3c}</span></div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section class="band" id="funciones" aria-labelledby="h-in">
@@ -304,5 +355,40 @@ const faq = [
         </nav>
       </div>
     </footer>
+    <script>
+      // Ejemplos animados: botón de pausa (WCAG 2.2.2) y, en el del héroe, el vuelo del botón Enviar
+      // a la agenda medido en la página. Sin JS no hay botón ni vuelo; con movimiento reducido, todo quieto.
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      for (const demo of document.querySelectorAll<HTMLElement>('[data-demo]')) {
+        const btn = demo.querySelector<HTMLButtonElement>('.pause');
+        if (!btn || still) continue;
+        btn.hidden = false;
+        btn.addEventListener('click', () => {
+          btn.setAttribute('aria-pressed', String(demo.classList.toggle('paused')));
+        });
+      }
+      const web = document.querySelector<HTMLElement>('.web-demo');
+      const from = web?.querySelector<HTMLElement>('[data-from]');
+      const to = web?.querySelector<HTMLElement>('[data-to]');
+      if (web && from && to && !still) {
+        const trace = () => {
+          const st = web.getBoundingClientRect();
+          const a = from.getBoundingClientRect();
+          const b = to.getBoundingClientRect();
+          const x0 = a.left + a.width / 2 - st.left;
+          const y0 = a.top + a.height / 2 - st.top;
+          const dx = b.left + b.width / 2 - st.left - x0;
+          const dy = b.top + 30 - st.top - y0;
+          web.style.setProperty('--fx', `${x0}px`);
+          web.style.setProperty('--fy', `${y0}px`);
+          web.style.setProperty('--dx', `${dx}px`);
+          web.style.setProperty('--dy', `${dy}px`);
+          web.style.setProperty('--hop', Math.abs(dx) < 120 ? '0px' : '-90px');
+          web.classList.add('traced');
+        };
+        trace();
+        new ResizeObserver(trace).observe(web);
+      }
+    </script>
   </body>
 </html>
