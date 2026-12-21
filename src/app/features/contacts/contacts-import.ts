@@ -24,6 +24,7 @@ import { firestoreErrorMessage } from '../../core/firestore-utils';
 import { I18nKey, t } from '../../core/i18n/i18n';
 import { MembersService } from '../../core/members.service';
 import { UnsavedChanges } from '../../core/unsaved-changes';
+import { PhonePipe } from '../../shared/phone-pipe';
 
 /** Lo que se ha leído del listado. */
 interface Source {
@@ -39,7 +40,7 @@ interface Source {
  */
 @Component({
   selector: 'app-contacts-import',
-  imports: [RouterLink, LucideArrowLeft, LucideCheck, LucideFileSpreadsheet],
+  imports: [PhonePipe, RouterLink, LucideArrowLeft, LucideCheck, LucideFileSpreadsheet],
   templateUrl: './contacts-import.html',
 })
 export class ContactsImport {

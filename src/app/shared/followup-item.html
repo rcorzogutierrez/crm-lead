@@ -128,7 +128,7 @@
       @if (l.phone) {
         <div>
           <dt class="text-xs text-ink-2">{{ t('field.phoneWa') }}</dt>
-          <dd class="tabular"><a [href]="tel()" class="inline-block min-h-6 font-semibold text-pen hover:underline">{{ l.phone }}</a></dd>
+          <dd class="tabular"><a [href]="tel()" class="inline-block min-h-6 font-semibold text-pen hover:underline">{{ l.phone | phone }}</a></dd>
         </div>
       }
       @if (l.email) {

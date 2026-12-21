@@ -57,6 +57,9 @@ describe('validatePayload', () => {
     expect(validatePayload({ name: 'A', email: 'a@b.co' })).toEqual({ ok: false, error: 'name' });
     expect(validatePayload({ name: 'Ana' })).toEqual({ ok: false, error: 'contact' });
     expect(validatePayload({ name: 'Ana', phone: '+1 (305) 555-0101' }).ok).toBe(true);
+    // Mismo formato que la app: así se encuentra el contacto por su teléfono.
+    const r = validatePayload({ name: 'Ana', phone: '(305) 555-0101' });
+    expect(r.ok && r.data.phone).toBe('+13055550101');
   });
 
   it('rechaza formatos y tamaños inválidos', () => {

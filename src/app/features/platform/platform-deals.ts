@@ -13,6 +13,7 @@ import { PlatformLead } from '../../core/platform-stats';
 import { DueChip } from '../../shared/due-chip';
 import { EmptyState } from '../../shared/empty-state';
 import { StageBadge } from '../../shared/stage-badge';
+import { PhonePipe } from '../../shared/phone-pipe';
 
 /** Filas que se pintan como máximo: con más, se pide filtrar. */
 const MAX_ROWS = 300;
@@ -23,7 +24,7 @@ const MAX_ROWS = 300;
  */
 @Component({
   selector: 'app-platform-deals',
-  imports: [DueChip, EmptyState, StageBadge, LucideSearch, LucideX],
+  imports: [PhonePipe, DueChip, EmptyState, StageBadge, LucideSearch, LucideX],
   templateUrl: './platform-deals.html',
 })
 export class PlatformDeals {

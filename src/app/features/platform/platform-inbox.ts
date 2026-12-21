@@ -17,6 +17,8 @@ import { PlatformLead } from '../../core/platform-stats';
 import { TenantService } from '../../core/tenant.service';
 import { EmptyState } from '../../shared/empty-state';
 import { StageBadge } from '../../shared/stage-badge';
+import { PhonePipe } from '../../shared/phone-pipe';
+import { telHref } from '../../core/phone';
 
 /**
  * Plataforma → Avisos: los negocios nuevos de todas las empresas de las dos últimas semanas,
@@ -25,7 +27,7 @@ import { StageBadge } from '../../shared/stage-badge';
  */
 @Component({
   selector: 'app-platform-inbox',
-  imports: [EmptyState, StageBadge, RouterLink, LucideArrowRight, LucideBuilding2, LucideCheck, LucideGlobe, LucideMail],
+  imports: [PhonePipe, EmptyState, StageBadge, RouterLink, LucideArrowRight, LucideBuilding2, LucideCheck, LucideGlobe, LucideMail],
   templateUrl: './platform-inbox.html',
 })
 export class PlatformInbox {
@@ -84,8 +86,8 @@ export class PlatformInbox {
     return agoLabel(d, this.clock.now());
   }
 
-  protected tel(phone: string): string {
-    return phone.replace(/[^\d+]/g, '');
+  protected tel(phone: string): string | null {
+    return telHref(phone);
   }
 
   /** La da por atendida, con "Deshacer" por si fue sin querer. */

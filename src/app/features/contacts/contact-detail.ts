@@ -38,6 +38,9 @@ import { FieldDef, dueInfo, formatValue, fromInput, invalidInput, mergeValues, m
 import { FieldsService } from '../../core/fields.service';
 import { CustomFieldsForm } from '../../shared/custom-fields-form';
 import { CustomValuesList } from '../../shared/custom-values';
+import { PhonePipe } from '../../shared/phone-pipe';
+import { PhoneInput } from '../../shared/phone-input';
+import { formatPhone } from '../../core/phone';
 
 
 interface HistoryEntry extends Activity {
@@ -47,7 +50,7 @@ interface HistoryEntry extends Activity {
 /** Ficha del cliente: sus negocios abiertos, lo que ya compró y todo su historial junto. */
 @Component({
   selector: 'app-contact-detail',
-  imports: [
+  imports: [PhonePipe, PhoneInput, 
     RouterLink,
     FormField,
     ChannelIcon,
@@ -170,7 +173,7 @@ export class ContactDetail {
   protected startEdit(): void {
     const c = this.contact();
     if (!c) return;
-    this.model.set({ name: c.name, company: c.company, email: c.email, phone: c.phone, address: c.address, assigneeId: c.assigneeId, notes: c.notes });
+    this.model.set({ name: c.name, company: c.company, email: c.email, phone: formatPhone(c.phone), address: c.address, assigneeId: c.assigneeId, notes: c.notes });
     this.f().reset();
     const raw: Record<string, string> = {};
     for (const def of this.fields.contact()) raw[def.id] = toInput(def, c.custom[def.id]);

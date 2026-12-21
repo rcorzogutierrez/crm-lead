@@ -70,7 +70,7 @@ export async function processIntake(
     const rate = rateWindow(now, start, typeof key['windowCount'] === 'number' ? key['windowCount'] : 0);
     if (!rate.allowed) throw new HttpError(429, 'rate-limit');
 
-    // Contacto existente: por email y, si no, por teléfono (tal como se escribió).
+    // Contacto existente: por email y, si no, por teléfono (ya normalizado, como lo guarda la app).
     const contacts = base.collection('contacts');
     let contactSnap = p.email ? (await tx.get(contacts.where('email', '==', p.email).limit(1))).docs[0] : undefined;
     if (!contactSnap && p.phone) contactSnap = (await tx.get(contacts.where('phone', '==', p.phone).limit(1))).docs[0];

@@ -11,6 +11,8 @@ import { ToastService } from '../../core/toast.service';
 import { US_STATES } from '../../core/us-states';
 import { SETTINGS_TABS, SectionTabs } from '../../shared/section-tabs';
 import { UnsavedChanges } from '../../core/unsaved-changes';
+import { PhoneInput } from '../../shared/phone-input';
+import { formatPhone } from '../../core/phone';
 
 /**
  * Ajustes → Empresa: los datos que salen en cada factura, el logo, el % de impuesto de venta
@@ -18,7 +20,7 @@ import { UnsavedChanges } from '../../core/unsaved-changes';
  */
 @Component({
   selector: 'app-company-page',
-  imports: [FormField, SectionTabs, LucideImageUp, LucideTrash2, LucideLock],
+  imports: [PhoneInput, FormField, SectionTabs, LucideImageUp, LucideTrash2, LucideLock],
   templateUrl: './company-page.html',
 })
 export class CompanyPage {
@@ -119,7 +121,7 @@ export class CompanyPage {
   }
 
   protected discard(): void {
-    this.model.set({ ...this.companies.company() });
+    this.model.set({ ...this.companies.company(), phone: formatPhone(this.companies.company().phone) });
     this.next.set(this.invoicesNext());
     this.f().reset();
   }

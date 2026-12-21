@@ -18,6 +18,7 @@ import { UiService } from '../../core/ui.service';
 import { Avatar } from '../../shared/avatar';
 import { DueChip } from '../../shared/due-chip';
 import { EmptyState } from '../../shared/empty-state';
+import { PhonePipe } from '../../shared/phone-pipe';
 
 /** Valor de filtro para "sin dato". */
 const NONE = '-';
@@ -44,7 +45,7 @@ const KINDS: { id: Kind; label: I18nKey }[] = [
 /** Clientes y prospectos, con lo que han comprado y lo que tienen abierto. */
 @Component({
   selector: 'app-contacts-list',
-  imports: [RouterLink, Avatar, DueChip, EmptyState, LucideListChecks, LucidePhone, LucidePlus, LucideSearch, LucideUpload],
+  imports: [PhonePipe, RouterLink, Avatar, DueChip, EmptyState, LucideListChecks, LucidePhone, LucidePlus, LucideSearch, LucideUpload],
   templateUrl: './contacts-list.html',
 })
 export class ContactsList {

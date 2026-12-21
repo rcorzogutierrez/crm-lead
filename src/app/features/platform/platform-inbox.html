@@ -17,7 +17,7 @@
             <p class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-sm text-ink-2">
               <a [href]="'mailto:' + r.email" class="min-w-0 break-all font-medium text-pen hover:underline">{{ r.email }}</a>
               @if (r.phone) {
-                <span><span aria-hidden="true">· </span><a [href]="'tel:' + tel(r.phone)" class="hover:underline">{{ r.phone }}</a></span>
+                <span><span aria-hidden="true">· </span><a [href]="tel(r.phone)" class="hover:underline">{{ r.phone | phone }}</a></span>
               }
               @if (r.lang === 'en') {
                 <span><span aria-hidden="true">· </span>English</span>

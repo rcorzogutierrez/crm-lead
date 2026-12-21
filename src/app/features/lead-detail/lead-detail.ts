@@ -60,6 +60,9 @@ import { TierPicker } from '../../shared/tier-picker';
 import { DealInvoice } from '../../shared/deal-invoice';
 import { CloseDeal } from '../../shared/close-deal';
 import { UnsavedChanges } from '../../core/unsaved-changes';
+import { PhonePipe } from '../../shared/phone-pipe';
+import { PhoneInput } from '../../shared/phone-input';
+import { formatPhone } from '../../core/phone';
 
 const LOG_TYPES: { id: ActivityType; label: I18nKey }[] = [
   { id: 'note', label: 'act.note' },
@@ -73,7 +76,7 @@ const LOG_TYPES: { id: ActivityType; label: I18nKey }[] = [
 /** Ficha del lead: próxima acción, historial tipo diario y datos editables. */
 @Component({
   selector: 'app-lead-detail',
-  imports: [
+  imports: [PhonePipe, PhoneInput, 
     CustomFieldsForm,
     CustomValuesList,
     RouterLink,
@@ -306,7 +309,7 @@ export class LeadDetail {
           name: lead.name,
           company: lead.company,
           email: lead.email,
-          phone: lead.phone,
+          phone: formatPhone(lead.phone),
           source: lead.source,
           stage: lead.stage,
           value: lead.value,
@@ -475,7 +478,7 @@ export class LeadDetail {
         name: lead.name,
         company: lead.company,
         email: lead.email,
-        phone: lead.phone,
+        phone: formatPhone(lead.phone),
         source: lead.source,
         stage: lead.stage,
         value: lead.value,

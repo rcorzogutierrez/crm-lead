@@ -167,7 +167,7 @@
                       {{ p.row.business || t('import.noName') }}
                       @if (p.row.person) { <span class="font-normal text-ink-2">· {{ p.row.person }}</span> }
                     </p>
-                    <p class="truncate text-xs text-ink-3">{{ p.row.address || p.row.phone || p.row.email || '—' }}</p>
+                    <p class="truncate text-xs text-ink-3">{{ p.row.address || (p.row.phone | phone) || p.row.email || '—' }}</p>
                   </div>
                   @switch (p.fate) {
                     @case ('ready') {

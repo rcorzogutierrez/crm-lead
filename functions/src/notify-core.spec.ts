@@ -48,7 +48,7 @@ describe('noticeEmail', () => {
     expect(m.text).toContain('Le interesa: Seguro de auto');
     expect(m.text).toContain('Zona: Norte');
     expect(m.text).toContain('https://crm.test/leads/L1');
-    expect(m.html).toContain('href="tel:3055550101"');
+    expect(m.html).toContain('href="tel:+13055550101"');
     expect(m.html).toContain('Llamar<br>por la tarde');
     expect(m.html).toContain('href="https://crm.test/leads/L1"');
   });

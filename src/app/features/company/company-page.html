@@ -109,7 +109,7 @@
             </div>
             <div class="sm:col-span-2">
               <label class="field-label" for="co-phone">{{ t('company.phone') }}</label>
-              <input id="co-phone" class="input tabular" type="tel" autocomplete="tel" [formField]="f.phone" />
+              <input id="co-phone" class="input tabular" type="tel" autocomplete="tel" [placeholder]="t('field.phoneHint')" appPhoneInput [formField]="f.phone" />
             </div>
             <div class="sm:col-span-2">
               <label class="field-label" for="co-email">{{ t('field.email') }}</label>

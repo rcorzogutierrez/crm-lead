@@ -1,5 +1,6 @@
 import { Service, effect, inject, signal } from '@angular/core';
 import { onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { normalizePhone } from './phone';
 import { AuthService } from './auth.service';
 import { TenantService } from './tenant.service';
 
@@ -117,6 +118,7 @@ export class CompanyService {
   save(draft: CompanyDraft): Promise<void> {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(draft)) out[k] = typeof v === 'string' && k !== 'logo' ? v.trim() : v;
+    out['phone'] = normalizePhone(draft.phone);
     return setDoc(this.tenant.doc('meta', 'company'), { ...out, updatedAt: serverTimestamp(), updatedBy: this.auth.uid() });
   }
 }

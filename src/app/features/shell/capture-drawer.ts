@@ -25,6 +25,9 @@ import { TierPicker } from '../../shared/tier-picker';
 import { WhenPicker } from '../../shared/when-picker';
 import { presetDate } from '../../core/dates';
 import { UnsavedChanges } from '../../core/unsaved-changes';
+import { PhonePipe } from '../../shared/phone-pipe';
+import { PhoneInput } from '../../shared/phone-input';
+import { formatPhone } from '../../core/phone';
 
 interface CaptureModel {
   name: string;
@@ -60,7 +63,7 @@ function emptyModel(uid: string): CaptureModel {
  */
 @Component({
   selector: 'app-capture-drawer',
-  imports: [
+  imports: [PhonePipe, PhoneInput, 
     CustomFieldsForm,FormField, RouterLink, ChannelPicker, WhenPicker, TierPicker, LinesEditor, LucideX, LucidePlus, LucideUserRound, LucideCalendarClock, LucideBadgeCheck],
   templateUrl: './capture-drawer.html',
 })
@@ -196,7 +199,7 @@ export class CaptureDrawer {
   protected choose(c: Contact): void {
     this.chosenId.set(c.id);
     this.suggestOpen.set(false);
-    this.model.update((m) => ({ ...m, name: c.name, company: c.company, email: c.email, phone: c.phone, assigneeId: this.ownerOf(c) }));
+    this.model.update((m) => ({ ...m, name: c.name, company: c.company, email: c.email, phone: formatPhone(c.phone), assigneeId: this.ownerOf(c) }));
     // Directo a "qué quiere comprar".
     this.focusLater(() => document.getElementById('c-service')?.focus());
   }
@@ -339,7 +342,7 @@ export class CaptureDrawer {
     this.suggestOpen.set(false);
     const fixed = untracked(() => this.fixedContact());
     if (fixed) {
-      Object.assign(model, { name: fixed.name, company: fixed.company, email: fixed.email, phone: fixed.phone, assigneeId: this.ownerOf(fixed) });
+      Object.assign(model, { name: fixed.name, company: fixed.company, email: fixed.email, phone: formatPhone(fixed.phone), assigneeId: this.ownerOf(fixed) });
       // Un contacto del listado al que se acaba de llamar: el negocio viene del listado.
       if (fixed.toCall || fixed.toComplete) model.source = 'list';
     }

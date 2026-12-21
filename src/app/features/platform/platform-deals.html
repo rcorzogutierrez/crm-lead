@@ -89,7 +89,7 @@
         }
         @if (l.phone) {
           <dt class="text-ink-2">{{ t('field.phoneWa') }}</dt>
-          <dd class="tabular">{{ l.phone }}</dd>
+          <dd class="tabular">{{ l.phone | phone }}</dd>
         }
       </dl>
       @if (l.notes) {
@@ -136,7 +136,7 @@
             <tr class="cursor-pointer transition-colors duration-100 hover:bg-pen-soft/50" [class.bg-pen-soft]="selectedKey() === key(l)" (click)="select(l)">
               <td class="w-full max-w-0 px-4 py-2.5">
                 <button type="button" [id]="'row-' + key(l)" class="max-w-full truncate text-left font-semibold text-ink hover:text-pen" [attr.aria-pressed]="selectedKey() === key(l)" (click)="$event.stopPropagation(); select(l)">{{ l.name }}</button>
-                <p class="truncate text-xs text-ink-3">{{ services(l) || l.company || l.phone || l.email || '—' }}</p>
+                <p class="truncate text-xs text-ink-3">{{ services(l) || l.company || (l.phone | phone) || l.email || '—' }}</p>
               </td>
               <td class="px-3 py-2.5 whitespace-nowrap text-ink-2">{{ companyName(l.tenantId) }}</td>
               <td class="px-3 py-2.5"><app-stage-badge [stage]="l.stage" [lostCode]="l.lostCode" /></td>

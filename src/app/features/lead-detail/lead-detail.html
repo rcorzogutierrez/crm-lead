@@ -133,7 +133,7 @@
                 @if (lead.phone) {
                   <div class="sm:contents">
                     <dt class="text-xs text-ink-2 sm:text-sm">{{ t('field.phoneWa') }}</dt>
-                    <dd class="tabular"><a [href]="tel()" class="inline-block min-h-6 font-semibold text-pen hover:underline">{{ lead.phone }}</a></dd>
+                    <dd class="tabular"><a [href]="tel()" class="inline-block min-h-6 font-semibold text-pen hover:underline">{{ lead.phone | phone }}</a></dd>
                   </div>
                 }
                 @if (lead.email) {
@@ -427,7 +427,7 @@
           </div>
           <div>
             <label class="field-label" for="d-phone">{{ t('field.phoneWa') }}</label>
-            <input id="d-phone" class="input tabular" type="tel" [formField]="f.phone" />
+            <input id="d-phone" class="input tabular" type="tel" autocomplete="off" [placeholder]="t('field.phoneHint')" appPhoneInput [formField]="f.phone" />
           </div>
           <div>
             <label class="field-label" for="d-email">{{ t('field.email') }}</label>
