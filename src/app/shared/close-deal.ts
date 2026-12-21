@@ -1,6 +1,9 @@
 import { Component, ElementRef, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { dealTitle } from '../core/deal-lines';
+import { dealLines, dealTitle } from '../core/deal-lines';
+import { fromInput, invalidInput, mergeValues, missingRequired, toInput } from '../core/custom-fields';
+import { FieldsService } from '../core/fields.service';
+import { CustomFieldsForm } from './custom-fields-form';
 import { moneyLabel } from '../core/dates';
 import { firestoreErrorMessage } from '../core/firestore-utils';
 import { FollowUpsService } from '../core/followups.service';
@@ -16,7 +19,7 @@ import { UnsavedChanges } from '../core/unsaved-changes';
  */
 @Component({
   selector: 'app-close-deal',
-  imports: [RouterLink],
+  imports: [RouterLink, CustomFieldsForm],
   template: `
     <form
       #box
@@ -38,6 +41,12 @@ import { UnsavedChanges } from '../core/unsaved-changes';
       } @else if (to() === 'won') {
         @if (lead().value) {
           <p class="text-sm text-ink-2">{{ t('close.wonValue', { value: money(lead().value) }) }}</p>
+        }
+        @if (saleFields().length) {
+          <div class="border-b border-ok/25 pb-4">
+            <p class="mb-3 text-sm font-semibold">{{ t('close.saleFields') }}</p>
+            <app-custom-fields-form [idPrefix]="'close-cf-' + lead().id" [defs]="saleFields()" [(values)]="customRaw" [columns]="2" [showErrors]="customErrors()" />
+          </div>
         }
         <label class="flex min-h-8 items-center gap-2 text-sm font-medium">
           <input type="checkbox" class="size-4" [checked]="postSale()" (change)="postSale.set($any($event.target).checked)" />
@@ -92,6 +101,7 @@ export class CloseDeal {
   private readonly leads = inject(LeadsService);
   private readonly followUps = inject(FollowUpsService);
   private readonly toast = inject(ToastService);
+  private readonly fields = inject(FieldsService);
 
   readonly lead = input.required<Lead>();
   readonly to = input.required<'won' | 'lost'>();
@@ -112,12 +122,25 @@ export class CloseDeal {
   protected readonly title = computed(() => dealTitle(this.lead()) || this.lead().name);
   protected readonly pendingCount = computed(() => this.followUps.forLead(this.lead().id).length);
 
+  /** Campos de la venta (Ajustes → Campos) que tocan a los servicios de este negocio: se piden al ganar. */
+  protected readonly saleFields = computed(() =>
+    this.to() === 'won' ? this.fields.for('sale', dealLines(this.lead()).map((l) => l.serviceId)) : [],
+  );
+  protected readonly customRaw = signal<Record<string, string>>({});
+  protected readonly customErrors = signal(false);
+
   private readonly box = viewChild.required<ElementRef<HTMLFormElement>>('box');
 
   constructor() {
-    inject(UnsavedChanges).watch(() => !!this.detail().trim());
+    inject(UnsavedChanges).watch(() => !!this.detail().trim() || Object.values(this.customRaw()).some((v) => !!v.trim()));
+    // Lo que la venta ya tenga anotado (por ejemplo, si se reabrió) aparece escrito.
+    afterNextRender(() => {
+      const raw: Record<string, string> = {};
+      for (const def of this.saleFields()) raw[def.id] = toInput(def, this.lead().custom[def.id]);
+      this.customRaw.set(raw);
+    });
     // Foco en el primer control para seguir con el teclado (el motivo o la casilla de postventa).
-    afterNextRender(() => this.box().nativeElement.querySelector<HTMLElement>('[role=radio], input')?.focus());
+    afterNextRender(() => this.box().nativeElement.querySelector<HTMLElement>('[role=radio], input, select')?.focus());
   }
 
   protected async save(event: Event): Promise<void> {
@@ -125,10 +148,23 @@ export class CloseDeal {
     const lead = this.lead();
     const to = this.to();
     if ((to === 'lost' && !this.code()) || this.needsService()) return;
+    const defs = this.saleFields();
+    let custom = null;
+    if (defs.length) {
+      const raw = this.customRaw();
+      const next: Record<string, ReturnType<typeof fromInput>> = {};
+      for (const def of defs) next[def.id] = fromInput(def, raw[def.id] ?? '');
+      custom = mergeValues(lead.custom, defs, next);
+      if (defs.some((def) => invalidInput(def, raw[def.id] ?? '')) || missingRequired(defs, custom).length) {
+        this.customErrors.set(true);
+        this.error.set(t('close.saleFieldsMissing'));
+        return;
+      }
+    }
     this.busy.set(true);
     this.error.set(null);
     try {
-      await this.leads.moveToStage(lead, to, to === 'lost' ? { code: this.code(), detail: this.detail() } : null);
+      await this.leads.moveToStage(lead, to, to === 'lost' ? { code: this.code(), detail: this.detail() } : null, custom);
       if (to === 'won' && this.postSale()) {
         await this.followUps.schedulePostSale(lead);
         this.toast.show(t('close.wonPostSale', { name: this.title() }));

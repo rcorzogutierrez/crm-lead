@@ -1,3 +1,7 @@
+import { fromInput, invalidInput, mergeValues, missingRequired, toInput } from '../../core/custom-fields';
+import { FieldsService } from '../../core/fields.service';
+import { CustomFieldsForm } from '../../shared/custom-fields-form';
+import { CustomValuesList } from '../../shared/custom-values';
 import { Component, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { FormField, email, form, min, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
@@ -70,6 +74,8 @@ const LOG_TYPES: { id: ActivityType; label: I18nKey }[] = [
 @Component({
   selector: 'app-lead-detail',
   imports: [
+    CustomFieldsForm,
+    CustomValuesList,
     RouterLink,
     FormField,
     ChannelIcon,
@@ -108,6 +114,7 @@ export class LeadDetail {
   protected readonly contacts = inject(ContactsService);
   private readonly toast = inject(ToastService);
   protected readonly ui = inject(UiService);
+  private readonly fieldsSvc = inject(FieldsService);
 
   protected readonly t = t;
   protected readonly stages = STAGES;
@@ -139,6 +146,16 @@ export class LeadDetail {
     return id ? (this.contacts.byId().get(id) ?? null) : null;
   });
   /** Servicios del negocio con su precio pactado. */
+  /** Campos de la venta (Ajustes → Campos) que tocan a los servicios de este negocio. */
+  protected readonly saleFields = computed(() => {
+    const l = this.lead();
+    return l ? this.fieldsSvc.for('sale', this.lines().map((x) => x.serviceId)) : [];
+  });
+  protected readonly cfEditing = signal(false);
+  protected readonly cfRaw = signal<Record<string, string>>({});
+  protected readonly cfErrors = signal(false);
+  protected readonly cfSaving = signal(false);
+
   protected readonly lines = computed(() => {
     const lead = this.lead();
     return lead ? dealLines(lead) : [];
@@ -269,7 +286,7 @@ export class LeadDetail {
   });
 
   constructor() {
-    inject(UnsavedChanges).watch(() => this.f().dirty() || !!this.logBody().trim());
+    inject(UnsavedChanges).watch(() => this.f().dirty() || !!this.logBody().trim() || this.cfEditing());
     // Historial en vivo del lead actual.
     effect((onCleanup) => {
       const id = this.id();
@@ -539,6 +556,47 @@ export class LeadDetail {
   protected full = fullLabel;
   protected sourceName = sourceLabel;
   protected stageName = (s: Stage) => stageMeta(s).label;
+
+  protected startCustomEdit(): void {
+    const l = this.lead();
+    if (!l) return;
+    const raw: Record<string, string> = {};
+    for (const def of this.saleFields()) raw[def.id] = toInput(def, l.custom[def.id]);
+    this.cfRaw.set(raw);
+    this.cfErrors.set(false);
+    this.cfEditing.set(true);
+    afterNextRender(() => document.querySelector<HTMLElement>('#sale-fields-form input, #sale-fields-form select')?.focus(), { injector: this.injector });
+  }
+
+  protected cancelCustomEdit(): void {
+    this.cfEditing.set(false);
+    afterNextRender(() => document.getElementById('sale-fields-edit')?.focus(), { injector: this.injector });
+  }
+
+  protected async saveCustom(event: Event): Promise<void> {
+    event.preventDefault();
+    const l = this.lead();
+    if (!l) return;
+    const defs = this.saleFields();
+    const raw = this.cfRaw();
+    const next: Record<string, ReturnType<typeof fromInput>> = {};
+    for (const def of defs) next[def.id] = fromInput(def, raw[def.id] ?? '');
+    const custom = mergeValues(l.custom, defs, next);
+    if (defs.some((def) => invalidInput(def, raw[def.id] ?? '')) || missingRequired(defs, custom).length) {
+      this.cfErrors.set(true);
+      return;
+    }
+    this.cfSaving.set(true);
+    try {
+      await this.leadsService.setCustom(l, custom);
+      this.toast.show(t('detail.saved'));
+      this.cancelCustomEdit();
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    } finally {
+      this.cfSaving.set(false);
+    }
+  }
 }
 
 /** Mismos servicios y cantidades, en el mismo orden. */

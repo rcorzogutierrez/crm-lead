@@ -1,3 +1,6 @@
+import { CustomValues, fromInput, invalidInput, mergeValues, missingRequired } from '../../core/custom-fields';
+import { FieldsService } from '../../core/fields.service';
+import { CustomFieldsForm } from '../../shared/custom-fields-form';
 import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormField, email, form, required, submit } from '@angular/forms/signals';
 import { Router } from '@angular/router';
@@ -57,7 +60,8 @@ function emptyModel(uid: string): CaptureModel {
  */
 @Component({
   selector: 'app-capture-drawer',
-  imports: [FormField, RouterLink, ChannelPicker, WhenPicker, TierPicker, LinesEditor, LucideX, LucidePlus, LucideUserRound, LucideCalendarClock, LucideBadgeCheck],
+  imports: [
+    CustomFieldsForm,FormField, RouterLink, ChannelPicker, WhenPicker, TierPicker, LinesEditor, LucideX, LucidePlus, LucideUserRound, LucideCalendarClock, LucideBadgeCheck],
   templateUrl: './capture-drawer.html',
 })
 export class CaptureDrawer {
@@ -122,6 +126,11 @@ export class CaptureDrawer {
   protected readonly outcome = signal<'open' | 'won'>('open');
   protected readonly sold = computed(() => this.outcome() === 'won');
   protected readonly postSale = signal(true);
+  private readonly fields = inject(FieldsService);
+  /** Vendido: los campos de la venta (Ajustes → Campos) de los servicios elegidos. */
+  protected readonly saleFields = computed(() => (this.sold() ? this.fields.for('sale', this.priced().map((l) => l.serviceId)) : []));
+  protected readonly customRaw = signal<Record<string, string>>({});
+  protected readonly customErrors = signal(false);
   /** Una venta necesita saber qué se vendió (si hay catálogo). */
   /** Un negocio es un servicio para un contacto: con catálogo, siempre se elige al menos uno. */
   protected readonly needService = computed(() => this.catalog.active().length > 0 && !this.priced().length);
@@ -242,6 +251,19 @@ export class CaptureDrawer {
       document.getElementById('c-service')?.focus();
       return;
     }
+    let custom: CustomValues | undefined;
+    const defs = this.saleFields();
+    if (defs.length) {
+      const raw = this.customRaw();
+      const next: Record<string, ReturnType<typeof fromInput>> = {};
+      for (const def of defs) next[def.id] = fromInput(def, raw[def.id] ?? '');
+      custom = mergeValues({}, defs, next);
+      if (defs.some((def) => invalidInput(def, raw[def.id] ?? '')) || missingRequired(defs, custom).length) {
+        this.customErrors.set(true);
+        this.saveError.set(t('close.saleFieldsMissing'));
+        return;
+      }
+    }
     await submit(this.f, async () => {
       try {
         const m = this.model();
@@ -267,6 +289,7 @@ export class CaptureDrawer {
           detail: m.detail,
           pricing,
           firstFollowUp: this.firstFollowUp(),
+          custom,
         });
         this.toast.show(t(this.sold() ? 'capture.savedSale' : 'capture.saved', { name: person.name }), {
           action: openAfter ? undefined : { label: t('common.open'), run: () => this.router.navigate(['/leads', id]) },
@@ -320,6 +343,8 @@ export class CaptureDrawer {
     this.tier.set('bronze');
     this.outcome.set('open');
     this.postSale.set(true);
+    this.customRaw.set({});
+    this.customErrors.set(false);
     this.showNeedService.set(false);
     this.scheduleNext.set(true);
     this.nextAt.set(presetDate('tomorrow', new Date()));

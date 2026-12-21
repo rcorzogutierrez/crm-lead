@@ -266,6 +266,21 @@ service cloud.firestore {
           && validRate(request.resource.data.gold);
       }
 
+      // ---- Campos personalizados (Ajustes → Campos) ----
+      // La definición es una lista en un solo documento; todos la leen para pedir y mostrar
+      // los campos, solo un admin la cambia. La forma de cada campo la cuida la app.
+      match /meta/fields {
+        allow read: if isMember();
+        allow write: if isAdmin()
+          && request.resource.data.keys().hasOnly(['fields', 'updatedAt', 'updatedBy'])
+          && request.resource.data.fields is list
+          && request.resource.data.fields.size() <= 40;
+      }
+      // Valores de los campos en un contacto o una venta: un mapa por clave de campo.
+      function validCustom(d) {
+        return d.get('custom', {}) is map && d.get('custom', {}).size() <= 40;
+      }
+
       // ---- Empresa y facturación ----
       function companyPath() {
         return /databases/$(database)/documents/tenants/$(t)/meta/company;
@@ -350,7 +365,8 @@ service cloud.firestore {
           // Del listado, completo y aún sin llamar; intentos sin respuesta.
           && d.get('toCall', false) is bool
           && d.get('callAttempts', 0) is number
-          && (d.get('lastCallAt', null) == null || d.lastCallAt is timestamp);
+          && (d.get('lastCallAt', null) == null || d.lastCallAt is timestamp)
+          && validCustom(d);
       }
       // Archivar es cosa del admin. Cualquiera puede reactivar (abrir un negocio nuevo
       // con un contacto archivado lo reactiva en el mismo batch).
@@ -549,6 +565,8 @@ service cloud.firestore {
           // Una venta lleva al menos un servicio del catálogo.
           && (request.resource.data.stage != 'won' || hasService(request.resource.data))
           && request.resource.data.get('invoiceId', null) == null
+          // Campos personalizados de la venta (al editar no se comprueban: ver update).
+          && validCustom(request.resource.data)
           && request.resource.data.createdBy == request.auth.uid;
         // Solo un admin cambia el responsable (reasignar) o el contacto del lead,
         // y solo un admin reabre una venta ganada.
@@ -560,6 +578,8 @@ service cloud.firestore {
           && pricingOnUpdate(request.resource.data, resource.data)
           && invoiceOnUpdate(request.resource.data, resource.data, leadId)
           && (request.resource.data.stage != 'won' || resource.data.stage == 'won' || hasService(request.resource.data))
+          // `custom` (campos de la venta) no se comprueba al editar: esta regla está en el tope
+          // de 1000 expresiones con 4 servicios. La app lee solo valores con forma de valor.
           && request.resource.data.createdBy == resource.data.createdBy;
         // Una venta ganada solo la borra un admin, y nunca con factura vigente (se anula antes).
         allow delete: if resource.data.get('invoiceId', null) == null && (isAdmin()

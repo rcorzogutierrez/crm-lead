@@ -153,6 +153,17 @@
                       <p class="mt-0.5 text-xs text-ink-2">
                         <span class="tabular">{{ wonOn(l) }}</span> · {{ members.name(l.assigneeId) }}@if (l.serviceId) { · {{ tierName(l.tier) }}}
                       </p>
+                      @for (fd of saleColumns(); track fd.id) {
+                        @if (l.custom[fd.id] !== undefined) {
+                          <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs">
+                            <span class="text-ink-3">{{ fd.label }}:</span>
+                            <span class="tabular">{{ fieldValue(fd, l) }}</span>
+                            @if (fieldDue(fd, l); as d) {
+                              <span class="due-tag" [attr.data-state]="d.state">{{ d.label }}</span>
+                            }
+                          </p>
+                        }
+                      }
                     </div>
                     <span class="shrink-0 font-semibold tabular">{{ money(l.value) }}</span>
                   </li>
@@ -164,9 +175,16 @@
                     <tr>
                       <th scope="col" class="px-4 py-2">{{ t('contact.date') }}</th>
                       <th scope="col" class="px-3 py-2">{{ t('field.service') }}</th>
-                      <th scope="col" class="px-3 py-2">{{ t('tier.label') }}</th>
-                      <th scope="col" class="px-3 py-2">{{ t('contact.soldBy') }}</th>
-                      <th scope="col" class="px-4 py-2 text-right">{{ t('list.value') }}</th>
+                      @if (!saleColumns().length) {
+                        <th scope="col" class="px-3 py-2">{{ t('tier.label') }}</th>
+                      }
+                      @for (fd of saleColumns(); track fd.id) {
+                        <th scope="col" class="whitespace-nowrap px-2.5 py-2">{{ fd.label }}</th>
+                      }
+                      @if (!saleColumns().length) {
+                        <th scope="col" class="px-3 py-2">{{ t('contact.soldBy') }}</th>
+                      }
+                      <th scope="col" class="sticky-end bg-sheet-2 px-4 py-2 text-right">{{ t('list.value') }}</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-rule">
@@ -176,10 +194,25 @@
                         <td class="px-3 py-2.5 font-semibold">
                           <a [routerLink]="['/leads', l.id]" class="hover:text-pen hover:underline">{{ dealServices(l) }}</a>
                           @if (l.detail) { <span class="font-normal text-ink-3">· {{ l.detail }}</span> }
+                          @if (saleColumns().length) {
+                            <span class="block text-xs font-normal text-ink-3">@if (l.serviceId) { {{ tierName(l.tier) }} · }{{ members.name(l.assigneeId) }}</span>
+                          }
                         </td>
-                        <td class="px-3 py-2.5 text-ink-2">{{ l.serviceId ? tierName(l.tier) : '—' }}</td>
-                        <td class="px-3 py-2.5">{{ members.name(l.assigneeId) }}</td>
-                        <td class="px-4 py-2.5 text-right tabular">{{ money(l.value) }}</td>
+                        @if (!saleColumns().length) {
+                          <td class="px-3 py-2.5 text-ink-2">{{ l.serviceId ? tierName(l.tier) : '—' }}</td>
+                        }
+                        @for (fd of saleColumns(); track fd.id) {
+                          <td class="px-2.5 py-2.5" [class.text-ink-3]="l.custom[fd.id] === undefined">
+                            <span class="whitespace-nowrap" [class.tabular]="fd.type !== 'text' && fd.type !== 'select'">{{ fieldValue(fd, l) }}</span>
+                            @if (fieldDue(fd, l); as d) {
+                              <span class="due-tag mt-0.5 flex w-fit" [attr.data-state]="d.state">{{ d.label }}</span>
+                            }
+                          </td>
+                        }
+                        @if (!saleColumns().length) {
+                          <td class="px-3 py-2.5">{{ members.name(l.assigneeId) }}</td>
+                        }
+                        <td class="sticky-end bg-sheet px-4 py-2.5 text-right tabular">{{ money(l.value) }}</td>
                       </tr>
                     }
                   </tbody>
@@ -255,6 +288,9 @@
                   <p class="mt-1 text-xs text-ink-3">{{ t('contact.ownerHint') }}</p>
                 </div>
               }
+              @if (fields.contact().length) {
+                <app-custom-fields-form idPrefix="k-cf" [defs]="fields.contact()" [(values)]="customRaw" [showErrors]="customErrors()" />
+              }
               <div>
                 <label class="field-label" for="k-notes">{{ t('field.notes') }}</label>
                 <textarea id="k-notes" class="input" rows="3" [formField]="f.notes"></textarea>
@@ -266,13 +302,14 @@
               </div>
             </form>
           } @else {
-            <dl class="sheet mt-2 space-y-2 p-4 text-sm">
+            <dl class="sheet mt-2 grid gap-2 p-4 text-sm">
               <div><dt class="text-xs text-ink-3">{{ t('field.phoneWa') }}</dt><dd class="tabular">{{ c.phone || '—' }}</dd></div>
               <div><dt class="text-xs text-ink-3">{{ t('field.email') }}</dt><dd class="break-all">{{ c.email || '—' }}</dd></div>
               @if (c.address) {
                 <div><dt class="text-xs text-ink-3">{{ t('field.address') }}</dt><dd class="break-words">{{ c.address }}</dd></div>
               }
               <div><dt class="text-xs text-ink-3">{{ t('list.lastContact') }}</dt><dd>{{ ago(summary().lastContactAt) }}</dd></div>
+              <app-custom-values [defs]="fields.contact()" [values]="c.custom" />
               @if (c.notes) {
                 <div><dt class="text-xs text-ink-3">{{ t('field.notes') }}</dt><dd class="whitespace-pre-line">{{ c.notes }}</dd></div>
               }

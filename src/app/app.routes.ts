@@ -162,6 +162,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/company/company-page').then((m) => m.CompanyPage),
       },
       {
+        path: 'fields',
+        title: 'nav.fields',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./features/fields/fields-page').then((m) => m.FieldsPage),
+      },
+      {
         path: 'sites',
         title: 'nav.sites',
         canActivate: [adminGuard],
