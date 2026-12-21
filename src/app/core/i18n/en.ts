@@ -232,6 +232,7 @@ export const en: Record<I18nKey, string> = {
   'contacts.newDealFor': 'New deal for {name}',
   'contacts.openDeals': 'Open',
   'contacts.prospect': 'Prospect',
+  'contacts.person': 'Contact person',
   'contacts.prospects': 'Prospects',
   'contacts.search': 'Search contacts',
   'contacts.status': 'Status',

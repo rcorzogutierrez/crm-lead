@@ -230,6 +230,7 @@ export const es = {
   'contacts.newDealFor': 'Nuevo negocio para {name}',
   'contacts.openDeals': 'Abiertas',
   'contacts.prospect': 'Prospecto',
+  'contacts.person': 'Persona',
   'contacts.prospects': 'Prospectos',
   'contacts.search': 'Buscar contactos',
   'contacts.status': 'Estado',

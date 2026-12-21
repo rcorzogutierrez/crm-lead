@@ -12,7 +12,7 @@ import { firestoreErrorMessage } from '../../core/firestore-utils';
 import { I18nKey, intlLocale, t } from '../../core/i18n/i18n';
 import { MembersService } from '../../core/members.service';
 import { Contact } from '../../core/models';
-import { contactMissing, missingKey } from '../../core/contact-import';
+import { contactMissing, missingKey, who } from '../../core/contact-import';
 import { ToastService } from '../../core/toast.service';
 import { UiService } from '../../core/ui.service';
 import { Avatar } from '../../shared/avatar';
@@ -40,7 +40,6 @@ const KINDS: { id: Kind; label: I18nKey }[] = [
   { id: 'idle', label: 'contacts.idle' },
   { id: 'archived', label: 'contacts.archived' },
 ];
-
 
 /** Clientes y prospectos, con lo que han comprado y lo que tienen abierto. */
 @Component({
@@ -126,7 +125,7 @@ export class ContactsList {
     const textCols = this.fields.contact().filter((f) => f.type === 'text');
     return this.contacts
       .contacts()
-      .map((c) => ({ c, s: this.contacts.summary(c.id) }))
+      .map((c) => ({ c, s: this.contacts.summary(c.id), ...who(c) }))
       .filter(({ c, s }) => {
         // Los archivados se ocultan salvo en su propio filtro.
         if (c.archived !== (kind === 'archived')) return false;
@@ -144,8 +143,11 @@ export class ContactsList {
         if (active.some(({ def, want }) => !this.matches(def, want, c, s.won))) return false;
         return true;
       })
-      .sort((a, b) => a.c.name.localeCompare(b.c.name, intlLocale()));
+      // Por empresa y, dentro de ella, por persona: el negocio no cambia de sitio al apuntar con quién se habló.
+      .sort((a, b) => (a.business || a.person).localeCompare(b.business || b.person, intlLocale()) || a.person.localeCompare(b.person, intlLocale()));
   });
+  /** La columna Empresa solo aparece si algún contacto tiene una (una cartera de particulares no la necesita). */
+  protected readonly showBusiness = computed(() => this.rows().some((r) => r.business));
 
   protected setParam(key: string, value: string | null): void {
     void this.router.navigate([], { queryParams: { [key]: value || null }, queryParamsHandling: 'merge', replaceUrl: true });

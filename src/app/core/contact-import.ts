@@ -260,6 +260,14 @@ export function contactMissing(c: Pick<Contact, 'toComplete' | 'phone' | 'compan
 }
 
 /**
+ * Persona y empresa de un contacto. Uno de un listado al que aún le falta la persona guarda el
+ * negocio en `name` (con `company` vacío): ahí la empresa es ese nombre y la persona está por saber.
+ */
+export function who(c: Pick<Contact, 'name' | 'company' | 'toComplete' | 'toCall'>): { person: string; business: string } {
+  return (c.toComplete || c.toCall) && !c.company.trim() ? { person: '', business: c.name } : { person: c.name, business: c.company };
+}
+
+/**
  * Clave de la etiqueta que dice qué falta, o null si no falta nada. Solo cuenta el teléfono:
  * sin persona ya se le puede llamar (ver `readyToCall`).
  */
