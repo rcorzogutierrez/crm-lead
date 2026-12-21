@@ -60,6 +60,7 @@ export const es = {
   'capture.more': 'Más detalles',
   'capture.needsService': 'Elige qué le interesa del catálogo: cada negocio es una venta para un contacto.',
   'capture.newContact': 'Nuevo contacto: «{name}»',
+  'capture.noMatch': 'Ningún contacto coincide. Sigue con sus datos abajo.',
   'capture.newDeal': 'Nuevo negocio',
   'capture.noCatalog': 'El catálogo aún está vacío; el negocio se guarda sin valor.',
   'capture.noNextWarn': 'Este negocio aparecerá en "Sin próxima acción" hasta que le programes algo.',
