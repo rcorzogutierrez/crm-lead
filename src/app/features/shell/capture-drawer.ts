@@ -101,7 +101,8 @@ export class CaptureDrawer {
   protected readonly suggestions = computed(() => this.contacts.search(this.model().name));
   /** Opciones del listbox: los contactos y, al final, "nuevo contacto". */
   protected readonly optionCount = computed(() => this.suggestions().length + 1);
-  protected readonly showSuggestions = computed(() => this.suggestOpen() && this.suggestions().length > 0);
+  /** Con 2+ letras la lista se abre siempre: si nadie coincide, ofrece solo "Nuevo contacto". */
+  protected readonly showSuggestions = computed(() => this.suggestOpen() && this.model().name.trim().length >= 2);
   /** Contacto existente con el mismo email o teléfono que lo escrito. */
   protected readonly match = computed<Contact | null>(() => {
     if (this.fixedContact()) return null;
@@ -184,7 +185,7 @@ export class CaptureDrawer {
       event.preventDefault();
       const c = this.suggestions()[this.activeIndex()];
       if (c) this.choose(c);
-      else this.suggestOpen.set(false);
+      else this.chooseNew();
     } else if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -198,6 +199,12 @@ export class CaptureDrawer {
     this.model.update((m) => ({ ...m, name: c.name, company: c.company, email: c.email, phone: c.phone, assigneeId: this.ownerOf(c) }));
     // Directo a "qué quiere comprar".
     this.focusLater(() => document.getElementById('c-service')?.focus());
+  }
+
+  /** Contacto nuevo: cierra la lista y sigue con sus datos. */
+  protected chooseNew(): void {
+    this.suggestOpen.set(false);
+    this.focusLater(() => document.getElementById('c-phone')?.focus());
   }
 
   /** Vuelve a la búsqueda (solo si no se abrió desde la ficha del contacto). */

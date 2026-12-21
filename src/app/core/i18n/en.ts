@@ -62,6 +62,7 @@ export const en: Record<I18nKey, string> = {
   'capture.more': 'More details',
   'capture.needsService': 'Choose what they\'re interested in from the catalog: each deal is one sale to a contact.',
   'capture.newContact': 'New contact: “{name}”',
+  'capture.noMatch': 'No contact matches. Fill in their details below.',
   'capture.newDeal': 'New deal',
   'capture.noCatalog': 'The catalog is still empty; the deal is saved without a value.',
   'capture.noNextWarn': 'This deal will show under "No next step" until you schedule something.',
