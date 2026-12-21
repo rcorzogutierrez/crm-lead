@@ -35,7 +35,7 @@ interface Source {
 
 /**
  * Cargar un listado de contactos: archivo Excel/CSV o filas pegadas → qué es cada columna →
- * revisar (nuevos, repetidos, sin nombre) y cargar. Los que no traen teléfono y persona quedan
+ * revisar (nuevos, repetidos, sin nombre) y cargar. Los que no traen teléfono quedan
  * "por completar" y se trabajan en /contacts/complete.
  */
 @Component({

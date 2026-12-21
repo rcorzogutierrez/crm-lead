@@ -42,7 +42,7 @@
               >
                 <span class="block truncate text-sm font-semibold">{{ q.company || q.name }}</span>
                 <span class="block truncate text-xs text-ink-3">
-                  {{ q.name }}
+                  {{ q.company ? q.name : t('call.noPerson') }}
                   @if (q.callAttempts) { · {{ t('call.noAnswer') }} ×{{ q.callAttempts }} }
                 </span>
               </button>
@@ -56,8 +56,10 @@
           <p class="text-xs font-semibold text-ink-3 tabular">{{ t('complete.position', { i: position(), n: queue().length }) }}</p>
           <h2 id="call-name" class="date-face mt-2 text-2xl leading-tight font-bold break-words">{{ c.company || c.name }}</h2>
           <p class="mt-1 text-ink-2">
-            <span class="font-semibold text-ink">{{ c.name }}</span>
-            @if (c.phone) { · <span class="tabular">{{ c.phone | phone }}</span> }
+            @if (c.company) {
+              <span class="font-semibold text-ink">{{ c.name }}</span> ·
+            }
+            <span class="tabular">{{ c.phone | phone }}</span>
           </p>
           @if (c.address) {
             <p class="mt-1 flex items-start gap-1.5 text-sm text-ink-2">
@@ -84,6 +86,21 @@
 
         <div class="px-5 py-4">
           <h3 class="section-title">{{ t('call.howItWent') }}</h3>
+          @if (!c.company) {
+            <div class="mt-3 max-w-md">
+              <label for="call-person" class="field-label">{{ t('call.whoLabel') }}</label>
+              <input
+                id="call-person"
+                class="input"
+                autocomplete="off"
+                [placeholder]="t('complete.personHint')"
+                [value]="person()"
+                (input)="person.set($any($event.target).value)"
+                aria-describedby="call-person-hint"
+              />
+              <p id="call-person-hint" class="mt-1 text-[0.8125rem] text-ink-3">{{ t('call.whoHint') }}</p>
+            </div>
+          }
           <div class="mt-3 flex flex-wrap gap-2">
             <button type="button" class="btn-primary" [disabled]="busy()" (click)="interested(c)">{{ t('call.interested') }}</button>
             <button type="button" class="btn-secondary" [disabled]="busy()" (click)="noAnswer(c)">{{ t('call.noAnswer') }}</button>

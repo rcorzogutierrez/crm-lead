@@ -88,6 +88,11 @@ describe('buildRows / planImport', () => {
     expect(plan[4].match?.id).toBe('c1');
   });
 
+  it('con teléfono ya está listo para llamar aunque falte la persona', () => {
+    const plan = planImport(buildRows([['Joe Market', '305 555 0111'], ['Happy Wine', '']], ['business', 'phone'], false), []);
+    expect(plan.map((p) => p.fate)).toEqual(['ready', 'toComplete']);
+  });
+
   it('el mismo nombre en otra dirección no es un repetido', () => {
     const plan = planImport(buildRows([['Subway', '1 A St'], ['Subway', '2 B St']], ['business', 'address'], false), []);
     expect(plan.map((p) => p.fate)).toEqual(['toComplete', 'toComplete']);
@@ -101,9 +106,9 @@ describe('buildRows / planImport', () => {
 
 describe('contactMissing', () => {
   it('dice qué falta a un contacto por completar', () => {
-    expect(missingKey(contactMissing({ toComplete: true, phone: '', company: '' }))).toBe('complete.missingBoth');
+    expect(missingKey(contactMissing({ toComplete: true, phone: '', company: '' }))).toBe('complete.missingPhone');
     expect(missingKey(contactMissing({ toComplete: true, phone: '', company: 'Sol' }))).toBe('complete.missingPhone');
-    expect(missingKey(contactMissing({ toComplete: true, phone: '555 0101', company: '' }))).toBe('complete.missingPerson');
+    expect(missingKey(contactMissing({ toComplete: true, phone: '555 0101', company: '' }))).toBeNull();
     expect(missingKey(contactMissing({ toComplete: false, phone: '', company: '' }))).toBeNull();
   });
 });

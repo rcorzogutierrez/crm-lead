@@ -125,9 +125,13 @@
           <p class="flex items-start gap-2 text-[0.8125rem]" [class.text-ok]="ready()" [class.text-ink-2]="!ready()" aria-live="polite">
             @if (ready()) {
               <svg lucideCheck [size]="16" [strokeWidth]="2.5" class="mt-0.5 shrink-0"></svg>
-              <span class="font-semibold">{{ t('complete.ready') }}.</span>
             }
-            <span>{{ t('complete.whenReady') }}</span>
+            <span>
+              @if (ready()) {
+                <span class="font-semibold">{{ t('complete.ready') }}.</span>
+              }
+              {{ t('complete.whenReady') }}
+            </span>
           </p>
 
           @if (error()) {

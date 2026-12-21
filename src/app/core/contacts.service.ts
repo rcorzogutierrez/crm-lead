@@ -19,7 +19,7 @@ import { toDate } from './firestore-utils';
 import { FollowUpsService } from './followups.service';
 import { t } from './i18n/i18n';
 import { LeadsService } from './leads.service';
-import { ImportRow, customFromRow, rowMissing } from './contact-import';
+import { ImportRow, customFromRow, readyToCall } from './contact-import';
 import type { FieldDef } from './custom-fields';
 import { Contact, ContactDraft, ContactStats, Lead, isClosed, wonDate } from './models';
 import { teamQuery } from './team-query';
@@ -166,6 +166,31 @@ export class ContactsService {
       }, 2000);
       onCleanup(() => clearTimeout(timer));
     });
+
+    // Los por completar que ya tienen teléfono pasan a "por llamar" (ver `promoteReady`).
+    effect((onCleanup) => {
+      if (this.loading() || this.live.error()) return;
+      const contacts = this.contacts();
+      if (!contacts.some((c) => c.toComplete && readyToCall(c))) return;
+      const id = setTimeout(() => void this.promoteReady(contacts).catch((err) => console.error(err)), 1000);
+      onCleanup(() => clearTimeout(id));
+    });
+  }
+
+  /**
+   * Contactos por completar que ya tienen teléfono (cargados o completados cuando además hacía
+   * falta la persona): pasan a "por llamar". Cada uno mueve los suyos; el admin, todos. Solo
+   * escribe los que cambian, así que tras la primera pasada no hace nada.
+   */
+  private async promoteReady(contacts: Contact[]): Promise<void> {
+    const uid = this.auth.uid();
+    const admin = this.auth.isAdmin();
+    const ready = contacts.filter((c) => c.toComplete && !c.archived && readyToCall(c) && (admin || c.assigneeId === uid));
+    for (let i = 0; i < ready.length; i += 400) {
+      const batch = writeBatch(this.db);
+      for (const c of ready.slice(i, i + 400)) batch.update(this.tenant.doc('contacts', c.id), { toComplete: false, toCall: true });
+      await batch.commit();
+    }
   }
 
   summary(contactId: string | null): ContactSummary {
@@ -398,7 +423,7 @@ export class ContactsService {
   /**
    * Carga las filas de un listado como contactos nuevos de `assigneeId` (un vendedor, siempre
    * a su nombre). Ninguno lleva negocio todavía: aún no se sabe si sirven. Los que traen
-   * teléfono y persona quedan "por llamar"; el resto, "por completar".
+   * teléfono quedan "por llamar" (la persona se pregunta al llamar); el resto, "por completar".
    * Va en lotes de 100 para no pasar el límite de las reglas. Devuelve cuántos entraron.
    */
   async importRows(
@@ -412,8 +437,7 @@ export class ContactsService {
     for (let i = 0; i < rows.length; i += 100) {
       const batch = writeBatch(this.db);
       for (const r of rows.slice(i, i + 100)) {
-        const m = rowMissing(r);
-        const complete = !m.phone && !m.person;
+        const complete = readyToCall(r);
         const custom = customFromRow(r, customDefs).values;
         batch.set(doc(this.tenant.col('contacts')), {
           statsV: STATS_VERSION,
@@ -445,15 +469,15 @@ export class ContactsService {
   }
 
   /**
-   * Guarda lo que se encontró de un contacto por completar. Con teléfono y persona pasa a
-   * "por llamar". Devuelve si quedó listo para llamar.
+   * Guarda lo que se encontró de un contacto por completar. Con teléfono pasa a "por llamar",
+   * aunque falte la persona. Devuelve si quedó listo para llamar.
    */
   async complete(contact: Contact, found: { person: string; phone: string; email: string }): Promise<boolean> {
     const person = found.person.trim();
     const phone = normalizePhone(found.phone);
     // El negocio es el nombre que traía mientras faltaba la persona.
     const business = contact.company.trim() || contact.name;
-    const ready = !!person && !!phone;
+    const ready = readyToCall({ phone });
     await updateDoc(this.tenant.doc('contacts', contact.id), {
       name: person || business,
       company: person ? business : '',
@@ -463,6 +487,16 @@ export class ContactsService {
       updatedAt: serverTimestamp(),
     });
     return ready;
+  }
+
+  /**
+   * La persona con quien hablar, apuntada desde "Por llamar" (el contacto entró solo con el
+   * teléfono). El negocio pasa a `company`, como al completarlo.
+   */
+  setPerson(contact: Contact, person: string): Promise<void> {
+    const name = person.trim();
+    const business = contact.company.trim() || contact.name;
+    return updateDoc(this.tenant.doc('contacts', contact.id), { name, company: business, updatedAt: serverTimestamp() });
   }
 
   /** Llamada sin respuesta desde la cola: se apunta el intento y el contacto pasa al final. */

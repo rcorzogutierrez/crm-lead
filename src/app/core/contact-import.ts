@@ -240,24 +240,32 @@ export function rowMissing(r: Pick<ImportRow, 'person' | 'phone'>): Missing {
   return { phone: !r.phone.trim(), person: !r.person.trim() };
 }
 
+/**
+ * Con teléfono ya se le puede llamar: la persona con quien hablar se pregunta en la llamada
+ * (decidido con Rafa, 21 dic 2026). Sin teléfono queda por completar.
+ */
+export function readyToCall(r: { phone: string }): boolean {
+  return !!r.phone.trim();
+}
+
 /** Qué le falta a un contacto marcado como por completar (ver `Contact.toComplete`). */
 export function contactMissing(c: Pick<Contact, 'toComplete' | 'phone' | 'company'>): Missing {
   if (!c.toComplete) return { phone: false, person: false };
   return { phone: !c.phone.trim(), person: !c.company.trim() };
 }
 
-/** Clave de la etiqueta que dice qué falta ("Falta el teléfono"…), o null si no falta nada. */
-export function missingKey(m: Missing): 'complete.missingBoth' | 'complete.missingPhone' | 'complete.missingPerson' | null {
-  if (m.phone && m.person) return 'complete.missingBoth';
-  if (m.phone) return 'complete.missingPhone';
-  if (m.person) return 'complete.missingPerson';
-  return null;
+/**
+ * Clave de la etiqueta que dice qué falta, o null si no falta nada. Solo cuenta el teléfono:
+ * sin persona ya se le puede llamar (ver `readyToCall`).
+ */
+export function missingKey(m: Missing): 'complete.missingPhone' | null {
+  return m.phone ? 'complete.missingPhone' : null;
 }
 
 /**
  * Decide qué pasa con cada fila: sin nombre se salta; si ya existe un contacto con el mismo
  * email, teléfono o (nombre + dirección), o se repite dentro del propio listado, es duplicado;
- * si no, entra listo para llamar o por completar.
+ * si no, entra listo para llamar (con teléfono) o por completar.
  */
 export function planImport(
   rows: ImportRow[],
@@ -269,8 +277,7 @@ export function planImport(
     const match = seen.find((c) => sameContact(c, row)) ?? null;
     if (match) return { row, fate: 'duplicate', match: { id: match.id, name: match.name, company: match.company } };
     seen.push({ id: '', name: row.business, company: row.person ? row.business : '', email: row.email, phone: row.phone, address: row.address });
-    const m = rowMissing(row);
-    return { row, fate: m.phone || m.person ? 'toComplete' : 'ready', match: null };
+    return { row, fate: readyToCall(row) ? 'ready' : 'toComplete', match: null };
   });
 }
 

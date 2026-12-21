@@ -74,12 +74,12 @@ export interface Contact {
   assigneeId: string;
   notes: string;
   /**
-   * Cargado de un listado y aún sin los datos para llamarle (teléfono y persona de contacto).
-   * Mientras le falte la persona, `name` guarda el nombre del negocio y `company` va vacío.
+   * Cargado de un listado y aún sin teléfono para llamarle. Mientras le falte la persona
+   * (también ya en "Por llamar"), `name` guarda el nombre del negocio y `company` va vacío.
    */
   toComplete: boolean;
   /**
-   * Del listado, con teléfono y persona, y aún sin saber si sirve: se llama desde la cola
+   * Del listado, con teléfono (la persona puede faltar), y aún sin saber si sirve: se llama desde la cola
    * "Por llamar". Si le interesa se le abre un negocio (y deja de estar por llamar).
    */
   toCall: boolean;
