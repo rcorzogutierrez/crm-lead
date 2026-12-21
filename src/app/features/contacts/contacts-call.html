@@ -30,26 +30,7 @@
     </div>
   } @else if (current(); as c) {
     <div class="mt-6 grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-      <nav class="sheet overflow-hidden max-lg:hidden" [attr.aria-label]="t('call.title')">
-        <ul class="max-h-[70vh] divide-y divide-rule overflow-y-auto">
-          @for (q of queue(); track q.id) {
-            <li>
-              <button
-                type="button"
-                class="block w-full px-4 py-2.5 text-left transition-colors hover:bg-pen-soft/50 aria-[current=true]:bg-pen-soft"
-                [attr.aria-current]="q.id === c.id"
-                (click)="go(q)"
-              >
-                <span class="block truncate text-sm font-semibold">{{ q.company || q.name }}</span>
-                <span class="block truncate text-xs text-ink-3">
-                  {{ q.company ? q.name : t('call.noPerson') }}
-                  @if (q.callAttempts) { · {{ t('call.noAnswer') }} ×{{ q.callAttempts }} }
-                </span>
-              </button>
-            </li>
-          }
-        </ul>
-      </nav>
+      <app-queue-nav [items]="queue()" [currentId]="c.id" [label]="t('call.title')" [sub]="queueSub" (pick)="go($event)" />
 
       <section class="sheet min-w-0" aria-labelledby="call-name">
         <div class="border-b border-rule px-5 pt-4 pb-4">

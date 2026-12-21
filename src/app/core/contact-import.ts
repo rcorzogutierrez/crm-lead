@@ -5,7 +5,7 @@
 import { CustomValues, FieldDef, fromInput, isIsoDate } from './custom-fields';
 import type { Contact } from './models';
 import { t } from './i18n/i18n';
-import { isEmail, normEmail, normalizeText, samePhone } from './text';
+import { isEmail, normEmail, normalizeText, phoneDigits, samePhone } from './text';
 
 /** Datos fijos del contacto a los que puede ir una columna. */
 export type BaseImportField = 'skip' | 'business' | 'person' | 'phone' | 'email' | 'address' | 'notes';
@@ -302,4 +302,16 @@ function sameContact(c: Pick<Contact, 'name' | 'company' | 'email' | 'phone' | '
   if (!names.includes(key(r.business))) return false;
   // Mismo nombre: es el mismo si la dirección coincide o si alguno no la tiene.
   return !r.address || !c.address || key(c.address) === key(r.address);
+}
+
+/**
+ * Buscar en una cola del listado: el negocio, la persona, la dirección y el email, sin
+ * mayúsculas ni acentos; el teléfono por dígitos (desde 3). Vacío = todos.
+ */
+export function queueMatch(c: Pick<Contact, 'name' | 'company' | 'address' | 'email' | 'phone'>, query: string): boolean {
+  const q = normalizeText(query.trim());
+  if (!q) return true;
+  const digits = phoneDigits(query);
+  if (digits.length >= 3 && phoneDigits(c.phone ?? '').includes(digits)) return true;
+  return normalizeText([c.company, c.name, c.address, c.email].filter(Boolean).join(' ')).includes(q);
 }

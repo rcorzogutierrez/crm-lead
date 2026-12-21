@@ -9,6 +9,7 @@ import {
   missingKey,
   parseDelimited,
   planImport,
+  queueMatch,
   who,
 } from './contact-import';
 
@@ -166,5 +167,28 @@ describe('who', () => {
   });
   it('un particular fuera de las colas es una persona sin empresa', () => {
     expect(who({ ...base, name: 'María Pérez', toCall: false })).toEqual({ person: 'María Pérez', business: '' });
+  });
+});
+
+describe('queueMatch', () => {
+  const c = { name: 'Bodega La Única', company: '', address: '150 NW 36th St, Miami', email: 'hola@launica.com', phone: '+13055589114' };
+  it('vacío o con espacios = todos', () => {
+    expect(queueMatch(c, '')).toBe(true);
+    expect(queueMatch(c, '   ')).toBe(true);
+  });
+  it('nombre sin mayúsculas ni acentos, y por partes', () => {
+    expect(queueMatch(c, 'la unica')).toBe(true);
+    expect(queueMatch(c, 'BODEGA')).toBe(true);
+    expect(queueMatch(c, 'capital')).toBe(false);
+  });
+  it('dirección, email y persona', () => {
+    expect(queueMatch(c, '36th')).toBe(true);
+    expect(queueMatch(c, 'launica.com')).toBe(true);
+    expect(queueMatch({ ...c, company: 'Key Foods', name: 'Ana Pérez' }, 'perez')).toBe(true);
+  });
+  it('teléfono por dígitos, escrito con formato', () => {
+    expect(queueMatch(c, '(305) 558')).toBe(true);
+    expect(queueMatch(c, '558-9114')).toBe(true);
+    expect(queueMatch({ ...c, phone: '' }, '9114')).toBe(false);
   });
 });
