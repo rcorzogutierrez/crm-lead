@@ -1,0 +1,244 @@
+<div class="page page-narrow">
+  <h1 class="page-title">{{ t('nav.settings') }}</h1>
+  <p class="mt-1 max-w-prose text-ink-2" aria-live="polite">{{ summary() }}</p>
+  <app-section-tabs class="mt-3 block" [tabs]="settingsTabs" label="settings.views" />
+
+  @if (fields.error(); as err) {
+    <p class="alert-error mt-8" role="alert">{{ err }}</p>
+  }
+
+  @for (s of sections; track s.target) {
+    <section class="mt-8" [attr.aria-labelledby]="'sec-' + s.target">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div class="min-w-0">
+          <h2 [id]="'sec-' + s.target" class="section-title">{{ t(s.title) }}</h2>
+          <p class="mt-1 max-w-prose text-xs text-ink-3">{{ t(s.hint) }}</p>
+        </div>
+        @if (!isNewFor(s.target)) {
+          <button type="button" class="btn-secondary btn-sm" [id]="'new-' + s.target" [disabled]="busy()" (click)="startNew(s.target)">
+            <svg lucidePlus [size]="14"></svg>
+            {{ t('fields.new') }}
+          </button>
+        }
+      </div>
+
+      @if (fields.loading()) {
+        <div class="sheet mt-2 space-y-2 p-4" aria-hidden="true">
+          @for (i of [1, 2]; track i) {
+            <div class="h-12 animate-pulse rounded bg-sheet-2"></div>
+          }
+        </div>
+      } @else if (list(s.target).length) {
+        <ul class="sheet mt-2 divide-y divide-rule">
+          @for (f of list(s.target); track f.id) {
+            @if (isEditing(f)) {
+              <li class="p-4">
+                <ng-container [ngTemplateOutlet]="editor" />
+              </li>
+            } @else {
+              <li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+                <span class="grid size-8 shrink-0 place-items-center rounded-md bg-sheet-2 text-ink-2">
+                  <app-field-type-icon [type]="f.type" />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="flex flex-wrap items-center gap-x-1.5 font-semibold" [class.text-ink-2]="f.archived">
+                    <span class="break-words">{{ f.label }}</span>
+                    @if (f.archived) {
+                      <span class="inline-flex h-5 items-center rounded border border-rule-strong px-1.5 text-xs font-semibold text-ink-2">{{ t('fields.archivedTag') }}</span>
+                    }
+                  </p>
+                  <p class="text-xs text-ink-2">{{ meta(f) }}</p>
+                  @if (!f.archived && (f.alertDays !== null || f.showInList)) {
+                    <p class="mt-1 flex flex-wrap gap-1.5">
+                      @if (f.alertDays !== null) {
+                        <span class="inline-flex h-6 items-center gap-1 rounded-md border border-highlight bg-highlight-soft px-2 text-xs font-semibold text-ink">
+                          <svg lucideBell [size]="12" aria-hidden="true"></svg>
+                          {{ t('fields.alertTag', { n: f.alertDays }) }}
+                        </span>
+                      }
+                      @if (f.showInList) {
+                        <span class="inline-flex h-6 items-center gap-1 rounded-md bg-sheet-2 px-2 text-xs font-semibold text-ink-2">
+                          <svg lucideColumns3 [size]="12" aria-hidden="true"></svg>
+                          {{ t('fields.columnTag') }}
+                        </span>
+                      }
+                    </p>
+                  }
+                </div>
+                <div class="flex w-full flex-wrap items-center gap-1 pl-11 sm:w-auto sm:pl-0">
+                  @if (f.archived) {
+                    <button type="button" class="btn-ghost btn-sm" [id]="'restore-' + f.id" [disabled]="busy()" (click)="setArchived(f, false)">
+                      <svg lucideArchiveRestore [size]="14"></svg>
+                      {{ t('fields.restore') }}
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="btn-ghost btn-icon btn-sm"
+                      [id]="'up-' + f.id"
+                      [disabled]="busy() || !canMove(f, -1)"
+                      [attr.aria-label]="t('fields.moveUp', { name: f.label })"
+                      [title]="t('fields.moveUp', { name: f.label })"
+                      (click)="move(f, -1)"
+                    >
+                      <svg lucideArrowUp [size]="16"></svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-ghost btn-icon btn-sm"
+                      [id]="'down-' + f.id"
+                      [disabled]="busy() || !canMove(f, 1)"
+                      [attr.aria-label]="t('fields.moveDown', { name: f.label })"
+                      [title]="t('fields.moveDown', { name: f.label })"
+                      (click)="move(f, 1)"
+                    >
+                      <svg lucideArrowDown [size]="16"></svg>
+                    </button>
+                    <button type="button" class="btn-ghost btn-sm" [id]="'archive-' + f.id" [disabled]="busy()" (click)="setArchived(f, true)">
+                      <svg lucideArchive [size]="14"></svg>
+                      {{ t('fields.archive') }}
+                    </button>
+                    <button type="button" class="btn-ghost btn-sm text-pen" [id]="'edit-' + f.id" [disabled]="busy()" (click)="startEdit(f)">
+                      {{ t('svc.editShort') }}
+                    </button>
+                  }
+                </div>
+              </li>
+            }
+          }
+        </ul>
+      } @else if (!isNewFor(s.target)) {
+        <p class="sheet mt-2 px-4 py-4 text-sm text-ink-2">{{ t(s.empty) }}</p>
+      }
+
+      @if (isNewFor(s.target)) {
+        <div class="sheet mt-3 p-4">
+          <ng-container [ngTemplateOutlet]="editor" />
+        </div>
+      }
+    </section>
+  }
+
+  <p class="mt-6 max-w-prose text-xs text-ink-3">{{ t('fields.footnote') }}</p>
+</div>
+
+<ng-template #editor>
+  @if (editing(); as e) {
+    <form class="space-y-5" novalidate [attr.aria-label]="e.isNew ? t('fields.new') : t('fields.editOf', { name: e.def.label })" (submit)="save($event)" (keydown.escape)="cancel()">
+      <p class="font-bold">{{ e.isNew ? t(e.def.target === 'sale' ? 'fields.newSale' : 'fields.newContact') : t('fields.editOf', { name: e.def.label }) }}</p>
+
+      <div>
+        <label class="field-label" for="field-label">{{ t('fields.label') }}</label>
+        <input
+          id="field-label"
+          class="input"
+          autocomplete="off"
+          [attr.maxlength]="maxLabel"
+          [placeholder]="t(e.def.target === 'sale' ? 'fields.labelPhSale' : 'fields.labelPhContact')"
+          [value]="e.def.label"
+          (input)="patch({ label: $any($event.target).value })"
+        />
+      </div>
+
+      <div>
+        <p class="field-label" id="field-type-label">{{ t('fields.type') }}</p>
+        @if (e.isNew) {
+          <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-labelledby="field-type-label">
+            @for (ty of types; track ty.id) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="e.def.type === ty.id"
+                (click)="patch({ type: ty.id })"
+                class="inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[0.8125rem] font-semibold transition-colors"
+                [class]="e.def.type === ty.id ? 'border-pen bg-pen-soft text-pen-strong' : 'border-rule-strong bg-sheet text-ink-2 hover:text-ink'"
+              >
+                <app-field-type-icon [type]="ty.id" [size]="14" />
+                {{ t(ty.label) }}
+              </button>
+            }
+          </div>
+        } @else {
+          <p class="flex items-center gap-1.5 text-sm">
+            <app-field-type-icon [type]="e.def.type" [size]="14" class="text-ink-2" />
+            {{ typeLabel(e.def.type) }}
+            <span class="text-xs text-ink-3">· {{ t('fields.typeFixed') }}</span>
+          </p>
+        }
+      </div>
+
+      @if (e.def.type === 'select') {
+        <div>
+          <label class="field-label" for="field-options">{{ t('fields.options') }}</label>
+          <textarea id="field-options" class="input" rows="4" [placeholder]="t('fields.optionsPh')" [value]="e.options" (input)="patchEditing({ options: $any($event.target).value })"></textarea>
+          <p class="mt-1 text-xs text-ink-3">{{ t('fields.optionsHint') }}</p>
+        </div>
+      }
+
+      @if (e.def.target === 'sale') {
+        <fieldset>
+          <legend class="field-label">{{ t('fields.askedIn') }}</legend>
+          <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            <label class="flex min-h-8 items-center gap-2">
+              <input type="radio" name="field-scope" class="size-4" [checked]="!e.someServices" (change)="patchEditing({ someServices: false })" />
+              {{ t('fields.allSales') }}
+            </label>
+            <label class="flex min-h-8 items-center gap-2">
+              <input type="radio" name="field-scope" class="size-4" [checked]="e.someServices" (change)="patchEditing({ someServices: true })" />
+              {{ t('fields.someServices') }}
+            </label>
+          </div>
+          @if (e.someServices) {
+            <div class="mt-2 grid grid-cols-1 gap-x-4 rounded-lg border border-rule bg-paper px-3 py-2 sm:grid-cols-2">
+              @for (svc of catalog.active(); track svc.id) {
+                <label class="flex min-h-8 items-center gap-2 text-sm">
+                  <input type="checkbox" class="size-4" [checked]="e.def.services.includes(svc.id)" (change)="toggleService(svc.id, $any($event.target).checked)" />
+                  <span class="min-w-0 truncate">{{ svc.name }}</span>
+                </label>
+              } @empty {
+                <p class="py-1 text-sm text-ink-2">{{ t('fields.noServices') }}</p>
+              }
+            </div>
+          }
+        </fieldset>
+      }
+
+      <div class="space-y-1 text-sm">
+        @if (e.def.type === 'date') {
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <label class="flex min-h-8 items-center gap-2 font-medium">
+              <input type="checkbox" class="size-4" [checked]="e.alertOn" (change)="patchEditing({ alertOn: $any($event.target).checked })" />
+              {{ t('fields.alertOn') }}
+            </label>
+            @if (e.alertOn) {
+              <label class="sr-only" for="field-days">{{ t('fields.alertDaysLabel') }}</label>
+              <input id="field-days" class="input h-8 w-20 tabular" inputmode="numeric" [value]="e.alertDays" (input)="patchEditing({ alertDays: $any($event.target).value })" />
+              <span class="text-ink-2">{{ t('fields.alertDaysAfter') }}</span>
+            }
+          </div>
+          @if (e.alertOn) {
+            <p class="text-xs text-ink-3">{{ t('fields.alertExplain') }}</p>
+          }
+        }
+        <label class="flex min-h-8 items-center gap-2 font-medium">
+          <input type="checkbox" class="size-4" [checked]="e.def.required" (change)="patch({ required: $any($event.target).checked })" />
+          {{ t(e.def.target === 'sale' ? 'fields.requiredSale' : 'fields.requiredContact') }}
+        </label>
+        <label class="flex min-h-8 items-center gap-2 font-medium">
+          <input type="checkbox" class="size-4" [checked]="e.def.showInList" (change)="patch({ showInList: $any($event.target).checked })" />
+          {{ t(e.def.target === 'sale' ? 'fields.columnSale' : 'fields.columnContact') }}
+        </label>
+      </div>
+
+      @if (error(); as err) {
+        <p class="text-sm font-medium text-ribbon" role="alert">{{ err }}</p>
+      }
+      <div class="flex flex-wrap justify-end gap-2 border-t border-rule pt-3">
+        <button type="button" class="btn-ghost btn-sm" [disabled]="busy()" (click)="cancel()">{{ t('common.cancel') }}</button>
+        <button type="submit" class="btn-primary btn-sm" [disabled]="busy()">
+          {{ busy() ? t('common.saving') : e.isNew ? t('fields.create') : t('common.save') }}
+        </button>
+      </div>
+    </form>
+  }
+</ng-template>

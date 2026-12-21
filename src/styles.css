@@ -248,6 +248,27 @@
     @apply mt-1 text-[0.8125rem] font-medium text-ribbon;
   }
 
+  /* Cuánto falta para una fecha con aviso (campos personalizados): vencida en cinta roja,
+     dentro del aviso en resaltador, más lejos solo texto. Siempre dice los días, no solo el color. */
+  .due-tag {
+    @apply inline-flex h-5 items-center rounded px-1.5 text-xs font-semibold whitespace-nowrap text-ink-2;
+  }
+  .due-tag[data-state='past'] {
+    @apply bg-ribbon text-white;
+  }
+  .due-tag[data-state='later'] {
+    @apply px-0 font-medium text-ink-3;
+  }
+  .due-tag[data-state='soon'] {
+    @apply border border-highlight bg-highlight-soft text-ink;
+  }
+
+  /* Última columna fija de una tabla que se desliza de lado (el valor siempre a la vista). */
+  .sticky-end {
+    @apply sticky right-0;
+    box-shadow: -1px 0 0 var(--color-rule);
+  }
+
   /* Hoja de papel: superficie principal */
   .sheet {
     @apply rounded-page border border-rule bg-sheet shadow-page;

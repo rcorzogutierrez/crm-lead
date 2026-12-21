@@ -234,6 +234,12 @@
             <p class="text-sm text-ink-2">
               {{ value() ? t('capture.soldValue', { value: money(value()) }) : t('capture.soldNoValue') }}
             </p>
+            @if (saleFields().length) {
+              <div class="rounded-lg border border-rule bg-paper p-3">
+                <p class="mb-3 text-sm font-semibold">{{ t('close.saleFields') }}</p>
+                <app-custom-fields-form idPrefix="c-cf" [defs]="saleFields()" [(values)]="customRaw" [showErrors]="customErrors()" />
+              </div>
+            }
             <label class="flex min-h-8 items-center gap-2 text-sm font-medium">
               <input type="checkbox" class="size-4" [checked]="postSale()" (change)="postSale.set($any($event.target).checked)" />
               {{ t('close.postSale') }}

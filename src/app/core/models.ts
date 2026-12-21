@@ -1,3 +1,4 @@
+import type { CustomValues } from './custom-fields';
 import { I18nKey, t } from './i18n/i18n';
 import type { DealLine } from './deal-lines';
 
@@ -96,6 +97,8 @@ export interface Contact {
   /** Archivado por un admin: ya no se trabaja, se oculta de la lista pero conserva su historial. */
   archived: boolean;
   archivedAt: Date | null;
+  /** Valores de los campos personalizados del contacto (Ajustes → Campos), por clave de campo. */
+  custom: CustomValues;
 }
 
 export interface ContactStats {
@@ -223,6 +226,8 @@ export interface Lead {
   lostAt: Date | null;
   /** Factura vigente de la venta (`invoices/{id}`); null si no se ha facturado o se anuló. */
   invoiceId: string | null;
+  /** Valores de los campos personalizados de la venta (Ajustes → Campos), por clave de campo. */
+  custom: CustomValues;
   /** Solo los que entraron por un sitio web. */
   origin?: LeadOrigin | null;
 }

@@ -767,6 +767,45 @@ describe('Validación al editar', () => {
   });
 });
 
+describe('Campos personalizados (meta/fields y custom)', () => {
+  const fields = [{ id: 'fpoliza', label: 'Nº de póliza', type: 'text', target: 'sale', options: [], required: true, services: [], alertDays: null, showInList: true, archived: false }];
+  const many = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`f${i}`, `valor ${i}`]));
+
+  it('todos leen la definición; solo un admin la cambia', async () => {
+    await seed({ 'meta/fields': { fields } });
+    await assertSucceeds(getDoc(doc(db(LUIS), 'meta/fields')));
+    await assertFails(setDoc(doc(db(LUIS), 'meta/fields'), { fields: [] }));
+    await assertSucceeds(setDoc(doc(db(ANA), 'meta/fields'), { fields, updatedAt: serverTimestamp(), updatedBy: ANA }));
+    await assertFails(setDoc(doc(db(ANA), 'meta/fields'), { fields, otro: 1 }));
+    await assertFails(setDoc(doc(db(ANA), 'meta/fields'), { fields: 'no es lista' }));
+    await assertFails(setDoc(doc(db(ANA), 'meta/fields'), { fields: Array.from({ length: 41 }, () => fields[0]) }));
+  });
+
+  it('el contacto guarda sus valores en un mapa', async () => {
+    const ref = doc(db(LUIS), 'contacts/c2');
+    await assertSucceeds(updateDoc(ref, { custom: { fidioma: 'Español', fnac: '1981-06-09', fvip: true } }));
+    await assertSucceeds(updateDoc(ref, { custom: many(40) }));
+    await assertFails(updateDoc(ref, { custom: many(41) }));
+    await assertFails(updateDoc(ref, { custom: 'Español' }));
+  });
+
+  it('la venta guarda sus valores, también ganada y con cuatro servicios', async () => {
+    await seed({ 'services/tour': { name: 'Tour', description: '', price: 180, unit: 'persona', active: true } });
+    const tourLine = { serviceId: 'tour', serviceName: 'Tour', quantity: 1, unitPrice: 180, ack: null };
+    const extras = [tourLine, tourLine, tourLine];
+    // El caso más caro de las reglas de leads: venta con cuatro servicios y sus campos.
+    await assertSucceeds(
+      setDoc(doc(db(LUIS), 'leads/n'), lead(LUIS, { stage: 'won', extras, value: 2060 + 3 * 185.4, custom: many(40) })),
+    );
+    await assertFails(setDoc(doc(db(LUIS), 'leads/n2'), lead(LUIS, { custom: ['PG-1'] })));
+    await seed({ 'leads/luis-won': lead(LUIS, { stage: 'won' }) });
+    await assertSucceeds(updateDoc(doc(db(LUIS), 'leads/luis-won'), { custom: { fpoliza: 'PG-4418', frenueva: '2027-03-14' } }));
+    // Editar una venta de cuatro servicios con sus campos sigue cabiendo en el tope de cálculo.
+    await seed({ 'leads/luis-big': lead(LUIS, { stage: 'won', extras, value: 2060 + 3 * 185.4, custom: many(40) }) });
+    await assertSucceeds(updateDoc(doc(db(LUIS), 'leads/luis-big'), { custom: many(40), notes: 'renovada' }));
+  });
+});
+
 describe('Venta ganada: solo un admin la reabre o la borra', () => {
   beforeEach(async () => {
     await seed({ 'leads/luis-won': lead(LUIS, { stage: 'won' }) });

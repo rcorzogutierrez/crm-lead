@@ -12,7 +12,7 @@ export interface SectionTab {
   count?: () => number;
 }
 
-/** Vistas de una misma sección del menú (Negocios: lista / tablero; Ajustes: servicios / equipo / empresa / sitios web / registro). */
+/** Vistas de una misma sección del menú (Negocios: lista / tablero; Ajustes: catálogo / equipo / empresa / campos / sitios web / registro). */
 @Component({
   selector: 'app-section-tabs',
   imports: [RouterLink, RouterLinkActive],
@@ -56,6 +56,7 @@ export const SETTINGS_TABS: readonly SectionTab[] = [
   { path: '/services', label: 'nav.services' },
   { path: '/team', label: 'nav.team' },
   { path: '/company', label: 'nav.company' },
+  { path: '/fields', label: 'nav.fields', admin: true },
   { path: '/sites', label: 'nav.sites', admin: true },
   { path: '/deletions', label: 'nav.deletions', admin: true },
 ];

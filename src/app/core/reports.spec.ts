@@ -17,6 +17,7 @@ function lead(p: Partial<Lead>): Lead {
     lostCode: null,
     extras: [],
     invoiceId: null,
+    custom: {},
     nextFollowUpAt: null,
     lastContactAt: null,
     createdBy: 'u1',

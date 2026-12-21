@@ -21,6 +21,7 @@ function lead(tenantId: string, p: Partial<Lead>): PlatformLead {
     lostCode: null,
     extras: [],
     invoiceId: null,
+    custom: {},
     nextFollowUpAt: null,
     lastContactAt: null,
     createdBy: 'u1',

@@ -34,6 +34,10 @@ import { FollowUpItem } from '../../shared/followup-item';
 import { StageBadge } from '../../shared/stage-badge';
 import { UnsavedChanges } from '../../core/unsaved-changes';
 import { contactMissing, missingKey } from '../../core/contact-import';
+import { FieldDef, dueInfo, formatValue, fromInput, invalidInput, mergeValues, missingRequired, toInput } from '../../core/custom-fields';
+import { FieldsService } from '../../core/fields.service';
+import { CustomFieldsForm } from '../../shared/custom-fields-form';
+import { CustomValuesList } from '../../shared/custom-values';
 
 
 interface HistoryEntry extends Activity {
@@ -61,6 +65,8 @@ interface HistoryEntry extends Activity {
     LucideArchive,
     LucideArchiveRestore,
     LucideListChecks,
+    CustomFieldsForm,
+    CustomValuesList,
   ],
   templateUrl: './contact-detail.html',
 })
@@ -78,6 +84,7 @@ export class ContactDetail {
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  protected readonly fields = inject(FieldsService);
 
   protected readonly t = t;
   protected readonly lostLabel = lostReasonLabel;
@@ -109,6 +116,13 @@ export class ContactDetail {
     return !this.needsTyping() || (!!name && this.typed().trim().toLocaleLowerCase() === name);
   });
   protected readonly editing = signal(false);
+
+  /** Campos propios de la empresa en el contacto: lo escrito al editar y lo que había al abrir. */
+  protected readonly customRaw = signal<Record<string, string>>({});
+  private readonly customStart = signal('');
+  protected readonly customErrors = signal(false);
+  /** Campos de la venta marcados como columna: se ven en "Servicios comprados". */
+  protected readonly saleColumns = computed(() => this.fields.sale().filter((f) => f.showInList));
 
   /** Qué le falta a un contacto del listado ("falta el teléfono"…), en minúsculas para la frase. */
   protected missingLabel(c: Contact): string {
@@ -142,7 +156,7 @@ export class ContactDetail {
   });
 
   constructor() {
-    inject(UnsavedChanges).watch(() => this.editing() && this.f().dirty());
+    inject(UnsavedChanges).watch(() => this.editing() && (this.f().dirty() || JSON.stringify(this.customRaw()) !== this.customStart()));
     effect((onCleanup) => {
       this.leadIds();
       const s = untracked(() => this.summary());
@@ -158,6 +172,11 @@ export class ContactDetail {
     if (!c) return;
     this.model.set({ name: c.name, company: c.company, email: c.email, phone: c.phone, address: c.address, assigneeId: c.assigneeId, notes: c.notes });
     this.f().reset();
+    const raw: Record<string, string> = {};
+    for (const def of this.fields.contact()) raw[def.id] = toInput(def, c.custom[def.id]);
+    this.customRaw.set(raw);
+    this.customStart.set(JSON.stringify(raw));
+    this.customErrors.set(false);
     this.editing.set(true);
   }
 
@@ -165,9 +184,18 @@ export class ContactDetail {
     event.preventDefault();
     const c = this.contact();
     if (!c) return;
+    const defs = this.fields.contact();
+    const raw = this.customRaw();
+    const next: Record<string, ReturnType<typeof fromInput>> = {};
+    for (const def of defs) next[def.id] = fromInput(def, raw[def.id] ?? '');
+    const custom = mergeValues(c.custom, defs, next);
+    if (defs.some((def) => invalidInput(def, raw[def.id] ?? '')) || missingRequired(defs, custom).length) {
+      this.customErrors.set(true);
+      return;
+    }
     await submit(this.f, async () => {
       try {
-        await this.contacts.update(c, this.model());
+        await this.contacts.update(c, this.model(), defs.length ? custom : undefined);
         this.editing.set(false);
         this.toast.show(t('detail.saved'));
       } catch (err) {
@@ -264,4 +292,11 @@ export class ContactDetail {
     return a.body;
   }
   protected full = fullLabel;
+
+  protected fieldValue(def: FieldDef, l: Lead): string {
+    return formatValue(def, l.custom[def.id]);
+  }
+  protected fieldDue(def: FieldDef, l: Lead) {
+    return dueInfo(def, l.custom[def.id], this.clock.now());
+  }
 }

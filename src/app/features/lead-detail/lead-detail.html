@@ -242,6 +242,31 @@
           </div>
         </section>
 
+        <!-- Datos de la venta (campos propios de la empresa, Ajustes → Campos) -->
+        @if (lead.stage === 'won' && saleFields().length) {
+          <section aria-labelledby="sale-fields-title">
+            <div class="flex items-baseline justify-between gap-3">
+              <h2 id="sale-fields-title" class="section-title">{{ t('detail.saleFields') }}</h2>
+              @if (!cfEditing()) {
+                <button type="button" id="sale-fields-edit" class="btn-ghost btn-sm text-pen" (click)="startCustomEdit()">{{ t('svc.editShort') }}</button>
+              }
+            </div>
+            @if (cfEditing()) {
+              <form id="sale-fields-form" class="sheet mt-2 space-y-4 p-4" novalidate (submit)="saveCustom($event)" (keydown.escape)="cancelCustomEdit()">
+                <app-custom-fields-form idPrefix="d-cf" [defs]="saleFields()" [(values)]="cfRaw" [columns]="2" [showErrors]="cfErrors()" />
+                <div class="flex justify-end gap-2 border-t border-rule pt-3">
+                  <button type="button" class="btn-ghost btn-sm" [disabled]="cfSaving()" (click)="cancelCustomEdit()">{{ t('common.cancel') }}</button>
+                  <button type="submit" class="btn-primary btn-sm" [disabled]="cfSaving()">{{ cfSaving() ? t('common.saving') : t('detail.saveChanges') }}</button>
+                </div>
+              </form>
+            } @else {
+              <dl class="sheet mt-2 grid grid-cols-1 gap-3 p-4 text-sm sm:grid-cols-3">
+                <app-custom-values [defs]="saleFields()" [values]="lead.custom" />
+              </dl>
+            }
+          </section>
+        }
+
         @if (lead.stage === 'won') {
           <app-deal-invoice [lead]="lead" />
         }

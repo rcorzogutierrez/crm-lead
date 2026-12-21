@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { AuthService } from './auth.service';
 import { DealState, initialStats, statsPatch } from './contact-stats';
+import { CustomValues, mapValues } from './custom-fields';
 import { FIRESTORE } from './firebase';
 import { TenantService } from './tenant.service';
 import { toDate } from './firestore-utils';
@@ -57,6 +58,7 @@ export function mapLead(id: string, d: DocumentData): Lead {
     wonAt: toDate(d['wonAt']),
     lostAt: toDate(d['lostAt']),
     invoiceId: typeof d['invoiceId'] === 'string' ? d['invoiceId'] : null,
+    custom: mapValues(d['custom']),
     origin: mapOrigin(d['origin']),
   };
 }
@@ -104,6 +106,8 @@ export interface NewLead {
   pricing: LeadPricing | null;
   /** Primera próxima acción, guardada en el mismo batch para que el lead no nazca sin ella. */
   firstFollowUp?: { dueAt: Date; channel: ContactChannel; note: string } | null;
+  /** Vendido en el momento: los campos de la venta (Ajustes → Campos). */
+  custom?: CustomValues;
 }
 
 /** Cambio de precio de un lead abierto; `note` queda en el historial. */
@@ -214,6 +218,7 @@ export class LeadsService {
       nextFollowUpAt: next ? Timestamp.fromDate(next.dueAt) : null,
       lastContactAt: null,
       wonAt: input.stage === 'won' ? serverTimestamp() : null,
+      ...(input.custom && Object.keys(input.custom).length ? { custom: input.custom } : {}),
       createdBy: uid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -283,7 +288,16 @@ export class LeadsService {
    * Cambia de etapa y deja constancia en el historial. Cerrar (ganado o perdido) cancela en el
    * mismo batch los follow-ups pendientes del lead: un negocio cerrado no vuelve a salir en Hoy.
    */
-  async moveToStage(lead: Lead, to: Stage, lost: { code: LostCode | null; detail: string } | null = null): Promise<void> {
+  /**
+   * `custom`: al ganar, los campos de la venta (Ajustes → Campos) ya juntados con los que tenía;
+   * se guardan en el mismo lote que el cambio de etapa.
+   */
+  async moveToStage(
+    lead: Lead,
+    to: Stage,
+    lost: { code: LostCode | null; detail: string } | null = null,
+    custom: CustomValues | null = null,
+  ): Promise<void> {
     if (lead.stage === to) return;
     if (this.locked(lead)) throw new Error(this.lockMessage(lead));
     const after: DealState = { ...lead, stage: to };
@@ -300,6 +314,7 @@ export class LeadsService {
       wonAt: to === 'won' ? serverTimestamp() : null,
       lostAt: isLost ? serverTimestamp() : null,
       ...(closing ? { nextFollowUpAt: null } : {}),
+      ...(custom ? { custom } : {}),
       updatedAt: serverTimestamp(),
     });
     if (closing) {
@@ -315,6 +330,11 @@ export class LeadsService {
       createdAt: serverTimestamp(),
     });
     await batch.commit();
+  }
+
+  /** Guarda los campos personalizados de la venta (la ficha del negocio los edita). */
+  setCustom(lead: Lead, custom: CustomValues): Promise<void> {
+    return updateDoc(this.tenant.doc('leads', lead.id), { custom, updatedAt: serverTimestamp() });
   }
 
   /**

@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { AuthService } from './auth.service';
 import { STATS_VERSION } from './contact-stats';
+import { CustomValues, mapValues } from './custom-fields';
 import { CascadeCounts, DeletionsService, addCounts, cascadeDetail } from './deletions.service';
 import { FIRESTORE } from './firebase';
 import { TenantService } from './tenant.service';
@@ -50,6 +51,7 @@ function mapContact(id: string, d: DocumentData): Contact {
         : null,
     archived: d['archived'] === true,
     archivedAt: toDate(d['archivedAt']),
+    custom: mapValues(d['custom']),
   };
 }
 
@@ -260,7 +262,7 @@ export class ContactsService {
   }
 
   /** Actualiza el contacto y su copia en cada lead y follow-up pendiente. */
-  async update(contact: Contact, patch: ContactDraft): Promise<void> {
+  async update(contact: Contact, patch: ContactDraft, custom?: CustomValues): Promise<void> {
     const data = {
       name: patch.name.trim(),
       company: patch.company.trim(),
@@ -271,7 +273,7 @@ export class ContactsService {
       notes: patch.notes.trim(),
     };
     const batch = writeBatch(this.db);
-    batch.update(this.tenant.doc('contacts', contact.id), { ...data, updatedAt: serverTimestamp() });
+    batch.update(this.tenant.doc('contacts', contact.id), { ...data, ...(custom ? { custom } : {}), updatedAt: serverTimestamp() });
     const leads = this.leadsService.leads().filter((l) => l.contactId === contact.id);
     for (const l of leads) {
       batch.update(this.tenant.doc('leads', l.id), {
@@ -482,6 +484,7 @@ export class ContactsService {
           stats: null,
           archived: false,
           archivedAt: null,
+          custom: {},
         };
         known.push(match);
         ops.push({
