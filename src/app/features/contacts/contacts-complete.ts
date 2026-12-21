@@ -8,7 +8,7 @@ import { ContactsService } from '../../core/contacts.service';
 import { LeadsService } from '../../core/leads.service';
 import { firestoreErrorMessage } from '../../core/firestore-utils';
 import { t } from '../../core/i18n/i18n';
-import { ListTabs, listQueues } from './list-queues';
+import { ListTabs, QueueNav, listQueues } from './list-queues';
 import { MembersService } from '../../core/members.service';
 import { Contact } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
@@ -24,7 +24,7 @@ import { isEmail } from '../../core/text';
  */
 @Component({
   selector: 'app-contacts-complete',
-  imports: [PhoneInput, RouterLink, EmptyState, ListTabs, LucideArrowLeft, LucideCheck, LucideCopy, LucideMapPin, LucideTrash2],
+  imports: [PhoneInput, RouterLink, EmptyState, ListTabs, QueueNav, LucideArrowLeft, LucideCheck, LucideCopy, LucideMapPin, LucideTrash2],
   templateUrl: './contacts-complete.html',
 })
 export class ContactsComplete {
@@ -40,6 +40,8 @@ export class ContactsComplete {
   protected readonly t = t;
   protected readonly missingKey = missingKey;
   protected readonly contactMissing = contactMissing;
+  /** Segunda línea en la cola: lo que le falta. */
+  protected readonly queueSub = (q: Contact) => t(missingKey(contactMissing(q)) ?? 'complete.ready');
 
   private readonly personInput = viewChild<ElementRef<HTMLInputElement>>('personInput');
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });

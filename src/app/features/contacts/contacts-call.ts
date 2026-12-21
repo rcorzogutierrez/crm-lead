@@ -13,7 +13,7 @@ import { ToastService } from '../../core/toast.service';
 import { UiService } from '../../core/ui.service';
 import { EmptyState } from '../../shared/empty-state';
 import { telHref, whatsappHref } from '../../shared/contact-links';
-import { ListTabs, listQueues } from './list-queues';
+import { ListTabs, QueueNav, listQueues } from './list-queues';
 import { PhonePipe } from '../../shared/phone-pipe';
 
 /**
@@ -24,7 +24,7 @@ import { PhonePipe } from '../../shared/phone-pipe';
  */
 @Component({
   selector: 'app-contacts-call',
-  imports: [PhonePipe, RouterLink, EmptyState, ListTabs, LucideArrowLeft, LucideMapPin, LucideMessageCircle, LucidePhone],
+  imports: [PhonePipe, RouterLink, EmptyState, ListTabs, QueueNav, LucideArrowLeft, LucideMapPin, LucideMessageCircle, LucidePhone],
   templateUrl: './contacts-call.html',
 })
 export class ContactsCall {
@@ -36,6 +36,9 @@ export class ContactsCall {
   protected readonly members = inject(MembersService);
   protected readonly ui = inject(UiService);
   protected readonly t = t;
+  /** Segunda línea en la cola: la persona y las llamadas sin respuesta. */
+  protected readonly queueSub = (q: Contact) =>
+    (q.company ? q.name : t('call.noPerson')) + (q.callAttempts ? ` · ${t('call.noAnswer')} ×${q.callAttempts}` : '');
 
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly queue = listQueues().toCall;
