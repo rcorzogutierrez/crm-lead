@@ -1090,6 +1090,7 @@ export const es = {
   'stamp.yesterday': 'ayer {time}',
   'team.activeLeads': '{n} negocios activos',
   'team.already': 'Esa persona ya está en el equipo.',
+  'team.alreadyInvited': '{email} ya tiene una invitación pendiente con ese rol.',
   'team.currentSession': 'Sesión actual',
   'team.delete': 'Eliminar',
   'team.deleteConfirm': '¿Eliminar a {name} del equipo?',

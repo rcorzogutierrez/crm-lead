@@ -144,6 +144,19 @@ export class Team {
         this.toast.error(t('team.already'));
         return undefined;
       }
+      // Ya invitada: volver a crearla choca con las reglas (solo se cambia el rol), así que
+      // si pide otro rol se cambia el de la invitación pendiente.
+      const pending = this.members.invites().find((i) => i.email === mail.trim().toLowerCase());
+      if (pending) {
+        if (pending.role === role) {
+          this.toast.error(t('team.alreadyInvited', { email: pending.email }));
+          return undefined;
+        }
+        await this.setInviteRole(pending, role);
+        this.inviteModel.set({ email: '', role: 'member' });
+        this.inviteForm().reset();
+        return undefined;
+      }
       try {
         await this.members.invite(mail, role);
         this.toast.show(t('team.invited', { email: mail }));
