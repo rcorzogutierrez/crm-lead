@@ -148,11 +148,13 @@ export class ContactsComplete {
       return;
     }
     const next = this.nextAfter(c);
+    // El nombre se toma antes de guardar: al guardar, el contacto sale de la cola en el acto
+    // y `business()` ya apuntaría al primero de la cola, no a este.
+    const name = this.person().trim() || this.business();
     this.saving.set(true);
     this.error.set('');
     try {
       const ready = await this.contacts.complete(c, { person: this.person(), phone: this.phone(), email: this.email() });
-      const name = this.person().trim() || this.business();
       this.toast.show(ready ? t('complete.readyMsg', { name }) : t('complete.savedMsg', { name }));
       this.go(next);
     } catch (err) {
