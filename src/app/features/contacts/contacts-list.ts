@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideListChecks, LucidePhone, LucidePlus, LucideSearch, LucideUpload } from '@lucide/angular';
@@ -6,7 +6,7 @@ import { AuthService } from '../../core/auth.service';
 import { allPhones } from '../../core/contact-phones';
 import { ContactSummary, ContactsService, normalizeText, phoneDigits } from '../../core/contacts.service';
 import { CustomValues, FieldDef, FieldValue, dueInfo, formatValue } from '../../core/custom-fields';
-import { moneyLabel } from '../../core/dates';
+import { agoLabel, moneyLabel } from '../../core/dates';
 import { Clock } from '../../core/clock.service';
 import { FieldsService } from '../../core/fields.service';
 import { firestoreErrorMessage } from '../../core/firestore-utils';
@@ -21,6 +21,13 @@ import { DueChip } from '../../shared/due-chip';
 import { EmptyState } from '../../shared/empty-state';
 import { PhonePipe } from '../../shared/phone-pipe';
 
+/** Ya se le llamó y no contestó: sigue en Por llamar, a la espera de otro intento. */
+const noAnswer = (c: Contact) => c.toCall && !c.archived && c.callAttempts > 0;
+
+/** Por empresa y, dentro de ella, por persona: el negocio no cambia de sitio al apuntar con quién se habló. */
+const byBusiness = (a: { business: string; person: string }, b: { business: string; person: string }) =>
+  (a.business || a.person).localeCompare(b.business || b.person, intlLocale()) || a.person.localeCompare(b.person, intlLocale());
+
 /** Valor de filtro para "sin dato". */
 const NONE = '-';
 
@@ -30,12 +37,13 @@ export interface FieldFilter {
   options: { value: string; label: string }[];
 }
 
-type Kind = 'all' | 'to-complete' | 'to-call' | 'customers' | 'prospects' | 'idle' | 'archived';
+type Kind = 'all' | 'to-complete' | 'to-call' | 'no-answer' | 'customers' | 'prospects' | 'idle' | 'archived';
 
 const KINDS: { id: Kind; label: I18nKey }[] = [
   { id: 'all', label: 'contacts.all' },
   { id: 'to-complete', label: 'contacts.toComplete' },
   { id: 'to-call', label: 'contacts.toCall' },
+  { id: 'no-answer', label: 'contacts.noAnswer' },
   { id: 'customers', label: 'contacts.customers' },
   { id: 'prospects', label: 'contacts.prospects' },
   { id: 'idle', label: 'contacts.idle' },
@@ -67,11 +75,14 @@ export class ContactsList {
       (k) =>
         (k.id !== 'archived' || this.kind() === 'archived' || this.contacts.contacts().some((c) => c.archived)) &&
         (k.id !== 'to-complete' || this.kind() === 'to-complete' || this.toCompleteCount() > 0) &&
-        (k.id !== 'to-call' || this.kind() === 'to-call' || this.toCallCount() > 0),
+        (k.id !== 'to-call' || this.kind() === 'to-call' || this.toCallCount() > 0) &&
+        (k.id !== 'no-answer' || this.kind() === 'no-answer' || this.noAnswerCount() > 0),
     ),
   );
   protected readonly toCompleteCount = computed(() => this.contacts.contacts().filter((c) => c.toComplete && !c.archived).length);
   protected readonly toCallCount = computed(() => this.contacts.contacts().filter((c) => c.toCall && !c.archived).length);
+  /** Ya llamados sin respuesta: siguen en la cola, pero conviene verlos juntos. */
+  protected readonly noAnswerCount = computed(() => this.contacts.contacts().filter((c) => noAnswer(c)).length);
   protected readonly missingKey = missingKey;
   protected readonly contactMissing = contactMissing;
   protected readonly money = moneyLabel;
@@ -80,6 +91,19 @@ export class ContactsList {
   protected readonly search = computed(() => this.params().get('search') ?? '');
   protected readonly kind = computed<Kind>(() => (this.params().get('type') as Kind) || 'all');
   protected readonly migrating = signal(false);
+
+  /** En el móvil los filtros se deslizan: el elegido (p. ej. «No contestan», al final) se trae a la vista. */
+  private readonly kindBar = viewChild<ElementRef<HTMLElement>>('kindBar');
+  private readonly revealKind = afterRenderEffect(() => {
+    this.kind();
+    this.kinds();
+    this.contacts.loading();
+    const bar = this.kindBar()?.nativeElement;
+    const on = bar?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (bar && on && bar.scrollWidth > bar.clientWidth) {
+      bar.scrollLeft = Math.max(0, on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2);
+    }
+  });
 
   /** Campos del contacto marcados "Mostrar como columna". */
   protected readonly columns = computed(() => this.fields.contact().filter((f) => f.showInList));
@@ -136,6 +160,7 @@ export class ContactsList {
         if (kind === 'idle' && (!customer || s.openCount > 0)) return false;
         if (kind === 'to-complete' && !c.toComplete) return false;
         if (kind === 'to-call' && !c.toCall) return false;
+        if (kind === 'no-answer' && !noAnswer(c)) return false;
         // El teléfono se compara por dígitos: "55 1234" encuentra "+52 (55) 1234-5678".
         const phoneHit = digits.length >= 3 && allPhones(c).some((p) => phoneDigits(p).includes(digits));
         // La búsqueda también mira los campos de texto propios (nº de cliente, referido por…).
@@ -144,11 +169,17 @@ export class ContactsList {
         if (active.some(({ def, want }) => !this.matches(def, want, c, s.won))) return false;
         return true;
       })
-      // Por empresa y, dentro de ella, por persona: el negocio no cambia de sitio al apuntar con quién se habló.
-      .sort((a, b) => (a.business || a.person).localeCompare(b.business || b.person, intlLocale()) || a.person.localeCompare(b.person, intlLocale()));
+      // "No contestan": el intento más antiguo primero, que es al que toca volver a llamar.
+      .sort((a, b) => (kind === 'no-answer' ? (a.c.lastCallAt?.getTime() ?? 0) - (b.c.lastCallAt?.getTime() ?? 0) : 0) || byBusiness(a, b));
   });
   /** La columna Empresa solo aparece si algún contacto tiene una (una cartera de particulares no la necesita). */
   protected readonly showBusiness = computed(() => this.rows().some((r) => r.business));
+
+  /** "hace 3 d" del último intento sin respuesta. */
+  protected lastTry(c: Contact): string {
+    return t('contacts.lastTry', { ago: agoLabel(c.lastCallAt, this.clock.now()) });
+  }
+  protected readonly noAnswer = noAnswer;
 
   protected setParam(key: string, value: string | null): void {
     void this.router.navigate([], { queryParams: { [key]: value || null }, queryParamsHandling: 'merge', replaceUrl: true });

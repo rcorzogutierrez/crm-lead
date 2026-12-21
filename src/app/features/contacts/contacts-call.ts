@@ -75,8 +75,10 @@ export class ContactsCall {
   protected countLabel(): string {
     const n = this.queue().length;
     const mine = !this.auth.isAdmin();
-    if (n === 1) return t(mine ? 'call.countMine1' : 'call.count1');
-    return t(mine ? 'call.countMineN' : 'call.countN', { n });
+    const base = n === 1 ? t(mine ? 'call.countMine1' : 'call.count1') : t(mine ? 'call.countMineN' : 'call.countN', { n });
+    // Con alguno ya intentado, separa los que aún no se llamaron de los que toca reintentar.
+    const retry = this.queue().filter((c) => c.callAttempts > 0).length;
+    return retry ? `${base}: ${t('call.split', { fresh: n - retry, retry })}` : base;
   }
 
   protected attempts(c: Contact): string {
