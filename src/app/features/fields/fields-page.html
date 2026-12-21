@@ -228,6 +228,9 @@
           <input type="checkbox" class="size-4" [checked]="e.def.showInList" (change)="patch({ showInList: $any($event.target).checked })" />
           {{ t(e.def.target === 'sale' ? 'fields.columnSale' : 'fields.columnContact') }}
         </label>
+        @if (e.def.type === 'select' || e.def.type === 'bool') {
+          <p class="-mt-1 pl-6 text-xs text-ink-3">{{ t('fields.filterHint') }}</p>
+        }
       </div>
 
       @if (error(); as err) {

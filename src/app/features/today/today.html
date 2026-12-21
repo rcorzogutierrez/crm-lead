@@ -198,6 +198,63 @@
           </div>
         </section>
 
+        @if (hasDateAlerts()) {
+          <section aria-labelledby="dates-title">
+            <div class="flex items-baseline justify-between">
+              <h2 id="dates-title" class="section-title">{{ t('today.dates') }}</h2>
+              <span class="text-sm font-semibold tabular" [class]="dateAlerts().length ? 'text-ink' : 'text-ink-3'">{{ dateAlerts().length }}</span>
+            </div>
+            <div class="sheet mt-2 overflow-hidden">
+              @if (dateAlerts().length) {
+                <ul class="divide-y divide-rule">
+                  @for (a of allDates() ? dateAlerts() : dateAlerts().slice(0, 8); track a.key) {
+                    <li class="px-4 py-3">
+                      <div class="flex items-start gap-3">
+                        <div class="min-w-0 flex-1">
+                          <a
+                            [routerLink]="a.leadId ? ['/leads', a.leadId] : ['/contacts', a.contactId]"
+                            class="block truncate font-semibold hover:text-pen hover:underline"
+                            >{{ a.name }}</a
+                          >
+                          @if (a.what) {
+                            <p class="truncate text-xs text-ink-2">{{ a.what }}</p>
+                          }
+                          <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                            <span class="text-ink-2">{{ t('today.datesField', { field: a.field.label, date: alertDate(a) }) }}</span>
+                            <span class="due-tag" [attr.data-state]="a.due.state">{{ a.due.label }}</span>
+                          </p>
+                          @if (a.nextFollowUpAt) {
+                            <p class="mt-1 text-xs text-ink-3">{{ t('today.datesNext', { when: nextLabel(a) }) }}</p>
+                          }
+                        </div>
+                        @if (alertLead(a); as l) {
+                          @if (!a.nextFollowUpAt && alertFor() !== a.key) {
+                            <button type="button" class="btn-secondary btn-sm shrink-0" (click)="alertFor.set(a.key)">{{ t('common.schedule') }}</button>
+                          }
+                        }
+                      </div>
+                      @if (alertFor() === a.key) {
+                        @if (alertLead(a); as l) {
+                          <div class="mt-3">
+                            <app-schedule-form [lead]="l" (saved)="alertFor.set(null)" (cancelled)="alertFor.set(null)" />
+                          </div>
+                        }
+                      }
+                    </li>
+                  }
+                </ul>
+                @if (dateAlerts().length > 8 && !allDates()) {
+                  <button type="button" class="block w-full border-t border-rule px-4 py-2.5 text-left text-sm font-semibold text-pen hover:bg-sheet-2" (click)="allDates.set(true)">
+                    {{ t('today.datesAll', { n: dateAlerts().length }) }}
+                  </button>
+                }
+              } @else {
+                <app-empty-state [title]="t('today.datesNone')">{{ t('today.datesNoneBody') }}</app-empty-state>
+              }
+            </div>
+          </section>
+        }
+
         <section aria-labelledby="next-title">
           <h2 id="next-title" class="section-title">{{ t('today.next7') }}</h2>
           <div class="sheet mt-2 overflow-hidden">

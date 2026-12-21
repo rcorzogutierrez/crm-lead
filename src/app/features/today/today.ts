@@ -5,7 +5,11 @@ import { LucideCheck, LucideChevronLeft, LucideChevronRight } from '@lucide/angu
 import { AuthService } from '../../core/auth.service';
 import { CatalogService } from '../../core/catalog.service';
 import { Clock } from '../../core/clock.service';
-import { addDays, agoLabel, dayDiff, moneyLabel, startOfDay } from '../../core/dates';
+import { ContactsService } from '../../core/contacts.service';
+import { formatValue } from '../../core/custom-fields';
+import { DateAlert, dateAlerts } from '../../core/date-alerts';
+import { FieldsService } from '../../core/fields.service';
+import { addDays, agoLabel, dayDiff, dueLabel, moneyLabel, startOfDay } from '../../core/dates';
 import { FollowUpsService } from '../../core/followups.service';
 import { intlLocale, t } from '../../core/i18n/i18n';
 import { LeadsService } from '../../core/leads.service';
@@ -45,6 +49,8 @@ export class Today {
   protected readonly leads = inject(LeadsService);
   protected readonly ui = inject(UiService);
   private readonly catalog = inject(CatalogService);
+  private readonly fields = inject(FieldsService);
+  private readonly contacts = inject(ContactsService);
 
   /** Ver solo lo mío o todo el equipo. */
   protected readonly t = t;
@@ -104,6 +110,25 @@ export class Today {
     this.leads.open().filter((l) => this.mineOnly(l) && this.catalog.hasPriceChange(l)),
   );
   protected readonly orphans = computed(() => this.leads.withoutNextStep().filter(this.mineOnly));
+
+  /** ¿La empresa tiene algún campo de fecha con aviso? Sin él, la sección no aparece. */
+  protected readonly hasDateAlerts = computed(() => this.fields.all().some((f) => !f.archived && f.type === 'date' && f.alertDays != null));
+  /** Fechas de los campos propios dentro de su aviso (renovaciones, vencimientos…). */
+  protected readonly dateAlerts = computed(() =>
+    this.hasDateAlerts() ? dateAlerts(this.fields.all(), this.leads.leads(), this.contacts.contacts(), this.clock.now()).filter(this.mineOnly) : [],
+  );
+  protected readonly alertFor = signal<string | null>(null);
+  protected readonly allDates = signal(false);
+
+  protected alertDate(a: DateAlert): string {
+    return formatValue(a.field, a.value);
+  }
+  protected alertLead(a: DateAlert): Lead | undefined {
+    return a.leadId ? this.leads.byId().get(a.leadId) : undefined;
+  }
+  protected nextLabel(a: DateAlert): string {
+    return a.nextFollowUpAt ? dueLabel(a.nextFollowUpAt, this.clock.now()) : '';
+  }
 
   protected readonly dateTitle = computed(() =>
     this.view() === 'month'
