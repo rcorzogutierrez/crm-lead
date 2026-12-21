@@ -1,0 +1,129 @@
+<ng-template #editor let-index>
+  <form class="my-1 grid gap-3 rounded-lg bg-sheet-2 p-3" (submit)="submit($event)" [attr.aria-label]="index === null ? t('phones.add') : t('phones.editTitle')">
+    <div>
+      <label class="field-label" [for]="idPrefix() + '-number'">{{ t('phones.number') }}</label>
+      <input
+        #numberInput
+        [id]="idPrefix() + '-number'"
+        class="input tabular"
+        type="tel"
+        autocomplete="off"
+        appPhoneInput
+        [placeholder]="t('field.phoneHint')"
+        [value]="number()"
+        (input)="number.set($any($event.target).value)"
+        [attr.aria-invalid]="error() ? true : null"
+        [attr.aria-describedby]="error() ? idPrefix() + '-error' : null"
+      />
+    </div>
+    <div>
+      <label class="field-label" [for]="idPrefix() + '-label'">
+        {{ t('phones.label') }} <span class="font-normal text-ink-3">{{ t('phones.optional') }}</span>
+      </label>
+      <input
+        [id]="idPrefix() + '-label'"
+        class="input"
+        autocomplete="off"
+        maxlength="40"
+        [placeholder]="t('phones.labelHint')"
+        [value]="label()"
+        (input)="label.set($any($event.target).value)"
+      />
+      <div class="mt-2 flex flex-wrap gap-1.5" role="group" [attr.aria-label]="t('phones.suggested')">
+        @for (key of suggestions; track key) {
+          <button
+            type="button"
+            [attr.aria-pressed]="label() === t(key)"
+            (click)="pickLabel(key)"
+            class="inline-flex h-8 items-center rounded-md border px-2.5 text-[0.8125rem] font-semibold transition-colors"
+            [class]="label() === t(key) ? 'border-pen bg-pen-soft text-pen-strong' : 'border-rule-strong bg-sheet text-ink-2 hover:text-ink'"
+          >
+            {{ t(key) }}
+          </button>
+        }
+      </div>
+    </div>
+    @if (error()) {
+      <p [id]="idPrefix() + '-error'" class="text-sm text-ribbon" role="alert">{{ error() }}</p>
+    }
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="submit" class="btn-primary btn-sm" [disabled]="busy()">{{ t('common.save') }}</button>
+      <button type="button" class="btn-ghost btn-sm" (click)="cancel()">{{ t('common.cancel') }}</button>
+    </div>
+    @if (index !== null && (index > 0 || canRemove())) {
+      <!-- Lo que cambia el número de sitio o lo quita: aparte de Guardar, en su propio renglón. -->
+      <div class="-mx-3 border-t border-rule px-3 pt-2">
+        <div class="-ms-2.5 flex flex-wrap items-center gap-1">
+          @if (index > 0) {
+            <button type="button" class="btn-ghost btn-sm text-pen" [disabled]="busy()" (click)="primary(index)">{{ t('phones.makePrimary') }}</button>
+          }
+          @if (canRemove()) {
+            <button type="button" class="btn-ghost btn-ghost-danger btn-sm" [disabled]="busy()" (click)="remove(index)">{{ t('phones.remove') }}</button>
+          }
+        </div>
+        @if (index > 0) {
+          <p class="mt-1 text-xs text-ink-3">{{ t('phones.primaryHint') }}</p>
+        }
+      </div>
+    }
+  </form>
+</ng-template>
+
+@if (entries().length) {
+  <ul class="divide-y divide-rule" [attr.aria-label]="t('phones.title')">
+    @for (e of entries(); track e.number; let i = $index) {
+      <li>
+        @if (open() === i) {
+          <ng-container *ngTemplateOutlet="editor; context: { $implicit: i }" />
+        } @else {
+          <div class="flex min-h-11 items-center gap-1 py-1">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                @if (tel(e.number); as href) {
+                  <a [href]="href" class="inline-flex min-h-6 items-center font-semibold text-pen tabular hover:underline">{{ format(e.number) }}</a>
+                } @else {
+                  <span class="font-semibold tabular">{{ format(e.number) }}</span>
+                }
+                @if (e.primary && entries().length > 1) {
+                  <span class="inline-flex h-5 items-center rounded border border-rule-strong px-1.5 text-[0.6875rem] font-semibold text-ink-2">{{ t('phones.primary') }}</span>
+                }
+              </div>
+              @if (e.label) {
+                <p class="text-[0.8125rem] break-words text-ink-2">{{ e.label }}</p>
+              }
+            </div>
+            @if (wa(e.number); as href) {
+              <a class="btn-ghost btn-icon btn-sm size-8" [href]="href" target="_blank" rel="noopener" [attr.aria-label]="t('phones.waAria', { number: format(e.number) })">
+                <svg lucideMessageCircle [size]="16" aria-hidden="true"></svg>
+              </a>
+            }
+            <button
+              type="button"
+              [id]="idPrefix() + '-edit-' + i"
+              class="btn-ghost btn-icon btn-sm size-8"
+              [disabled]="open() !== null"
+              (click)="startEdit(i)"
+              [attr.aria-label]="t('phones.editAria', { number: format(e.number) })"
+            >
+              <svg lucidePencil [size]="15" aria-hidden="true"></svg>
+            </button>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+} @else if (open() !== 'add') {
+  <p class="flex min-h-8 items-center gap-1.5 text-ink-3">
+    <svg lucidePhone [size]="14" aria-hidden="true"></svg>
+    {{ t('phones.none') }}
+  </p>
+}
+
+@if (open() === 'add') {
+  <ng-container *ngTemplateOutlet="editor; context: { $implicit: null }" />
+} @else if (!full() && open() === null) {
+  <button type="button" [id]="idPrefix() + '-add'" class="btn-ghost btn-sm -ms-2.5 text-pen" (click)="startAdd()">
+    <svg lucidePlus [size]="15" aria-hidden="true"></svg>
+    {{ t('phones.add') }}
+  </button>
+}

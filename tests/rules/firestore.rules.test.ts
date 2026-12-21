@@ -290,6 +290,14 @@ describe('Contactos (todo el equipo)', () => {
     await assertFails(updateDoc(doc(db(LUIS), 'contacts/c2'), { assigneeId: LUIS }));
   });
 
+  it('varios teléfonos: hasta 5 además del principal, con etiquetas', async () => {
+    const ok = { phone: '+13055550101', otherPhones: ['+13055550102', '+13055550103'], phoneLabels: { '+13055550101': 'Dueño', '+13055550102': 'Oficina' } };
+    await assertSucceeds(updateDoc(doc(db(LUIS), 'contacts/c2'), ok));
+    await assertFails(updateDoc(doc(db(LUIS), 'contacts/c2'), { otherPhones: ['1', '2', '3', '4', '5', '6'] }));
+    await assertFails(updateDoc(doc(db(LUIS), 'contacts/c2'), { otherPhones: '+13055550102' }));
+    await assertFails(updateDoc(doc(db(LUIS), 'contacts/c2'), { phoneLabels: ['Dueño'] }));
+  });
+
   it('solo un admin cambia el responsable o borra un contacto', async () => {
     await assertSucceeds(updateDoc(doc(db(ANA), 'contacts/c2'), { assigneeId: LUIS }));
     await assertFails(deleteDoc(doc(db(LUIS), 'contacts/c1')));

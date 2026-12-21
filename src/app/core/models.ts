@@ -68,7 +68,12 @@ export interface Contact {
   company: string;
   /** En minúsculas, para detectar duplicados. */
   email: string;
+  /** Teléfono principal (el de Llamar y WhatsApp, y el que se copia a sus negocios). */
   phone: string;
+  /** Los demás teléfonos, en el orden en que se añadieron (ver `core/contact-phones.ts`). */
+  otherPhones: string[];
+  /** Etiqueta de cada número (Móvil, Oficina, Dueño…), con el número guardado como clave. */
+  phoneLabels: Record<string, string>;
   /** Dirección postal, en texto libre (llega así de los listados). */
   address: string;
   assigneeId: string;
