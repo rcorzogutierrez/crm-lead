@@ -404,16 +404,19 @@
       <!-- Datos -->
       <aside aria-labelledby="data-title">
         <h2 id="data-title" class="section-title">{{ t('detail.data') }}</h2>
+        @if (contact(); as c) {
+          <!-- El contacto y sus teléfonos, fuera del formulario: el número que den en la llamada se añade aquí. -->
+          <div class="sheet mt-2 p-4 text-sm">
+            <p class="flex items-center gap-2 font-semibold">
+              <svg lucideUserRound [size]="16" class="text-ink-2"></svg>
+              <a [routerLink]="['/contacts', c.id]" class="hover:text-pen hover:underline">{{ c.name }}</a>
+            </p>
+            <app-contact-phones class="mt-2" [contact]="c" idPrefix="lp" />
+            <p class="mt-2 text-xs text-ink-3">{{ t('detail.personHint') }}</p>
+          </div>
+        }
         <form class="sheet mt-2 space-y-4 p-4" novalidate (submit)="saveDetails($event)">
-          @if (contact(); as c) {
-            <div class="rounded-lg border border-rule bg-paper px-3 py-2.5 text-sm">
-              <p class="flex items-center gap-2 font-semibold">
-                <svg lucideUserRound [size]="16" class="text-ink-2"></svg>
-                <a [routerLink]="['/contacts', c.id]" class="hover:text-pen hover:underline">{{ c.name }}</a>
-              </p>
-              <p class="mt-0.5 text-xs text-ink-3">{{ t('detail.personHint') }}</p>
-            </div>
-          } @else {
+          @if (!contact()) {
           <div>
             <label class="field-label" for="d-name">{{ t('field.name') }}</label>
             <input id="d-name" class="input" [formField]="f.name" />

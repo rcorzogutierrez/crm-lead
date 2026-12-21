@@ -36,18 +36,16 @@
         <div class="border-b border-rule px-5 pt-4 pb-4">
           <p class="text-xs font-semibold text-ink-3 tabular">{{ t('complete.position', { i: position(), n: queue().length }) }}</p>
           <h2 id="call-name" class="date-face mt-2 text-2xl leading-tight font-bold break-words">{{ c.company || c.name }}</h2>
-          <p class="mt-1 text-ink-2">
-            @if (c.company) {
-              <span class="font-semibold text-ink">{{ c.name }}</span> ·
-            }
-            <span class="tabular">{{ c.phone | phone }}</span>
-          </p>
+          @if (c.company) {
+            <p class="mt-1 font-semibold">{{ c.name }}</p>
+          }
           @if (c.address) {
             <p class="mt-1 flex items-start gap-1.5 text-sm text-ink-2">
               <svg lucideMapPin [size]="16" class="mt-0.5 shrink-0 text-ink-3"></svg>
               <span class="break-words">{{ c.address }}</span>
             </p>
           }
+          <app-contact-phones class="mt-2 max-w-md" [contact]="c" idPrefix="call-ph" />
           @if (attempts(c); as a) {
             <p class="mt-2 text-[0.8125rem] font-semibold text-ink-2">{{ a }}</p>
           }

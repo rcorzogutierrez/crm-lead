@@ -113,6 +113,14 @@ describe('processIntake', () => {
     expect(c.data()).toMatchObject({ archived: false, openBy: { luis: 1 } });
   });
 
+  it('reconoce al contacto por otro de sus teléfonos', async () => {
+    await base().collection('contacts').doc('c1').set({ name: 'María', email: '', phone: '+13055559999', otherPhones: ['+13055550101'], assigneeId: 'pedro', openBy: {}, statsV: 1 });
+    const out = await processIntake(db, T, 'web', SECRET, form({ email: '' }));
+    expect(await all('contacts')).toHaveLength(1);
+    const lead = await base().collection('leads').doc(out.leadId).get();
+    expect(lead.data()).toMatchObject({ contactId: 'c1', assigneeId: 'pedro' });
+  });
+
   it('sin responsable en la clave, va a un admin activo', async () => {
     await base().collection('intakeKeys').doc('web').update({ assigneeId: '' });
     const out = await processIntake(db, T, 'web', SECRET, form());

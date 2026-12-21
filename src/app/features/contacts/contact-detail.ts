@@ -38,7 +38,7 @@ import { FieldDef, dueInfo, formatValue, fromInput, invalidInput, mergeValues, m
 import { FieldsService } from '../../core/fields.service';
 import { CustomFieldsForm } from '../../shared/custom-fields-form';
 import { CustomValuesList } from '../../shared/custom-values';
-import { PhonePipe } from '../../shared/phone-pipe';
+import { ContactPhones } from '../../shared/contact-phones';
 import { PhoneInput } from '../../shared/phone-input';
 import { formatPhone } from '../../core/phone';
 
@@ -50,7 +50,7 @@ interface HistoryEntry extends Activity {
 /** Ficha del cliente: sus negocios abiertos, lo que ya compró y todo su historial junto. */
 @Component({
   selector: 'app-contact-detail',
-  imports: [PhonePipe, PhoneInput, 
+  imports: [ContactPhones, PhoneInput,
     RouterLink,
     FormField,
     ChannelIcon,

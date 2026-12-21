@@ -5,7 +5,8 @@
 import { CustomValues, FieldDef, fromInput, isIsoDate } from './custom-fields';
 import type { Contact } from './models';
 import { t } from './i18n/i18n';
-import { isEmail, normEmail, normalizeText, phoneDigits, samePhone } from './text';
+import { isEmail, normEmail, normalizeText, phoneDigits } from './text';
+import { allPhones, hasPhone } from './contact-phones';
 
 /** Datos fijos del contacto a los que puede ir una columna. */
 export type BaseImportField = 'skip' | 'business' | 'person' | 'phone' | 'email' | 'address' | 'notes';
@@ -282,9 +283,9 @@ export function missingKey(m: Missing): 'complete.missingPhone' | null {
  */
 export function planImport(
   rows: ImportRow[],
-  existing: Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'address'>[],
+  existing: (Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'address'> & Partial<Pick<Contact, 'otherPhones'>>)[],
 ): PlannedRow[] {
-  const seen: Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'address'>[] = [...existing];
+  const seen: (Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'address'> & Partial<Pick<Contact, 'otherPhones'>>)[] = [...existing];
   return rows.map((row) => {
     if (!row.business) return { row, fate: 'empty', match: null };
     const match = seen.find((c) => sameContact(c, row)) ?? null;
@@ -294,9 +295,12 @@ export function planImport(
   });
 }
 
-function sameContact(c: Pick<Contact, 'name' | 'company' | 'email' | 'phone' | 'address'>, r: ImportRow): boolean {
+function sameContact(
+  c: Pick<Contact, 'name' | 'company' | 'email' | 'phone' | 'address'> & Partial<Pick<Contact, 'otherPhones'>>,
+  r: ImportRow,
+): boolean {
   if (r.email && c.email && c.email.toLowerCase() === r.email) return true;
-  if (r.phone && c.phone && samePhone(c.phone, r.phone)) return true;
+  if (hasPhone(c, r.phone)) return true;
   const key = (s: string) => normalizeText(s).replace(/[^a-z0-9]/g, '');
   const names = [c.name, c.company].map(key).filter(Boolean);
   if (!names.includes(key(r.business))) return false;
@@ -308,10 +312,13 @@ function sameContact(c: Pick<Contact, 'name' | 'company' | 'email' | 'phone' | '
  * Buscar en una cola del listado: el negocio, la persona, la dirección y el email, sin
  * mayúsculas ni acentos; el teléfono por dígitos (desde 3). Vacío = todos.
  */
-export function queueMatch(c: Pick<Contact, 'name' | 'company' | 'address' | 'email' | 'phone'>, query: string): boolean {
+export function queueMatch(
+  c: Pick<Contact, 'name' | 'company' | 'address' | 'email' | 'phone'> & Partial<Pick<Contact, 'otherPhones'>>,
+  query: string,
+): boolean {
   const q = normalizeText(query.trim());
   if (!q) return true;
   const digits = phoneDigits(query);
-  if (digits.length >= 3 && phoneDigits(c.phone ?? '').includes(digits)) return true;
+  if (digits.length >= 3 && allPhones(c).some((p) => phoneDigits(p).includes(digits))) return true;
   return normalizeText([c.company, c.name, c.address, c.email].filter(Boolean).join(' ')).includes(q);
 }

@@ -356,6 +356,9 @@ service cloud.firestore {
           && isString(d.company, 200)
           && isString(d.email, 200)
           && isString(d.phone, 50)
+          // Los demás teléfonos (el principal es `phone`) y la etiqueta de cada número.
+          && d.get('otherPhones', []) is list && d.get('otherPhones', []).size() <= 5
+          && d.get('phoneLabels', {}) is map && d.get('phoneLabels', {}).size() <= 6
           && isString(d.notes, 5000)
           && isString(d.get('address', ''), 500)
           && d.assigneeId is string
