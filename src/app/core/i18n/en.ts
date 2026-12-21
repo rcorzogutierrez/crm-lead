@@ -1092,6 +1092,7 @@ export const en: Record<I18nKey, string> = {
   'stamp.yesterday': 'yesterday {time}',
   'team.activeLeads': '{n} active deals',
   'team.already': 'That person is already on the team.',
+  'team.alreadyInvited': '{email} already has a pending invite with that role.',
   'team.currentSession': 'Current session',
   'team.delete': 'Delete',
   'team.deleteConfirm': 'Remove {name} from the team?',
