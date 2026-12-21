@@ -2,13 +2,21 @@
 // Todo lo de aquí es puro: leer el texto, adivinar qué es cada columna, armar las filas y
 // decidir qué falta para poder llamar. La escritura en Firestore está en ContactsService.
 
+import { CustomValues, FieldDef, fromInput, isIsoDate } from './custom-fields';
 import type { Contact } from './models';
 import { normalizeText, samePhone } from './text';
 
-/** A qué dato del contacto va una columna del listado. */
-export type ImportField = 'skip' | 'business' | 'person' | 'phone' | 'email' | 'address' | 'notes';
+/** Datos fijos del contacto a los que puede ir una columna. */
+export type BaseImportField = 'skip' | 'business' | 'person' | 'phone' | 'email' | 'address' | 'notes';
+/** A qué dato del contacto va una columna: uno fijo o un campo propio de la empresa (`custom:{id}`). */
+export type ImportField = BaseImportField | `custom:${string}`;
 
-export const IMPORT_FIELDS: readonly ImportField[] = ['business', 'person', 'phone', 'email', 'address', 'notes', 'skip'];
+export const IMPORT_FIELDS: readonly BaseImportField[] = ['business', 'person', 'phone', 'email', 'address', 'notes', 'skip'];
+
+/** Id del campo propio al que va una columna, o null si va a un dato fijo. */
+export function customId(f: ImportField): string | null {
+  return f.startsWith('custom:') ? f.slice(7) : null;
+}
 
 /** Una fila lista para guardar. `business` es el nombre del negocio o, si no hay, de la persona. */
 export interface ImportRow {
@@ -20,6 +28,8 @@ export interface ImportRow {
   email: string;
   address: string;
   notes: string;
+  /** Lo que trae para cada campo propio (texto tal cual, por id de campo). */
+  custom: Record<string, string>;
 }
 
 /** Qué pasa con cada fila al cargar. */
@@ -115,11 +125,20 @@ const HINTS: [ImportField, RegExp][] = [
   ['business', /\b(nombre|name|negocio|business|empresa|company|cliente|customer|razon social|comercio|establecimiento|tienda|store)\b/],
 ];
 
-/** Adivina a qué dato va cada columna por su encabezado. */
-export function guessFields(header: string[]): ImportField[] {
+/**
+ * Adivina a qué dato va cada columna por su encabezado. Un encabezado igual al nombre de un
+ * campo propio de la empresa (sin acentos ni mayúsculas) va a ese campo.
+ */
+export function guessFields(header: string[], custom: readonly Pick<FieldDef, 'id' | 'label'>[] = []): ImportField[] {
   const used = new Set<ImportField>();
+  const key = (s: string) => normalizeText(s).replace(/[^a-z0-9]/g, '');
   return header.map((h) => {
     const n = normalizeText(h);
+    const own = custom.find((f) => key(f.label) && key(f.label) === key(h));
+    if (own && !used.has(`custom:${own.id}`)) {
+      used.add(`custom:${own.id}`);
+      return `custom:${own.id}` as const;
+    }
     for (const [field, re] of HINTS) {
       // La dirección puede venir en varias columnas (calle, ciudad, ZIP); lo demás, en una.
       if (re.test(n) && (field === 'address' || !used.has(field))) {
@@ -153,6 +172,11 @@ export function buildRows(table: string[][], fields: ImportField[], hasHeader: b
         .trim();
     const business = pick('business');
     const person = pick('person');
+    const custom: Record<string, string> = {};
+    fields.forEach((f, col) => {
+      const id = customId(f);
+      if (id && cells[col]) custom[id] = cells[col];
+    });
     return {
       line: i + 1,
       // Sin negocio, el nombre del contacto es la persona.
@@ -162,8 +186,47 @@ export function buildRows(table: string[][], fields: ImportField[], hasHeader: b
       email: pick('email').toLowerCase(),
       address: pick('address'),
       notes: pick('notes'),
+      custom,
     };
   });
+}
+
+/**
+ * Pasa lo leído de los campos propios a valores. Acepta lo que suele traer una hoja: fechas
+ * `AAAA-MM-DD` o `M/D/AAAA` (EE. UU.), sí/no en español o inglés, montos con $ y comas.
+ * Lo que no se entiende se deja fuera (y se cuenta en `skipped`).
+ */
+export function customFromRow(row: Pick<ImportRow, 'custom'>, defs: readonly FieldDef[]): { values: CustomValues; skipped: number } {
+  const values: CustomValues = {};
+  let skipped = 0;
+  for (const def of defs) {
+    const raw = row.custom[def.id]?.trim();
+    if (!raw) continue;
+    const v = fromInput(def, importText(def, raw));
+    if (v === undefined) skipped++;
+    else values[def.id] = v;
+  }
+  return { values, skipped };
+}
+
+function importText(def: FieldDef, raw: string): string {
+  if (def.type === 'bool') {
+    const n = normalizeText(raw);
+    if (['si', 'yes', 'y', 's', 'true', '1', 'x', 'activa', 'activo', 'active'].includes(n)) return 'yes';
+    if (['no', 'n', 'false', '0', 'inactiva', 'inactivo', 'inactive'].includes(n)) return 'no';
+    return '';
+  }
+  if (def.type === 'date' && !isIsoDate(raw)) {
+    const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(raw);
+    if (!m) return '';
+    const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+    return `${y}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+  }
+  if (def.type === 'select') {
+    // Si coincide con una opción salvo mayúsculas o acentos, se guarda como está escrita la opción.
+    return def.options.find((o) => normalizeText(o) === normalizeText(raw)) ?? raw;
+  }
+  return raw;
 }
 
 /** Lo que le falta a un contacto para poder llamarle. */

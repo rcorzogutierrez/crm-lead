@@ -107,8 +107,21 @@
                       [value]="fields()[col.index]"
                       (change)="setField(col.index, $any($event.target).value)"
                     >
-                      @for (f of fieldOptions; track f) {
-                        <option [value]="f" [selected]="fields()[col.index] === f">{{ fieldLabel(f) }}</option>
+                      @if (customOptions().length) {
+                        <optgroup [label]="t('import.baseFields')">
+                          @for (f of fieldOptions; track f) {
+                            <option [value]="f" [selected]="fields()[col.index] === f">{{ fieldLabel(f) }}</option>
+                          }
+                        </optgroup>
+                        <optgroup [label]="t('import.customFields')">
+                          @for (cf of customOptions(); track cf.id) {
+                            <option [value]="'custom:' + cf.id" [selected]="fields()[col.index] === 'custom:' + cf.id">{{ cf.label }}</option>
+                          }
+                        </optgroup>
+                      } @else {
+                        @for (f of fieldOptions; track f) {
+                          <option [value]="f" [selected]="fields()[col.index] === f">{{ fieldLabel(f) }}</option>
+                        }
                       }
                     </select>
                   </td>
@@ -136,6 +149,9 @@
               }
               @if (counts().empty) {
                 <li class="text-ink-2"><strong class="tabular text-ink">{{ counts().empty }}</strong> {{ t('import.empty') }}</li>
+              }
+              @if (unreadable()) {
+                <li class="text-ink-2"><strong class="tabular text-ink">{{ unreadable() }}</strong> {{ t(unreadable() === 1 ? 'import.unreadable1' : 'import.unreadable') }}</li>
               }
             </ul>
 

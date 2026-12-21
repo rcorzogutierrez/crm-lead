@@ -4,6 +4,8 @@ import { LucideArrowLeft, LucideCheck, LucideFileSpreadsheet } from '@lucide/ang
 import { AuthService } from '../../core/auth.service';
 import {
   IMPORT_FIELDS,
+  customFromRow,
+  customId,
   ImportField,
   MAX_IMPORT_ROWS,
   PlannedRow,
@@ -17,6 +19,7 @@ import {
   rowMissing,
 } from '../../core/contact-import';
 import { ContactsService } from '../../core/contacts.service';
+import { FieldsService } from '../../core/fields.service';
 import { firestoreErrorMessage } from '../../core/firestore-utils';
 import { I18nKey, t } from '../../core/i18n/i18n';
 import { MembersService } from '../../core/members.service';
@@ -43,9 +46,12 @@ export class ContactsImport {
   protected readonly auth = inject(AuthService);
   protected readonly members = inject(MembersService);
   private readonly contacts = inject(ContactsService);
+  private readonly fieldDefs = inject(FieldsService);
 
   protected readonly t = t;
   protected readonly fieldOptions = IMPORT_FIELDS;
+  /** Campos propios del contacto: una columna también puede ir a uno de ellos. */
+  protected readonly customOptions = computed(() => this.fieldDefs.contact());
   protected readonly missingKey = missingKey;
   protected readonly rowMissing = rowMissing;
 
@@ -95,6 +101,10 @@ export class ContactsImport {
   });
   protected readonly duplicates = computed(() => this.plan().filter((p) => p.fate === 'duplicate'));
   protected readonly preview = computed(() => this.plan().slice(0, 8));
+  /** Datos de campos propios que no se entienden (una fecha escrita de otra forma…) y se quedarán fuera. */
+  protected readonly unreadable = computed(() =>
+    this.toLoad().reduce((n, p) => n + customFromRow(p.row, this.customOptions()).skipped, 0),
+  );
   protected readonly rowCount = computed(() => {
     const n = this.source()?.table.length ?? 0;
     return this.hasHeader() ? Math.max(0, n - 1) : n;
@@ -107,6 +117,8 @@ export class ContactsImport {
   }
 
   protected fieldLabel(f: ImportField): string {
+    const id = customId(f);
+    if (id) return this.fieldDefs.byId().get(id)?.label ?? id;
     return t(`import.field.${f}` as I18nKey);
   }
 
@@ -157,7 +169,7 @@ export class ContactsImport {
     const header = looksLikeHeader(src.table[0]);
     this.hasHeader.set(header);
     // Sin títulos, la primera columna suele ser el nombre.
-    this.fields.set(header ? guessFields(src.table[0]) : src.table[0].map((_, i) => (i === 0 ? 'business' : 'skip')));
+    this.fields.set(header ? guessFields(src.table[0], this.customOptions()) : src.table[0].map((_, i) => (i === 0 ? 'business' : 'skip')));
     this.source.set(src);
     this.showDuplicates.set(false);
     this.saveError.set('');
@@ -186,7 +198,7 @@ export class ContactsImport {
     this.saveError.set('');
     this.progress.set(0);
     try {
-      const n = await this.contacts.importRows(rows, this.owner(), (d) => this.progress.set(d));
+      const n = await this.contacts.importRows(rows, this.owner(), (d) => this.progress.set(d), this.customOptions());
       this.done.set({ n, toComplete, toCall });
     } catch (err) {
       // Lo que llegó a cargarse sale ya como "ya existe": se puede volver a intentar sin duplicar.

@@ -19,7 +19,8 @@ import { toDate } from './firestore-utils';
 import { FollowUpsService } from './followups.service';
 import { t } from './i18n/i18n';
 import { LeadsService } from './leads.service';
-import { ImportRow, rowMissing } from './contact-import';
+import { ImportRow, customFromRow, rowMissing } from './contact-import';
+import type { FieldDef } from './custom-fields';
 import { Contact, ContactDraft, ContactStats, Lead, isClosed, wonDate } from './models';
 import { teamQuery } from './team-query';
 
@@ -362,7 +363,12 @@ export class ContactsService {
    * teléfono y persona quedan "por llamar"; el resto, "por completar".
    * Va en lotes de 100 para no pasar el límite de las reglas. Devuelve cuántos entraron.
    */
-  async importRows(rows: ImportRow[], assigneeId: string, onProgress?: (done: number) => void): Promise<number> {
+  async importRows(
+    rows: ImportRow[],
+    assigneeId: string,
+    onProgress?: (done: number) => void,
+    customDefs: readonly FieldDef[] = [],
+  ): Promise<number> {
     const uid = this.auth.uid();
     const owner = (this.auth.isAdmin() && assigneeId) || uid;
     for (let i = 0; i < rows.length; i += 100) {
@@ -370,6 +376,7 @@ export class ContactsService {
       for (const r of rows.slice(i, i + 100)) {
         const m = rowMissing(r);
         const complete = !m.phone && !m.person;
+        const custom = customFromRow(r, customDefs).values;
         batch.set(doc(this.tenant.col('contacts')), {
           statsV: STATS_VERSION,
           wonCount: 0,
@@ -387,6 +394,7 @@ export class ContactsService {
           toComplete: !complete,
           toCall: complete,
           callAttempts: 0,
+          ...(Object.keys(custom).length ? { custom } : {}),
           createdBy: uid,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),

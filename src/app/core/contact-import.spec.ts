@@ -1,6 +1,8 @@
+import { emptyField } from './custom-fields';
 import { describe, expect, it } from 'vitest';
 import {
   buildRows,
+  customFromRow,
   contactMissing,
   guessFields,
   looksLikeHeader,
@@ -103,5 +105,29 @@ describe('contactMissing', () => {
     expect(missingKey(contactMissing({ toComplete: true, phone: '', company: 'Sol' }))).toBe('complete.missingPhone');
     expect(missingKey(contactMissing({ toComplete: true, phone: '555 0101', company: '' }))).toBe('complete.missingPerson');
     expect(missingKey(contactMissing({ toComplete: false, phone: '', company: '' }))).toBeNull();
+  });
+});
+
+describe('campos propios en la carga', () => {
+  const defs = [
+    { ...emptyField('contact', 'nac'), label: 'Fecha de nacimiento', type: 'date' as const },
+    { ...emptyField('contact', 'idi'), label: 'Idioma preferido', type: 'select' as const, options: ['Español', 'Inglés'] },
+    { ...emptyField('contact', 'vip'), label: 'VIP', type: 'bool' as const },
+  ];
+
+  it('reconoce la columna por el nombre del campo, sin acentos ni mayúsculas', () => {
+    expect(guessFields(['Nombre', 'Teléfono', 'FECHA DE NACIMIENTO', 'idioma preferido'], defs)).toEqual([
+      'business',
+      'phone',
+      'custom:nac',
+      'custom:idi',
+    ]);
+  });
+
+  it('pasa lo leído a valores y cuenta lo que no entiende', () => {
+    const [row] = buildRows([['Ana', '6/9/1981', 'español', 'Sí']], ['business', 'custom:nac', 'custom:idi', 'custom:vip'], false);
+    expect(customFromRow(row, defs)).toEqual({ values: { nac: '1981-06-09', idi: 'Español', vip: true }, skipped: 0 });
+    const [bad] = buildRows([['Luis', 'el martes', 'quizás']], ['business', 'custom:nac', 'custom:vip'], false);
+    expect(customFromRow(bad, defs)).toEqual({ values: {}, skipped: 2 });
   });
 });
