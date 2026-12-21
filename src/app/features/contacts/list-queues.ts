@@ -36,7 +36,7 @@ export function listQueues() {
   template: `
     <nav class="segmented" [attr.aria-label]="t('list.views')">
       @for (tab of tabs(); track tab.path) {
-        <a [routerLink]="tab.path" routerLinkActive="" #rla="routerLinkActive" [attr.aria-current]="rla.isActive ? 'page' : null" class="segment">
+        <a [routerLink]="tab.path" routerLinkActive="" ariaCurrentWhenActive="page" class="segment">
           {{ tab.label }} <span class="ml-1.5 font-medium tabular opacity-70">{{ tab.n }}</span>
         </a>
       }
