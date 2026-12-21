@@ -152,7 +152,15 @@
           }
 
           <div class="flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-4">
-            <p class="text-xs text-ink-3">{{ t('contact.owner') }}: {{ members.name(c.assigneeId) }}</p>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p class="text-xs text-ink-3">{{ t('contact.owner') }}: {{ members.name(c.assigneeId) }}</p>
+              @if (auth.isAdmin() && !confirmDelete()) {
+                <button id="cp-delete" type="button" class="btn-ghost btn-ghost-danger btn-sm" (click)="openDelete()">
+                  <svg lucideTrash2 [size]="14"></svg>
+                  {{ t('contact.delete') }}
+                </button>
+              }
+            </div>
             <div class="flex gap-2">
               @if (queue().length > 1) {
                 <button type="button" class="btn-ghost" (click)="skip()">{{ t('complete.skip') }}</button>
@@ -162,6 +170,21 @@
               </button>
             </div>
           </div>
+          @if (confirmDelete()) {
+            <div class="rounded-lg border border-ribbon/40 bg-ribbon-soft px-4 py-3">
+              <p id="cp-delete-title" class="text-sm font-semibold" tabindex="-1">{{ t('contact.deleteConfirm', { name: business() }) }}</p>
+              <p class="mt-1 text-xs text-ink-2">
+                {{ dealCount() === 0 ? t('contact.deleteDeals0') : dealCount() === 1 ? t('contact.deleteDeals1') : t('contact.deleteDealsN', { n: dealCount() }) }}
+              </p>
+              <div class="mt-3 flex flex-wrap items-center gap-2">
+                <button type="button" class="btn-ghost btn-sm" [disabled]="deleting()" (click)="closeDelete()">{{ t('common.cancel') }}</button>
+                <button type="button" class="btn-danger btn-sm" [disabled]="deleting()" (click)="remove()">
+                  {{ deleting() ? t('contact.deleting') : t('contact.deleteForever') }}
+                </button>
+                <p class="text-xs text-ink-3">{{ t('deletion.logged') }}</p>
+              </div>
+            </div>
+          }
         </form>
       </section>
     </div>

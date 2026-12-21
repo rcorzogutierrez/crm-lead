@@ -1,10 +1,11 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideCheck, LucideCopy, LucideMapPin } from '@lucide/angular';
+import { LucideArrowLeft, LucideCheck, LucideCopy, LucideMapPin, LucideTrash2 } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { contactMissing, missingKey, readyToCall } from '../../core/contact-import';
 import { ContactsService } from '../../core/contacts.service';
+import { LeadsService } from '../../core/leads.service';
 import { firestoreErrorMessage } from '../../core/firestore-utils';
 import { t } from '../../core/i18n/i18n';
 import { ListTabs, listQueues } from './list-queues';
@@ -23,7 +24,7 @@ import { isEmail } from '../../core/text';
  */
 @Component({
   selector: 'app-contacts-complete',
-  imports: [PhoneInput, RouterLink, EmptyState, ListTabs, LucideArrowLeft, LucideCheck, LucideCopy, LucideMapPin],
+  imports: [PhoneInput, RouterLink, EmptyState, ListTabs, LucideArrowLeft, LucideCheck, LucideCopy, LucideMapPin, LucideTrash2],
   templateUrl: './contacts-complete.html',
 })
 export class ContactsComplete {
@@ -34,6 +35,7 @@ export class ContactsComplete {
   protected readonly auth = inject(AuthService);
   protected readonly contacts = inject(ContactsService);
   protected readonly members = inject(MembersService);
+  private readonly leads = inject(LeadsService);
 
   protected readonly t = t;
   protected readonly missingKey = missingKey;
@@ -71,6 +73,15 @@ export class ContactsComplete {
   protected readonly saving = signal(false);
   protected readonly error = signal('');
 
+  /** Confirmación en línea de eliminar el contacto (solo admin: un listado trae contactos que no sirven). */
+  protected readonly confirmDelete = signal(false);
+  protected readonly deleting = signal(false);
+  /** Negocios que se irían con él (uno por completar no suele tener ninguno). */
+  protected readonly dealCount = computed(() => {
+    const id = this.current()?.id;
+    return id ? this.leads.leads().filter((l) => l.contactId === id).length : 0;
+  });
+
   protected readonly business = computed(() => {
     const c = this.current();
     return c ? c.company || c.name : '';
@@ -95,6 +106,7 @@ export class ContactsComplete {
         this.email.set(c?.email ?? '');
         this.emailTouched.set(false);
         this.error.set('');
+        this.confirmDelete.set(false);
       });
     });
   }
@@ -148,6 +160,33 @@ export class ContactsComplete {
     }
   }
 
+  protected openDelete(): void {
+    this.confirmDelete.set(true);
+    this.focusLater('cp-delete-title');
+  }
+  protected closeDelete(): void {
+    this.confirmDelete.set(false);
+    this.focusLater('cp-delete');
+  }
+
+  /** Lo elimina (queda en el registro de borrados) y sigue con el siguiente de la cola. */
+  protected async remove(): Promise<void> {
+    const c = this.current();
+    if (!c || this.deleting() || !this.auth.isAdmin()) return;
+    const name = this.business();
+    const next = this.nextAfter(c);
+    this.deleting.set(true);
+    try {
+      await this.contacts.remove(c);
+      this.toast.show(t('contact.deleted', { name }));
+      this.go(next);
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    } finally {
+      this.deleting.set(false);
+    }
+  }
+
   protected async copy(text: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(text);
@@ -155,6 +194,10 @@ export class ContactsComplete {
     } catch {
       // Sin permiso para el portapapeles: no pasa nada, el texto está a la vista.
     }
+  }
+
+  private focusLater(id: string): void {
+    afterNextRender(() => document.getElementById(id)?.focus(), { injector: this.injector });
   }
 
   private focusPerson(): void {
