@@ -9,6 +9,7 @@ import {
   missingKey,
   parseDelimited,
   planImport,
+  who,
 } from './contact-import';
 
 describe('parseDelimited', () => {
@@ -149,5 +150,21 @@ describe('buildRows: email', () => {
     expect(r.email).toBe('');
     expect(r.notes).toContain('Llamar tarde');
     expect(r.notes).toContain('no tiene');
+  });
+});
+
+describe('who', () => {
+  const base = { name: 'Fresh & Save Meat Market', company: '', toComplete: false, toCall: true };
+  it('de un listado sin persona: el nombre es la empresa', () => {
+    expect(who(base)).toEqual({ person: '', business: 'Fresh & Save Meat Market' });
+  });
+  it('con la persona apuntada: persona y empresa', () => {
+    expect(who({ ...base, name: 'Dileisy', company: 'Fresh & Save Meat Market' })).toEqual({
+      person: 'Dileisy',
+      business: 'Fresh & Save Meat Market',
+    });
+  });
+  it('un particular fuera de las colas es una persona sin empresa', () => {
+    expect(who({ ...base, name: 'María Pérez', toCall: false })).toEqual({ person: 'María Pérez', business: '' });
   });
 });
