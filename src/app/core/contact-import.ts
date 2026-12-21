@@ -4,7 +4,8 @@
 
 import { CustomValues, FieldDef, fromInput, isIsoDate } from './custom-fields';
 import type { Contact } from './models';
-import { normalizeText, samePhone } from './text';
+import { t } from './i18n/i18n';
+import { isEmail, normEmail, normalizeText, samePhone } from './text';
 
 /** Datos fijos del contacto a los que puede ir una columna. */
 export type BaseImportField = 'skip' | 'business' | 'person' | 'phone' | 'email' | 'address' | 'notes';
@@ -177,15 +178,19 @@ export function buildRows(table: string[][], fields: ImportField[], hasHeader: b
       const id = customId(f);
       if (id && cells[col]) custom[id] = cells[col];
     });
+    // Lo que no es un email ("no tiene", "pedir") no se guarda como email: va a las notas.
+    const email = normEmail(pick('email'));
+    const badEmail = email && !isEmail(email) ? pick('email') : '';
+    const notes = [pick('notes'), badEmail && t('import.badEmailNote', { value: badEmail })].filter(Boolean).join('\n');
     return {
       line: i + 1,
       // Sin negocio, el nombre del contacto es la persona.
       business: business || person,
       person: business ? person : '',
       phone: pick('phone'),
-      email: pick('email').toLowerCase(),
+      email: badEmail ? '' : email,
       address: pick('address'),
-      notes: pick('notes'),
+      notes,
       custom,
     };
   });

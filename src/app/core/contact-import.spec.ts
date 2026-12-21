@@ -131,3 +131,18 @@ describe('campos propios en la carga', () => {
     expect(customFromRow(bad, defs)).toEqual({ values: {}, skipped: 2 });
   });
 });
+
+describe('buildRows: email', () => {
+  it('guarda en minúsculas y sin espacios un email válido', () => {
+    const [r] = buildRows([['Ana', ' Ana@Empresa.COM ']], ['business', 'email'], false);
+    expect(r.email).toBe('ana@empresa.com');
+    expect(r.notes).toBe('');
+  });
+
+  it('lo que no es un email va a las notas, junto a las que traía', () => {
+    const [r] = buildRows([['Luis', 'no tiene', 'Llamar tarde']], ['business', 'email', 'notes'], false);
+    expect(r.email).toBe('');
+    expect(r.notes).toContain('Llamar tarde');
+    expect(r.notes).toContain('no tiene');
+  });
+});

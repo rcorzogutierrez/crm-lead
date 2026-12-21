@@ -3,6 +3,8 @@
 import { normalizePhone } from './phone';
 
 export const normEmail = (s: string) => s.trim().toLowerCase();
+/** Mismo criterio que la entrada web (`functions/src/intake-core.ts`): algo@dominio.ext, sin espacios. */
+export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
 export const normalizeText = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export const phoneDigits = (s: string) => s.replace(/\D/g, '');
 

@@ -1301,6 +1301,7 @@ export const es = {
   'import.field.email': 'Email',
   'import.field.address': 'Dirección',
   'import.field.notes': 'Notas',
+  'import.badEmailNote': 'En la columna de email venía: {value}',
   'import.addressHint': 'La dirección puede venir en varias columnas (calle, ciudad, ZIP): se juntan en una.',
   'import.needName': 'Indica qué columna es el nombre: sin él no se puede cargar.',
   'import.toComplete': 'por completar',
