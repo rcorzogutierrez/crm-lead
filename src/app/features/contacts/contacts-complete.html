@@ -119,7 +119,20 @@
           </div>
           <div class="sm:w-1/2 sm:pr-2">
             <label class="field-label" for="cp-email">{{ t('field.email') }}</label>
-            <input id="cp-email" class="input" type="email" autocomplete="off" [value]="email()" (input)="email.set($any($event.target).value)" />
+            <input
+              id="cp-email"
+              class="input"
+              type="email"
+              autocomplete="off"
+              [value]="email()"
+              (input)="email.set($any($event.target).value)"
+              (blur)="emailTouched.set(true)"
+              [attr.aria-invalid]="showEmailError() || null"
+              [attr.aria-describedby]="showEmailError() ? 'cp-email-error' : null"
+            />
+            @if (showEmailError()) {
+              <p id="cp-email-error" class="field-error">{{ t('form.emailInvalid') }}</p>
+            }
           </div>
 
           <p class="flex items-start gap-2 text-[0.8125rem]" [class.text-ok]="ready()" [class.text-ink-2]="!ready()" aria-live="polite">

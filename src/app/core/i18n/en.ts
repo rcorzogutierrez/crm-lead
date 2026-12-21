@@ -1303,6 +1303,7 @@ export const en: Record<I18nKey, string> = {
   'import.field.email': 'Email',
   'import.field.address': 'Address',
   'import.field.notes': 'Notes',
+  'import.badEmailNote': 'The email column had: {value}',
   'import.addressHint': 'The address can span several columns (street, city, ZIP): they are joined into one.',
   'import.needName': 'Pick the column that holds the name: it is required to import.',
   'import.toComplete': 'to complete',

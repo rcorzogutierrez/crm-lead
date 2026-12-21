@@ -14,6 +14,7 @@ import { ToastService } from '../../core/toast.service';
 import { EmptyState } from '../../shared/empty-state';
 import { PhoneInput } from '../../shared/phone-input';
 import { formatPhone } from '../../core/phone';
+import { isEmail } from '../../core/text';
 
 /**
  * Completar los contactos cargados de un listado, uno tras otro: se copia el nombre o la
@@ -63,6 +64,10 @@ export class ContactsComplete {
   protected readonly person = signal('');
   protected readonly phone = signal('');
   protected readonly email = signal('');
+  protected readonly emailTouched = signal(false);
+  /** Un email escrito que no lo parece no se guarda: se avisa al salir del campo o al guardar. */
+  private readonly emailBad = computed(() => !!this.email().trim() && !isEmail(this.email()));
+  protected readonly showEmailError = computed(() => this.emailTouched() && this.emailBad());
   protected readonly saving = signal(false);
   protected readonly error = signal('');
 
@@ -88,6 +93,7 @@ export class ContactsComplete {
         this.person.set(c && c.company ? c.name : '');
         this.phone.set(formatPhone(c?.phone ?? ''));
         this.email.set(c?.email ?? '');
+        this.emailTouched.set(false);
         this.error.set('');
       });
     });
@@ -122,6 +128,11 @@ export class ContactsComplete {
     event.preventDefault();
     const c = this.current();
     if (!c || this.saving()) return;
+    if (this.emailBad()) {
+      this.emailTouched.set(true);
+      document.getElementById('cp-email')?.focus();
+      return;
+    }
     const next = this.nextAfter(c);
     this.saving.set(true);
     this.error.set('');

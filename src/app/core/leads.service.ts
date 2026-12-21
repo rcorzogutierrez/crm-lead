@@ -26,6 +26,7 @@ import { CascadeCounts, DeletionsService, cascadeDetail } from './deletions.serv
 import { ContactChannel, ContactDraft, Lead, LeadDraft, LeadOrigin, LeadPricing, LeadSource, LostCode, PriceTier, Stage, isClosed, lostReasonLabel, stageMeta } from './models';
 import { teamQuery } from './team-query';
 import { normalizePhone } from './phone';
+import { normEmail } from './text';
 
 export function mapLead(id: string, d: DocumentData): Lead {
   return {
@@ -269,6 +270,7 @@ export class LeadsService {
   update(id: string, patch: Partial<Omit<LeadDraft, 'assigneeId'>> & { lostReason?: string }): Promise<void> {
     const data = clean(patch);
     if (data.phone !== undefined) data.phone = normalizePhone(data.phone);
+    if (data.email !== undefined) data.email = normEmail(data.email);
     return updateDoc(this.tenant.doc('leads', id), { ...data, updatedAt: serverTimestamp() });
   }
 
