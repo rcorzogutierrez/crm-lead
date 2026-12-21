@@ -17,7 +17,8 @@ import { ListTabs, listQueues } from './list-queues';
 import { PhonePipe } from '../../shared/phone-pipe';
 
 /**
- * Llamar a los contactos del listado que ya tienen teléfono y persona, sin negocio todavía.
+ * Llamar a los contactos del listado que ya tienen teléfono, sin negocio todavía. Si aún no se
+ * sabe con quién hablar, se apunta aquí la persona con quien se habló.
  * Tras la llamada: le interesa (se abre el negocio con la captura de siempre), no contesta
  * (otro intento más tarde) o no me sirve (sale de la cola). Nada de esto toca Reportes.
  */
@@ -51,6 +52,8 @@ export class ContactsCall {
   });
   protected readonly busy = signal(false);
   protected readonly error = signal('');
+  /** Con quién se habló, si el contacto entró sin persona. */
+  protected readonly person = signal('');
 
   protected readonly tel = computed(() => telHref(this.current()?.phone ?? ''));
   protected readonly wa = computed(() => whatsappHref(this.current()?.phone ?? ''));
@@ -59,7 +62,10 @@ export class ContactsCall {
     const currentId = computed(() => this.current()?.id ?? null);
     effect(() => {
       currentId();
-      untracked(() => this.error.set(''));
+      untracked(() => {
+        this.error.set('');
+        this.person.set('');
+      });
     });
   }
 
@@ -81,16 +87,34 @@ export class ContactsCall {
   }
 
   /** Le interesa: la captura de siempre, con el contacto ya puesto. Al guardar sale de la cola. */
-  protected interested(c: Contact): void {
+  protected async interested(c: Contact): Promise<void> {
+    if (this.busy()) return;
+    if (this.person().trim() && !c.company) {
+      this.busy.set(true);
+      this.error.set('');
+      try {
+        await this.contacts.setPerson(c, this.person());
+      } catch (err) {
+        this.error.set(firestoreErrorMessage(err));
+        return;
+      } finally {
+        this.busy.set(false);
+      }
+    }
     this.ui.openCapture(c.id);
   }
 
   protected async noAnswer(c: Contact): Promise<void> {
-    await this.run(() => this.contacts.noAnswer(c), t('call.noAnswerMsg', { name: c.name }));
+    const person = !c.company ? this.person().trim() : '';
+    await this.run(async () => {
+      if (person) await this.contacts.setPerson(c, person);
+      await this.contacts.noAnswer(c);
+    }, t('call.noAnswerMsg', { name: c.company || c.name }));
   }
 
   protected async discard(c: Contact): Promise<void> {
-    const msg = this.auth.isAdmin() ? t('call.discardedMsg', { name: c.name }) : t('call.removedMsg', { name: c.name });
+    const name = c.company || c.name;
+    const msg = this.auth.isAdmin() ? t('call.discardedMsg', { name }) : t('call.removedMsg', { name });
     await this.run(() => this.contacts.discard(c), msg);
   }
 

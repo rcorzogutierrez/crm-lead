@@ -360,7 +360,7 @@ service cloud.firestore {
           && isString(d.get('address', ''), 500)
           && d.assigneeId is string
           && d.get('archived', false) is bool
-          // Cargado de un listado y aún sin teléfono o persona de contacto.
+          // Cargado de un listado y aún sin teléfono.
           && d.get('toComplete', false) is bool
           // Del listado, completo y aún sin llamar; intentos sin respuesta.
           && d.get('toCall', false) is bool

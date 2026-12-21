@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideArrowLeft, LucideCheck, LucideCopy, LucideMapPin } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
-import { contactMissing, missingKey } from '../../core/contact-import';
+import { contactMissing, missingKey, readyToCall } from '../../core/contact-import';
 import { ContactsService } from '../../core/contacts.service';
 import { firestoreErrorMessage } from '../../core/firestore-utils';
 import { t } from '../../core/i18n/i18n';
@@ -18,7 +18,7 @@ import { isEmail } from '../../core/text';
 
 /**
  * Completar los contactos cargados de un listado, uno tras otro: se copia el nombre o la
- * dirección para buscarlos en otro sistema y se apuntan teléfono y persona de contacto.
+ * dirección para buscarlos en otro sistema y se apunta el teléfono (y la persona de contacto, si se sabe).
  * Con los dos pasa a "Por llamar" y se sigue con el siguiente.
  */
 @Component({
@@ -75,7 +75,7 @@ export class ContactsComplete {
     const c = this.current();
     return c ? c.company || c.name : '';
   });
-  protected readonly ready = computed(() => !!this.person().trim() && !!this.phone().trim());
+  protected readonly ready = computed(() => readyToCall({ phone: this.phone() }));
   protected readonly mapHref = computed(() => {
     const c = this.current();
     if (!c?.address) return '';
