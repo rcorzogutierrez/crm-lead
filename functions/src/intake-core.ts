@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { normalizePhone } from './phone.js';
 
 /**
  * Lógica pura de la entrada de leads desde sitios web (sin Firestore): leer el token,
@@ -138,6 +139,8 @@ export function validatePayload(body: unknown): ValidationResult {
   if (data.email && !EMAIL.test(data.email)) return { ok: false, error: 'email' };
   if (data.phone && !/\d{6,}/.test(data.phone.replace(/\D/g, ''))) return { ok: false, error: 'phone' };
   if (!data.email && !data.phone) return { ok: false, error: 'contact' };
+  // Mismo formato que la app (+13055589114), para encontrar al contacto por su teléfono.
+  data.phone = normalizePhone(data.phone);
   if (data.submissionId && !ID.test(data.submissionId)) return { ok: false, error: 'submissionId' };
   if (data.page && !/^https?:\/\//i.test(data.page)) return { ok: false, error: 'page' };
   return { ok: true, data };

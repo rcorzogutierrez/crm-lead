@@ -268,7 +268,7 @@
               </div>
               <div>
                 <label class="field-label" for="k-phone">{{ t('field.phoneWa') }}</label>
-                <input id="k-phone" class="input tabular" type="tel" [formField]="f.phone" />
+                <input id="k-phone" class="input tabular" type="tel" autocomplete="off" [placeholder]="t('field.phoneHint')" appPhoneInput [formField]="f.phone" />
               </div>
               <div>
                 <label class="field-label" for="k-email">{{ t('field.email') }}</label>
@@ -303,7 +303,7 @@
             </form>
           } @else {
             <dl class="sheet mt-2 grid gap-2 p-4 text-sm">
-              <div><dt class="text-xs text-ink-3">{{ t('field.phoneWa') }}</dt><dd class="tabular">{{ c.phone || '—' }}</dd></div>
+              <div><dt class="text-xs text-ink-3">{{ t('field.phoneWa') }}</dt><dd class="tabular">{{ (c.phone | phone) || '—' }}</dd></div>
               <div><dt class="text-xs text-ink-3">{{ t('field.email') }}</dt><dd class="break-all">{{ c.email || '—' }}</dd></div>
               @if (c.address) {
                 <div><dt class="text-xs text-ink-3">{{ t('field.address') }}</dt><dd class="break-words">{{ c.address }}</dd></div>

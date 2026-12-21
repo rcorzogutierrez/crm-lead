@@ -338,6 +338,7 @@ export const es = {
   'field.notes': 'Notas',
   'field.notesPlaceholder': 'Qué busca, presupuesto, contexto…',
   'field.phoneWa': 'Teléfono / WhatsApp',
+  'field.phoneHint': '(305) 555-0123',
   'field.quantity': 'Cantidad ({unit})',
   'field.service': 'Concepto',
   'field.source': 'Origen',

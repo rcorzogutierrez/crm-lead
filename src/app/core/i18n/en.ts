@@ -340,6 +340,7 @@ export const en: Record<I18nKey, string> = {
   'field.notes': 'Notes',
   'field.notesPlaceholder': 'What they\'re after, budget, context…',
   'field.phoneWa': 'Phone / WhatsApp',
+  'field.phoneHint': '(305) 555-0123',
   'field.quantity': 'Quantity ({unit})',
   'field.service': 'Item',
   'field.source': 'Source',

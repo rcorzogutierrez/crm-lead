@@ -102,6 +102,7 @@ const EMPTY_VISIBLE: VisibleSummary = {
 
 export { normEmail, normalizeText, phoneDigits, samePhone } from './text';
 import { normEmail, normalizeText, phoneDigits, samePhone } from './text';
+import { normalizePhone } from './phone';
 
 /** Contactos del equipo (prospectos y clientes) y el resumen de sus leads. */
 @Service()
@@ -115,6 +116,8 @@ export class ContactsService {
   private readonly live = teamQuery(() => query(this.tenant.col('contacts'), orderBy('name')), mapContact);
 
   readonly contacts = this.live.data;
+  /** Documentos cuyo teléfono no se pudo normalizar (ver `normalizePhones`). */
+  private readonly phoneSkip = new Set<string>();
   readonly loading = computed(() => this.live.loading() || this.leadsService.loading());
   readonly error = this.live.error;
   readonly byId = computed(() => new Map(this.contacts().map((c) => [c.id, c])));
@@ -157,7 +160,10 @@ export class ContactsService {
       if (!this.auth.isAdmin() || this.loading() || this.leadsService.error() || this.live.error()) return;
       const contacts = this.contacts();
       const leads = this.leadsService.leads();
-      timer = setTimeout(() => void this.syncStats(contacts, leads).catch((err) => console.error(err)), 2000);
+      timer = setTimeout(() => {
+        void this.syncStats(contacts, leads).catch((err) => console.error(err));
+        void this.normalizePhones(contacts, leads).catch((err) => console.error(err));
+      }, 2000);
       onCleanup(() => clearTimeout(timer));
     });
   }
@@ -230,6 +236,38 @@ export class ContactsService {
     }
   }
 
+  /**
+   * Teléfonos guardados antes del formato único ("305 558 9114", "(305) 558-9114"…): un admin
+   * los pasa a "+13055589114" en contactos y negocios. Solo escribe los que cambian, así que
+   * tras la primera pasada no hace nada. No toca `updatedAt`: no es un cambio de la persona.
+   */
+  private async normalizePhones(contacts: Contact[], leads: Lead[]): Promise<void> {
+    const writes: { col: 'contacts' | 'leads'; id: string; phone: string }[] = [];
+    for (const c of contacts) {
+      const phone = normalizePhone(c.phone);
+      if (phone !== c.phone) writes.push({ col: 'contacts', id: c.id, phone });
+    }
+    for (const l of leads) {
+      const phone = normalizePhone(l.phone);
+      if (phone !== l.phone) writes.push({ col: 'leads', id: l.id, phone });
+    }
+    const pending = writes.filter((w) => !this.phoneSkip.has(`${w.col}/${w.id}`));
+    for (let i = 0; i < pending.length; i += 400) {
+      const chunk = pending.slice(i, i + 400);
+      const batch = writeBatch(this.db);
+      for (const w of chunk) batch.update(this.tenant.doc(w.col, w.id), { phone: w.phone });
+      try {
+        await batch.commit();
+      } catch {
+        // Un documento antiguo que las reglas ya no aceptan no frena a los demás: uno a uno,
+        // y el que falle no se reintenta en esta sesión.
+        for (const w of chunk) {
+          await updateDoc(this.tenant.doc(w.col, w.id), { phone: w.phone }).catch(() => this.phoneSkip.add(`${w.col}/${w.id}`));
+        }
+      }
+    }
+  }
+
   /** Contactos que coinciden con lo escrito (nombre, empresa, email o dígitos del teléfono), clientes primero. */
   search(text: string, max = 6): Contact[] {
     const q = normalizeText(text.trim());
@@ -268,7 +306,7 @@ export class ContactsService {
       name: patch.name.trim(),
       company: patch.company.trim(),
       email: normEmail(patch.email),
-      phone: patch.phone.trim(),
+      phone: normalizePhone(patch.phone),
       address: patch.address.trim(),
       assigneeId: patch.assigneeId,
       notes: patch.notes.trim(),
@@ -387,7 +425,7 @@ export class ContactsService {
           name: r.person || r.business,
           company: r.person ? r.business : '',
           email: normEmail(r.email),
-          phone: r.phone.trim(),
+          phone: normalizePhone(r.phone),
           address: r.address.trim(),
           notes: r.notes.trim(),
           assigneeId: owner,
@@ -412,7 +450,7 @@ export class ContactsService {
    */
   async complete(contact: Contact, found: { person: string; phone: string; email: string }): Promise<boolean> {
     const person = found.person.trim();
-    const phone = found.phone.trim();
+    const phone = normalizePhone(found.phone);
     // El negocio es el nombre que traía mientras faltaba la persona.
     const business = contact.company.trim() || contact.name;
     const ready = !!person && !!phone;

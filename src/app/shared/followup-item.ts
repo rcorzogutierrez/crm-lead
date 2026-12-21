@@ -27,6 +27,7 @@ import { ChannelPicker } from './channel-picker';
 import { telHref, whatsappHref } from './contact-links';
 import { WhenPicker } from './when-picker';
 import { UnsavedChanges } from '../core/unsaved-changes';
+import { PhonePipe } from './phone-pipe';
 
 type Mode = 'idle' | 'complete' | 'snooze' | 'details' | 'spam';
 
@@ -36,7 +37,7 @@ type Mode = 'idle' | 'complete' | 'snooze' | 'details' | 'spam';
  */
 @Component({
   selector: 'app-followup-item',
-  imports: [RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideCheck, LucideInfo, LucideCalendarClock, LucidePhone, LucideMessageCircle, LucideShieldBan, LucideX],
+  imports: [PhonePipe, RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideCheck, LucideInfo, LucideCalendarClock, LucidePhone, LucideMessageCircle, LucideShieldBan, LucideX],
   templateUrl: './followup-item.html',
   host: { class: 'block' },
 })

@@ -104,7 +104,7 @@ describe('processIntake', () => {
   });
 
   it('contacto existente sin negocio abierto: negocio nuevo y lo reactiva', async () => {
-    await base().collection('contacts').doc('c1').set({ name: 'María', email: '', phone: '3055550101', assigneeId: 'ines', openBy: {}, statsV: 1, archived: true });
+    await base().collection('contacts').doc('c1').set({ name: 'María', email: '', phone: '+13055550101', assigneeId: 'ines', openBy: {}, statsV: 1, archived: true });
     const out = await processIntake(db, T, 'web', SECRET, form({ email: '' }));
     const lead = await base().collection('leads').doc(out.leadId).get();
     // La dueña está desactivada: va al responsable de la clave.

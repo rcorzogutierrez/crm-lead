@@ -57,7 +57,7 @@
           <h2 id="call-name" class="date-face mt-2 text-2xl leading-tight font-bold break-words">{{ c.company || c.name }}</h2>
           <p class="mt-1 text-ink-2">
             <span class="font-semibold text-ink">{{ c.name }}</span>
-            @if (c.phone) { · <span class="tabular">{{ c.phone }}</span> }
+            @if (c.phone) { · <span class="tabular">{{ c.phone | phone }}</span> }
           </p>
           @if (c.address) {
             <p class="mt-1 flex items-start gap-1.5 text-sm text-ink-2">

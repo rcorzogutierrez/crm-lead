@@ -25,6 +25,7 @@ import { DealLine, dealServices, dealTitle } from './deal-lines';
 import { CascadeCounts, DeletionsService, cascadeDetail } from './deletions.service';
 import { ContactChannel, ContactDraft, Lead, LeadDraft, LeadOrigin, LeadPricing, LeadSource, LostCode, PriceTier, Stage, isClosed, lostReasonLabel, stageMeta } from './models';
 import { teamQuery } from './team-query';
+import { normalizePhone } from './phone';
 
 export function mapLead(id: string, d: DocumentData): Lead {
   return {
@@ -162,7 +163,7 @@ export class LeadsService {
     const uid = this.auth.uid();
     // Un vendedor solo crea leads a su nombre; un admin puede asignarlo a otro.
     const assigneeId = (this.auth.isAdmin() && input.assigneeId) || uid;
-    const c = clean(input.contact);
+    const c = { ...clean(input.contact), phone: normalizePhone(input.contact.phone) };
     const p = input.pricing;
     const next = input.firstFollowUp ?? null;
     const deal: DealState = { stage: input.stage, value: p?.value ?? 0, assigneeId };
@@ -266,7 +267,9 @@ export class LeadsService {
 
   /** Datos del lead que no cambian de responsable (para eso, `reassign`). */
   update(id: string, patch: Partial<Omit<LeadDraft, 'assigneeId'>> & { lostReason?: string }): Promise<void> {
-    return updateDoc(this.tenant.doc('leads', id), { ...clean(patch), updatedAt: serverTimestamp() });
+    const data = clean(patch);
+    if (data.phone !== undefined) data.phone = normalizePhone(data.phone);
+    return updateDoc(this.tenant.doc('leads', id), { ...data, updatedAt: serverTimestamp() });
   }
 
   /**

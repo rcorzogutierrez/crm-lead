@@ -1,4 +1,5 @@
 import type { IntakeForm } from './intake-core.js';
+import { formatPhone, telHref } from './phone.js';
 
 /**
  * Aviso por email de un lead que entró por un sitio web (lógica pura, sin red): a quién se
@@ -81,7 +82,7 @@ function oneLine(text: string, max: number): string {
 /** Filas "etiqueta: valor" del aviso, en el orden en que se leen al llamar. */
 export function noticeRows(p: IntakeForm): { label: string; value: string; href?: string }[] {
   const rows: { label: string; value: string; href?: string }[] = [];
-  if (p.phone) rows.push({ label: 'Teléfono', value: p.phone, href: `tel:${p.phone.replace(/[^\d+]/g, '')}` });
+  if (p.phone) rows.push({ label: 'Teléfono', value: formatPhone(p.phone), href: telHref(p.phone) ?? undefined });
   if (p.email) rows.push({ label: 'Email', value: p.email, href: `mailto:${p.email}` });
   if (p.company) rows.push({ label: 'Empresa', value: p.company });
   if (p.interest) rows.push({ label: 'Le interesa', value: p.interest });

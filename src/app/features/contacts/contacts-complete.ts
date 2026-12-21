@@ -12,6 +12,8 @@ import { MembersService } from '../../core/members.service';
 import { Contact } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { EmptyState } from '../../shared/empty-state';
+import { PhoneInput } from '../../shared/phone-input';
+import { formatPhone } from '../../core/phone';
 
 /**
  * Completar los contactos cargados de un listado, uno tras otro: se copia el nombre o la
@@ -20,7 +22,7 @@ import { EmptyState } from '../../shared/empty-state';
  */
 @Component({
   selector: 'app-contacts-complete',
-  imports: [RouterLink, EmptyState, ListTabs, LucideArrowLeft, LucideCheck, LucideCopy, LucideMapPin],
+  imports: [PhoneInput, RouterLink, EmptyState, ListTabs, LucideArrowLeft, LucideCheck, LucideCopy, LucideMapPin],
   templateUrl: './contacts-complete.html',
 })
 export class ContactsComplete {
@@ -84,7 +86,7 @@ export class ContactsComplete {
       untracked(() => {
         const c = this.current();
         this.person.set(c && c.company ? c.name : '');
-        this.phone.set(c?.phone ?? '');
+        this.phone.set(formatPhone(c?.phone ?? ''));
         this.email.set(c?.email ?? '');
         this.error.set('');
       });

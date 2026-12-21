@@ -18,6 +18,7 @@ import { DueChip } from '../../shared/due-chip';
 import { EmptyState } from '../../shared/empty-state';
 import { DEAL_TABS, SectionTabs } from '../../shared/section-tabs';
 import { StageBadge } from '../../shared/stage-badge';
+import { PhonePipe } from '../../shared/phone-pipe';
 
 type SortKey = 'next' | 'name' | 'value' | 'created' | 'contact';
 
@@ -25,7 +26,7 @@ type SortKey = 'next' | 'name' | 'value' | 'created' | 'contact';
 /** Lista de leads con búsqueda, filtros y orden, sincronizados con la URL. */
 @Component({
   selector: 'app-leads-list',
-  imports: [RouterLink, SectionTabs, StageBadge, DueChip, Avatar, EmptyState, LucideSearch, LucideX, LucideArrowUp, LucideArrowDown],
+  imports: [PhonePipe, RouterLink, SectionTabs, StageBadge, DueChip, Avatar, EmptyState, LucideSearch, LucideX, LucideArrowUp, LucideArrowDown],
   templateUrl: './leads-list.html',
 })
 export class LeadsList {

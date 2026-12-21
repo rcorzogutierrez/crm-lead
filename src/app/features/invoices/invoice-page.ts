@@ -12,6 +12,7 @@ import { Invoice, InvoicesService } from '../../core/invoices.service';
 import { ToastService } from '../../core/toast.service';
 import { EmptyState } from '../../shared/empty-state';
 import { InvoicePayments } from '../../shared/invoice-payments';
+import { PhonePipe } from '../../shared/phone-pipe';
 
 /**
  * Factura lista para imprimir o guardar en PDF (el diálogo de impresión del navegador).
@@ -19,7 +20,7 @@ import { InvoicePayments } from '../../shared/invoice-payments';
  */
 @Component({
   selector: 'app-invoice-page',
-  imports: [RouterLink, EmptyState, InvoicePayments, LucideArrowLeft, LucidePrinter, LucideBan, LucideTrash2],
+  imports: [PhonePipe, RouterLink, EmptyState, InvoicePayments, LucideArrowLeft, LucidePrinter, LucideBan, LucideTrash2],
   templateUrl: './invoice-page.html',
 })
 export class InvoicePage {

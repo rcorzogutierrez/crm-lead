@@ -14,6 +14,7 @@ import { UiService } from '../../core/ui.service';
 import { EmptyState } from '../../shared/empty-state';
 import { telHref, whatsappHref } from '../../shared/contact-links';
 import { ListTabs, listQueues } from './list-queues';
+import { PhonePipe } from '../../shared/phone-pipe';
 
 /**
  * Llamar a los contactos del listado que ya tienen teléfono y persona, sin negocio todavía.
@@ -22,7 +23,7 @@ import { ListTabs, listQueues } from './list-queues';
  */
 @Component({
   selector: 'app-contacts-call',
-  imports: [RouterLink, EmptyState, ListTabs, LucideArrowLeft, LucideMapPin, LucideMessageCircle, LucidePhone],
+  imports: [PhonePipe, RouterLink, EmptyState, ListTabs, LucideArrowLeft, LucideMapPin, LucideMessageCircle, LucidePhone],
   templateUrl: './contacts-call.html',
 })
 export class ContactsCall {

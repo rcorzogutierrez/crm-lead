@@ -133,7 +133,7 @@
               <!-- w-full + max-w-0: la columna toma el espacio libre y la empresa se recorta sin empujar las demás -->
               <td class="w-full max-w-0 px-4 py-2.5">
                 <a [routerLink]="['/contacts', row.c.id]" class="font-semibold text-ink hover:text-pen" (click)="$event.stopPropagation()">{{ row.c.name }}</a>
-                <p class="truncate text-xs text-ink-3" [title]="row.c.company || row.c.address || row.c.email">{{ row.c.company || row.c.phone || row.c.email || row.c.address || '—' }}</p>
+                <p class="truncate text-xs text-ink-3" [title]="row.c.company || row.c.address || row.c.email">{{ row.c.company || (row.c.phone | phone) || row.c.email || row.c.address || '—' }}</p>
               </td>
               <td class="px-3 py-2.5">
                 @if (row.c.archived) {

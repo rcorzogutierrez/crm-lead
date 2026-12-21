@@ -84,7 +84,7 @@
           }
           <p class="mt-1 text-sm whitespace-pre-line text-ink-2">{{ inv.issuer.address }}</p>
           <p class="text-sm text-ink-2">
-            @for (part of [inv.issuer.phone, inv.issuer.email, inv.issuer.website]; track $index) {
+            @for (part of [(inv.issuer.phone | phone), inv.issuer.email, inv.issuer.website]; track $index) {
               @if (part) { <span class="block">{{ part }}</span> }
             }
           </p>
@@ -112,7 +112,7 @@
         @if (inv.billTo.company) { <p class="text-sm">{{ inv.billTo.company }}</p> }
         @if (inv.billTo.address) { <p class="text-sm whitespace-pre-line">{{ inv.billTo.address }}</p> }
         @if (inv.billTo.email) { <p class="text-sm text-ink-2">{{ inv.billTo.email }}</p> }
-        @if (inv.billTo.phone) { <p class="text-sm text-ink-2 tabular">{{ inv.billTo.phone }}</p> }
+        @if (inv.billTo.phone) { <p class="text-sm text-ink-2 tabular">{{ inv.billTo.phone | phone }}</p> }
       </section>
 
       <div class="relative mt-8 overflow-x-auto">

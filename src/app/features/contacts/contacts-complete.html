@@ -110,6 +110,8 @@
                 class="input tabular"
                 type="tel"
                 autocomplete="off"
+                [placeholder]="t('field.phoneHint')"
+                appPhoneInput
                 [value]="phone()"
                 (input)="phone.set($any($event.target).value)"
               />
