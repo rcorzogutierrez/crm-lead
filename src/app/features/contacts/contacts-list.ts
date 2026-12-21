@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideListChecks, LucidePhone, LucidePlus, LucideSearch, LucideUpload } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
+import { allPhones } from '../../core/contact-phones';
 import { ContactSummary, ContactsService, normalizeText, phoneDigits } from '../../core/contacts.service';
 import { CustomValues, FieldDef, FieldValue, dueInfo, formatValue } from '../../core/custom-fields';
 import { agoLabel, moneyLabel } from '../../core/dates';
@@ -161,7 +162,7 @@ export class ContactsList {
         if (kind === 'to-call' && !c.toCall) return false;
         if (kind === 'no-answer' && !noAnswer(c)) return false;
         // El teléfono se compara por dígitos: "55 1234" encuentra "+52 (55) 1234-5678".
-        const phoneHit = digits.length >= 3 && phoneDigits(c.phone).includes(digits);
+        const phoneHit = digits.length >= 3 && allPhones(c).some((p) => phoneDigits(p).includes(digits));
         // La búsqueda también mira los campos de texto propios (nº de cliente, referido por…).
         const extra = textCols.map((f) => c.custom[f.id] ?? '').join(' ');
         if (q && !phoneHit && !normalizeText(`${c.name} ${c.company} ${c.email} ${c.phone} ${extra}`).includes(q)) return false;

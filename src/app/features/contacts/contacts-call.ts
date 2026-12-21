@@ -14,7 +14,7 @@ import { UiService } from '../../core/ui.service';
 import { EmptyState } from '../../shared/empty-state';
 import { telHref, whatsappHref } from '../../shared/contact-links';
 import { ListTabs, QueueNav, listQueues } from './list-queues';
-import { PhonePipe } from '../../shared/phone-pipe';
+import { ContactPhones } from '../../shared/contact-phones';
 
 /**
  * Llamar a los contactos del listado que ya tienen teléfono, sin negocio todavía. Si aún no se
@@ -24,7 +24,7 @@ import { PhonePipe } from '../../shared/phone-pipe';
  */
 @Component({
   selector: 'app-contacts-call',
-  imports: [PhonePipe, RouterLink, EmptyState, ListTabs, QueueNav, LucideArrowLeft, LucideMapPin, LucideMessageCircle, LucidePhone],
+  imports: [ContactPhones, RouterLink, EmptyState, ListTabs, QueueNav, LucideArrowLeft, LucideMapPin, LucideMessageCircle, LucidePhone],
   templateUrl: './contacts-call.html',
 })
 export class ContactsCall {

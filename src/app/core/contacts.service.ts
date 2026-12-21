@@ -23,6 +23,7 @@ import { ImportRow, customFromRow, readyToCall } from './contact-import';
 import type { FieldDef } from './custom-fields';
 import { Contact, ContactDraft, ContactStats, Lead, isClosed, wonDate } from './models';
 import { teamQuery } from './team-query';
+import { PhoneSet, allPhones, hasPhone, mapPhoneFields, replacePrimary } from './contact-phones';
 
 function mapContact(id: string, d: DocumentData): Contact {
   return {
@@ -31,6 +32,7 @@ function mapContact(id: string, d: DocumentData): Contact {
     company: d['company'] ?? '',
     email: d['email'] ?? '',
     phone: d['phone'] ?? '',
+    ...mapPhoneFields(d),
     address: d['address'] ?? '',
     assigneeId: d['assigneeId'] ?? '',
     notes: d['notes'] ?? '',
@@ -101,7 +103,7 @@ const EMPTY_VISIBLE: VisibleSummary = {
 };
 
 export { normEmail, normalizeText, phoneDigits, samePhone } from './text';
-import { normEmail, normalizeText, phoneDigits, samePhone } from './text';
+import { normEmail, normalizeText, phoneDigits } from './text';
 import { normalizePhone } from './phone';
 
 /** Contactos del equipo (prospectos y clientes) y el resumen de sus leads. */
@@ -301,7 +303,7 @@ export class ContactsService {
     return this.contacts()
       .filter((c) => {
         if (normalizeText(`${c.name} ${c.company} ${c.email}`).includes(q)) return true;
-        return digits.length >= 3 && phoneDigits(c.phone).includes(digits);
+        return digits.length >= 3 && allPhones(c).some((p) => phoneDigits(p).includes(digits));
       })
       .sort((a, b) => {
         const sa = normalizeText(a.name).startsWith(q) ? 0 : 1;
@@ -316,28 +318,33 @@ export class ContactsService {
       .slice(0, max);
   }
 
-  /** Busca un contacto existente con el mismo email o teléfono. */
+  /** Busca un contacto existente con el mismo email o con ese teléfono entre los suyos. */
   findMatch(email: string, phone: string): Contact | null {
     const e = normEmail(email);
-    return (
-      this.contacts().find((c) => (e && c.email && normEmail(c.email) === e) || (phone && c.phone && samePhone(c.phone, phone))) ??
-      null
-    );
+    return this.contacts().find((c) => (e && c.email && normEmail(c.email) === e) || hasPhone(c, phone)) ?? null;
   }
 
   /** Actualiza el contacto y su copia en cada lead y follow-up pendiente. */
   async update(contact: Contact, patch: ContactDraft, custom?: CustomValues): Promise<void> {
+    const phone = normalizePhone(patch.phone);
+    // Cambiar el principal desde el formulario conserva su etiqueta y los demás números.
+    const phones = phone === contact.phone ? null : replacePrimary(contact, phone);
     const data = {
       name: patch.name.trim(),
       company: patch.company.trim(),
       email: normEmail(patch.email),
-      phone: normalizePhone(patch.phone),
+      phone: phones?.phone ?? phone,
       address: patch.address.trim(),
       assigneeId: patch.assigneeId,
       notes: patch.notes.trim(),
     };
     const batch = writeBatch(this.db);
-    batch.update(this.tenant.doc('contacts', contact.id), { ...data, ...(custom ? { custom } : {}), updatedAt: serverTimestamp() });
+    batch.update(this.tenant.doc('contacts', contact.id), {
+      ...data,
+      ...(phones ? { otherPhones: phones.otherPhones, phoneLabels: phones.phoneLabels } : {}),
+      ...(custom ? { custom } : {}),
+      updatedAt: serverTimestamp(),
+    });
     const leads = this.leadsService.leads().filter((l) => l.contactId === contact.id);
     for (const l of leads) {
       batch.update(this.tenant.doc('leads', l.id), {
@@ -349,6 +356,26 @@ export class ContactsService {
       });
       for (const fu of this.followUps.forLead(l.id)) {
         batch.update(this.tenant.doc('followups', fu.id), { leadName: data.name, company: data.company });
+      }
+    }
+    await batch.commit();
+  }
+
+  /**
+   * Guarda los teléfonos del contacto (añadir, quitar, cambiar el principal o una etiqueta). Si
+   * cambia el principal, lo copia a sus negocios en el mismo lote, como `update`.
+   */
+  async savePhones(contact: Contact, next: PhoneSet): Promise<void> {
+    const batch = writeBatch(this.db);
+    batch.update(this.tenant.doc('contacts', contact.id), {
+      phone: next.phone,
+      otherPhones: next.otherPhones,
+      phoneLabels: next.phoneLabels,
+      updatedAt: serverTimestamp(),
+    });
+    if (next.phone !== contact.phone) {
+      for (const l of this.leadsService.leads().filter((l) => l.contactId === contact.id)) {
+        batch.update(this.tenant.doc('leads', l.id), { phone: next.phone, updatedAt: serverTimestamp() });
       }
     }
     await batch.commit();
@@ -542,7 +569,7 @@ export class ContactsService {
     const ordered = [...pending].sort((a, b) => (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0));
     for (const l of ordered) {
       const e = normEmail(l.email);
-      let match = known.find((c) => (e && normEmail(c.email) === e) || (l.phone && c.phone && samePhone(c.phone, l.phone)));
+      let match = known.find((c) => (e && normEmail(c.email) === e) || hasPhone(c, l.phone));
       if (!match) {
         const ref = doc(this.tenant.col('contacts'));
         match = {
@@ -551,6 +578,8 @@ export class ContactsService {
           company: l.company,
           email: e,
           phone: l.phone,
+          otherPhones: [],
+          phoneLabels: {},
           address: '',
           assigneeId: l.assigneeId,
           notes: '',

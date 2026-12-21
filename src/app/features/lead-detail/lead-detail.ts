@@ -61,6 +61,7 @@ import { DealInvoice } from '../../shared/deal-invoice';
 import { CloseDeal } from '../../shared/close-deal';
 import { UnsavedChanges } from '../../core/unsaved-changes';
 import { PhonePipe } from '../../shared/phone-pipe';
+import { ContactPhones } from '../../shared/contact-phones';
 import { PhoneInput } from '../../shared/phone-input';
 import { formatPhone } from '../../core/phone';
 
@@ -76,7 +77,7 @@ const LOG_TYPES: { id: ActivityType; label: I18nKey }[] = [
 /** Ficha del lead: próxima acción, historial tipo diario y datos editables. */
 @Component({
   selector: 'app-lead-detail',
-  imports: [PhonePipe, PhoneInput, 
+  imports: [ContactPhones, PhonePipe, PhoneInput,
     CustomFieldsForm,
     CustomValuesList,
     RouterLink,
