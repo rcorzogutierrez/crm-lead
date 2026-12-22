@@ -157,32 +157,15 @@
   </div>
 }
 
-@if (mode() === 'spam') {
-  <div
-    [id]="'spam-' + fu().id"
-    class="mb-3 ml-11 space-y-3 rounded-lg bg-sheet-2 p-3 max-sm:ml-0"
-    role="group"
-    [attr.aria-labelledby]="'spam-title-' + fu().id"
-    (keydown.escape)="cancelSpam()"
-  >
-    <div>
-      <p [id]="'spam-title-' + fu().id" class="font-semibold break-words">{{ t('fu.spamTitle', { name: fu().leadName }) }}</p>
-      <p class="mt-0.5 max-w-prose text-sm text-ink-2">{{ t('fu.spamHint') }}</p>
-    </div>
-    @if (spamContact()) {
-      <label class="flex min-h-8 items-center gap-2 text-sm font-medium">
-        <input type="checkbox" class="size-4" [checked]="archiveContact()" (change)="archiveContact.set(!archiveContact())" />
-        {{ t('fu.spamArchive') }}
-      </label>
-    }
-    <div class="flex flex-wrap justify-end gap-2">
-      <button type="button" class="btn-ghost btn-sm" [disabled]="busy()" (click)="cancelSpam()">{{ t('common.cancel') }}</button>
-      <button type="button" class="btn-secondary btn-sm" [disabled]="busy()" (click)="markSpam()">
-        <svg lucideShieldBan [size]="14" aria-hidden="true"></svg>
-        {{ busy() ? t('common.saving') : t('fu.spamConfirm') }}
-      </button>
-    </div>
-  </div>
+@if (mode() === 'spam' && lead(); as l) {
+  <app-spam-confirm
+    class="mb-3 ml-11 max-sm:ml-0"
+    [lead]="l"
+    [name]="fu().leadName"
+    [boxId]="'spam-' + fu().id"
+    (done)="mode.set('idle')"
+    (cancelled)="cancelSpam()"
+  />
 }
 
 @if (mode() === 'snooze') {

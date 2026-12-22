@@ -2,6 +2,7 @@ import { fromInput, invalidInput, mergeValues, missingRequired, toInput } from '
 import { FieldsService } from '../../core/fields.service';
 import { CustomFieldsForm } from '../../shared/custom-fields-form';
 import { CustomValuesList } from '../../shared/custom-values';
+import { SpamConfirm } from '../../shared/spam-confirm';
 import { Component, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { FormField, email, form, min, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
@@ -89,6 +90,7 @@ const LOG_TYPES: { id: ActivityType; label: I18nKey }[] = [
     TierPicker,
     LinesEditor,
     CloseDeal,
+    SpamConfirm,
     DealInvoice,
     LucideArrowLeft,
     LucideTriangleAlert,
@@ -212,6 +214,8 @@ export class LeadDetail {
 
   /** Cierre en curso (ganado o perdido): se abre en línea debajo de las etapas. */
   protected readonly closing = signal<'won' | 'lost' | null>(null);
+  /** Confirmación de "Es spam" abierta (en el recuadro de lo que pidió en la web). */
+  protected readonly spamOpen = signal(false);
 
   /**
    * Lo que pidió por el formulario del sitio, tal como llegó. Los recibidos antes de guardar
@@ -230,6 +234,19 @@ export class LeadDetail {
       campaign: [o.utmSource, o.utmMedium, o.utmCampaign].filter(Boolean).join(' / '),
     };
   });
+
+  /** Igual que en Hoy: un negocio abierto que entró por la web se puede cerrar como spam. */
+  protected readonly canSpam = computed(() => !!this.webForm() && !isClosed(this.lead()!.stage));
+
+  protected toggleSpam(): void {
+    this.spamOpen.update((v) => !v);
+    if (this.spamOpen()) this.closing.set(null);
+  }
+
+  protected cancelSpam(): void {
+    this.spamOpen.set(false);
+    afterNextRender(() => document.getElementById('spam-btn')?.focus(), { injector: this.injector });
+  }
 
   protected readonly tel = computed(() => telHref(this.lead()?.phone ?? ''));
   protected readonly wa = computed(() => whatsappHref(this.lead()?.phone ?? ''));
@@ -324,6 +341,7 @@ export class LeadDetail {
   protected async setStage(stage: Stage): Promise<void> {
     const lead = this.lead();
     if (!lead || lead.stage === stage) return;
+    this.spamOpen.set(false);
     // Ganar o perder pasa por el mismo paso de cierre que en el pipeline.
     if (isClosed(stage)) {
       this.closing.set(stage as 'won' | 'lost');

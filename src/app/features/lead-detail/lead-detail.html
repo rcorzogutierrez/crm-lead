@@ -104,7 +104,33 @@
           <section aria-labelledby="web-title">
             <h2 id="web-title" class="section-title">{{ t('web.title') }}</h2>
             <div class="sheet mt-2 p-4">
-              <p class="text-xs text-ink-3">{{ t('web.via', { site: w.site }) }} · <time [attr.datetime]="lead.createdAt?.toISOString()" [attr.title]="full(lead.createdAt)">{{ ago(lead.createdAt) }}</time></p>
+              <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <p class="text-xs text-ink-3">{{ t('web.via', { site: w.site }) }} · <time [attr.datetime]="lead.createdAt?.toISOString()" [attr.title]="full(lead.createdAt)">{{ ago(lead.createdAt) }}</time></p>
+                <!-- Spam o promoción: se cierra aquí mismo, como desde Hoy. -->
+                @if (canSpam()) {
+                  <button
+                    type="button"
+                    id="spam-btn"
+                    class="-my-1 inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-[0.8125rem] font-semibold text-ink-2 hover:text-ribbon hover:underline"
+                    [attr.aria-expanded]="spamOpen()"
+                    aria-controls="spam-box"
+                    (click)="toggleSpam()"
+                  >
+                    <svg lucideShieldBan [size]="14" aria-hidden="true"></svg>
+                    {{ t('fu.spam') }}
+                  </button>
+                }
+              </div>
+              @if (spamOpen() && canSpam()) {
+                <app-spam-confirm
+                  class="mt-3"
+                  [lead]="lead"
+                  [name]="title() || lead.name"
+                  boxId="spam-box"
+                  (done)="spamOpen.set(false)"
+                  (cancelled)="cancelSpam()"
+                />
+              }
               <!-- En móvil cada etiqueta va pegada a su valor; desde sm, dos columnas alineadas. -->
               <dl class="mt-3 grid grid-cols-1 gap-y-3 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-6">
                 @if (w.interest) {
