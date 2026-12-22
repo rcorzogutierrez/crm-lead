@@ -47,6 +47,11 @@
           </a>
         }
       </div>
+      <!-- Lo hecho se ve o no en Día y en Mes; se recuerda en este navegador -->
+      <div class="segmented" role="radiogroup" [attr.aria-label]="t('today.showDone')">
+        <button type="button" role="radio" [attr.aria-checked]="!showDone()" (click)="ui.setAgendaShowsDone(false)" class="segment">{{ t('today.pendingOnly') }}</button>
+        <button type="button" role="radio" [attr.aria-checked]="showDone()" (click)="ui.setAgendaShowsDone(true)" class="segment">{{ t('today.withDone') }}</button>
+      </div>
       <!-- Un vendedor solo tiene sus leads: el selector es para el admin. -->
       @if (auth.isAdmin()) {
         <div class="segmented" role="radiogroup" [attr.aria-label]="t('today.scope')">
@@ -149,9 +154,16 @@
                 </li>
               }
             </ol>
-            @if (!today().length && !done().length) {
+            @if (!today().length && !shownDone().length) {
               <p class="border-t border-rule px-4 py-3 text-sm text-ink-2">
-                {{ isToday() ? t('today.free') : isPastDay() ? t('today.dayPastFree') : t('today.dayFree') }}
+                {{ !done().length ? (isToday() ? t('today.free') : isPastDay() ? t('today.dayPastFree') : t('today.dayFree')) : isToday() ? t('today.allDone') : t('today.dayAllDone') }}
+              </p>
+            }
+            @if (hiddenDone(); as n) {
+              <p class="flex items-center gap-2 border-t border-rule px-4 py-1.5 text-sm text-ink-3">
+                <svg lucideCheck [size]="14" class="shrink-0 text-ok" aria-hidden="true"></svg>
+                <span>{{ t(n > 1 ? 'today.hiddenDoneN' : 'today.hiddenDone1', { n }) }}</span>
+                <button type="button" class="btn-ghost btn-sm text-pen hover:text-pen-strong" (click)="ui.setAgendaShowsDone(true)">{{ t('today.showDoneBtn') }}</button>
               </p>
             }
           }

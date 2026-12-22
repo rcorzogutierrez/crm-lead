@@ -28,7 +28,7 @@ interface HourRow {
   hour: number;
   label: string;
   items: FollowUp[];
-  /** Hechos en esa hora (se ven atenuados, sin acciones). */
+  /** Hechos en esa hora (atenuados, sin acciones); vacío con "Pendientes". */
   done: FollowUp[];
 }
 
@@ -103,6 +103,12 @@ export class Today {
     this.view() === 'day' ? { start: this.day(), end: addDays(this.day(), 1) } : null,
   );
   protected readonly done = computed(() => this.doneLive.data().filter(this.mineOnly));
+  /** ¿La agenda enseña lo hecho? Por defecto solo lo pendiente; se recuerda en este navegador. */
+  protected readonly showDone = this.ui.agendaShowsDone;
+  /** Hechos que se pintan en las horas (ninguno con "Pendientes"). */
+  protected readonly shownDone = computed(() => (this.showDone() ? this.done() : []));
+  /** Hechos que no se ven: se cuentan al pie de la hoja, con "Mostrar". */
+  protected readonly hiddenDone = computed(() => (this.showDone() ? 0 : this.done().length));
   /** Hechos del día de todo el equipo, para la tabla del admin. */
   protected readonly doneAll = computed(() => this.doneLive.data());
   /** Propuestas abiertas cuyo precio oficial cambió. */
@@ -140,7 +146,7 @@ export class Today {
   /** Horas visibles: 8 a 19, ampliadas si hay citas fuera de ese rango. */
   protected readonly hours = computed<HourRow[]>(() => {
     const items = this.today();
-    const done = this.done();
+    const done = this.shownDone();
     const hrs = [...items, ...done].map((f) => f.dueAt.getHours());
     const from = Math.min(8, ...hrs);
     const to = Math.max(19, ...hrs);
