@@ -33,6 +33,7 @@ function mapFollowUp(id: string, d: DocumentData): FollowUp {
     status: d['status'] ?? 'pending',
     createdBy: d['createdBy'] ?? '',
     completedAt: toDate(d['completedAt']),
+    outcome: d['outcome'] ?? '',
   };
 }
 
@@ -96,6 +97,24 @@ export class FollowUpsService {
       ),
     );
     return snap.docs.map((d) => mapFollowUp(d.id, d.data()));
+  }
+
+  /**
+   * Follow-ups marcados hechos en [start, end) (por cuándo se hicieron, no por cuándo tocaban):
+   * la actividad de un vendedor, o la de todo el equipo con null (solo admin). Índice (assigneeId, completedAt).
+   */
+  async completedBetween(assigneeId: string | null, start: Date, end: Date): Promise<FollowUp[]> {
+    const snap = await getDocs(
+      query(
+        this.tenant.col('followups'),
+        ...(assigneeId ? [where('assigneeId', '==', assigneeId)] : []),
+        where('completedAt', '>=', Timestamp.fromDate(start)),
+        where('completedAt', '<', Timestamp.fromDate(end)),
+        orderBy('completedAt', 'asc'),
+      ),
+    );
+    // Solo los hechos: uno descartado no es trabajo hecho, aunque alguno antiguo traiga la fecha.
+    return snap.docs.map((d) => mapFollowUp(d.id, d.data())).filter((f) => f.status === 'done');
   }
 
   /**

@@ -5,7 +5,7 @@
   </div>
   <div class="flex flex-wrap items-center gap-2">
     <ng-content select="[toggle]" />
-    <div class="segmented" role="radiogroup" [attr.aria-label]="t('report.period')">
+    <div class="segmented max-w-full flex-wrap" role="radiogroup" [attr.aria-label]="t('report.period')">
       @for (p of periods; track p.id) {
         <button
           type="button"
@@ -66,6 +66,9 @@
   }
 
   <div class="mt-4 grid gap-4 md:grid-cols-2">
+    <!-- Mi actividad: todo lo hecho en el periodo -->
+    <app-work-log class="md:col-span-2" [items]="workItems()" [loading]="workLoading()" [error]="workError()" />
+
     <!-- Lo que vendí -->
     <section class="sheet flex flex-col gap-3 p-5" aria-labelledby="mine-sold">
       <h2 id="mine-sold" class="text-base font-bold">{{ t('report.mine.sold') }}</h2>

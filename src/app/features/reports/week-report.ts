@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, resource } from '@angular/core';
 import { dealTitle } from '../../core/deal-lines';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -18,6 +18,9 @@ import { ReceivableList } from './receivable-list';
 import { InvoicesService } from '../../core/invoices.service';
 import { receivables } from '../../core/invoice-math';
 import { ReportRow } from './report-row';
+import { firestoreErrorMessage } from '../../core/firestore-utils';
+import { ProspectingService } from '../../core/prospecting.service';
+import { workByMember, workItems } from '../../core/work-log';
 
 /** Cuántas filas se muestran por sección antes de mandar a la lista completa. */
 const LIMIT = 8;
@@ -44,6 +47,7 @@ export class WeekReportView {
   private readonly invoices = inject(InvoicesService);
   private readonly catalog = inject(CatalogService);
   protected readonly members = inject(MembersService);
+  private readonly prospecting = inject(ProspectingService);
 
   protected readonly t = t;
   protected readonly lostLabel = lostReasonLabel;
@@ -122,6 +126,28 @@ export class WeekReportView {
       rate: s.count >= MIN_FOR_RATE ? Math.round((s.won / s.count) * 100) : null,
     }));
   });
+
+  /** Actividad del equipo: lo que hizo cada persona en el rango (follow-ups, negocios nuevos, colas del listado). */
+  private readonly work = resource({
+    params: () => ({ start: this.range().start, end: this.range().end }),
+    loader: async ({ params: p }) => {
+      const [followups, prospecting] = await Promise.all([
+        this.followUps.completedBetween(null, p.start, p.end),
+        this.prospecting.between(null, p.start, p.end),
+      ]);
+      return { followups, prospecting };
+    },
+  });
+  protected readonly workLoading = this.work.isLoading;
+  protected readonly workError = computed(() => (this.work.error() ? firestoreErrorMessage(this.work.error()) : ''));
+  protected readonly team = computed(() => {
+    const w = this.work.hasValue() ? this.work.value() : { followups: [], prospecting: [] };
+    return workByMember(workItems({ ...w, leads: this.leads.leads() }, this.range())).map((r) => ({
+      ...r,
+      name: this.members.name(r.uid),
+    }));
+  });
+  protected readonly teamTotal = computed(() => this.team().reduce((a, r) => a + r.summary.total, 0));
 
   protected readonly upcoming = computed(() => {
     const days = this.report().upcoming;

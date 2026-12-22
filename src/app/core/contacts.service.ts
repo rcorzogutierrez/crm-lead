@@ -24,6 +24,7 @@ import type { FieldDef } from './custom-fields';
 import { Contact, ContactDraft, ContactStats, Lead, isClosed, wonDate } from './models';
 import { teamQuery } from './team-query';
 import { PhoneSet, allPhones, hasPhone, mapPhoneFields, replacePrimary } from './contact-phones';
+import { ProspectingService } from './prospecting.service';
 
 function mapContact(id: string, d: DocumentData): Contact {
   return {
@@ -115,6 +116,7 @@ export class ContactsService {
   private readonly leadsService = inject(LeadsService);
   private readonly followUps = inject(FollowUpsService);
   private readonly deletions = inject(DeletionsService);
+  private readonly prospecting = inject(ProspectingService);
   private readonly live = teamQuery(() => query(this.tenant.col('contacts'), orderBy('name')), mapContact);
 
   readonly contacts = this.live.data;
@@ -505,7 +507,8 @@ export class ContactsService {
     // El negocio es el nombre que traía mientras faltaba la persona.
     const business = contact.company.trim() || contact.name;
     const ready = readyToCall({ phone });
-    await updateDoc(this.tenant.doc('contacts', contact.id), {
+    const batch = writeBatch(this.db);
+    batch.update(this.tenant.doc('contacts', contact.id), {
       name: person || business,
       company: person ? business : '',
       phone,
@@ -513,6 +516,9 @@ export class ContactsService {
       ...(ready ? { toComplete: false, toCall: true } : {}),
       updatedAt: serverTimestamp(),
     });
+    // Para Reportes cuenta cuando queda listo para llamar (antes solo se guardó a medias).
+    if (ready && contact.toComplete) this.prospecting.log(batch, { ...contact, name: person || business, company: person ? business : '' }, 'completed');
+    await batch.commit();
     return ready;
   }
 
@@ -528,11 +534,14 @@ export class ContactsService {
 
   /** Llamada sin respuesta desde la cola: se apunta el intento y el contacto pasa al final. */
   noAnswer(contact: Contact): Promise<void> {
-    return updateDoc(this.tenant.doc('contacts', contact.id), {
+    const batch = writeBatch(this.db);
+    batch.update(this.tenant.doc('contacts', contact.id), {
       callAttempts: contact.callAttempts + 1,
       lastCallAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    this.prospecting.log(batch, contact, 'no-answer');
+    return batch.commit();
   }
 
   /**
@@ -540,17 +549,15 @@ export class ContactsService {
    * puede archivar, solo lo saca de la cola y queda como prospecto.
    */
   async discard(contact: Contact): Promise<void> {
+    const batch = writeBatch(this.db);
+    const ref = this.tenant.doc('contacts', contact.id);
     if (this.auth.isAdmin()) {
-      await updateDoc(this.tenant.doc('contacts', contact.id), {
-        toCall: false,
-        toComplete: false,
-        archived: true,
-        archivedAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      batch.update(ref, { toCall: false, toComplete: false, archived: true, archivedAt: serverTimestamp(), updatedAt: serverTimestamp() });
     } else {
-      await updateDoc(this.tenant.doc('contacts', contact.id), { toCall: false, toComplete: false, updatedAt: serverTimestamp() });
+      batch.update(ref, { toCall: false, toComplete: false, updatedAt: serverTimestamp() });
     }
+    this.prospecting.log(batch, contact, 'discarded');
+    await batch.commit();
   }
 
   /**

@@ -276,6 +276,8 @@ export interface FollowUp {
   createdBy: string;
   /** Cuándo se marcó hecho (solo en los `done`). */
   completedAt: Date | null;
+  /** Qué pasó, apuntado al hacerlo (solo en los `done`). */
+  outcome?: string;
 }
 
 export interface Activity {
@@ -390,4 +392,23 @@ const ACTIVITY_LABEL: Record<ActivityType, I18nKey> = {
 /** Nombre de un tipo de actividad en el idioma actual. */
 export function activityLabel(type: ActivityType): string {
   return t(ACTIVITY_LABEL[type] ?? 'act.note');
+}
+
+/**
+ * Lo que hizo un vendedor con un contacto de las colas de un listado, para Reportes (el
+ * "resultado de la llamada" de los CRM): encontró su teléfono (`completed`), lo llamó y no
+ * contestó (`no-answer`) o no le sirve (`discarded`). "Le interesa" no se anota aquí: es el
+ * negocio con origen `list` que crea la captura.
+ */
+export type ProspectAction = 'completed' | 'no-answer' | 'discarded';
+
+/** Una entrada del registro `prospecting/{id}`: no se edita ni se borra. */
+export interface ProspectEntry {
+  id: string;
+  contactId: string;
+  /** Nombre del contacto (o de su negocio) cuando se hizo, por si luego cambia o se borra. */
+  name: string;
+  action: ProspectAction;
+  by: string;
+  at: Date | null;
 }

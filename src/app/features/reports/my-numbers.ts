@@ -16,10 +16,14 @@ import { RangePicker } from './range-picker';
 import { ReceivableList } from './receivable-list';
 import { InvoicesService } from '../../core/invoices.service';
 import { receivables } from '../../core/invoice-math';
+import { ProspectingService } from '../../core/prospecting.service';
+import { workItems } from '../../core/work-log';
+import { WorkLog } from './work-log';
 
 type Choice = Period | 'custom';
 
 const PERIODS: readonly { id: Period; label: I18nKey; current: I18nKey; previous: I18nKey }[] = [
+  { id: 'day', label: 'report.period.day', current: 'report.period.today', previous: 'report.period.yesterday' },
   { id: 'week', label: 'report.period.week', current: 'report.period.thisWeek', previous: 'report.period.prevWeek' },
   { id: 'month', label: 'report.period.month', current: 'report.period.thisMonth', previous: 'report.period.prevMonth' },
   { id: 'quarter', label: 'report.period.quarter', current: 'report.period.thisQuarter', previous: 'report.period.prevQuarter' },
@@ -35,7 +39,7 @@ const TIER_TONE: Record<PriceTier, string> = {
 /** Mis números: lo que ve cada vendedor de sí mismo (también el admin, sobre sus propios leads). */
 @Component({
   selector: 'app-my-numbers',
-  imports: [RouterLink, RangePicker, ReceivableList, LucideChevronRight],
+  imports: [RouterLink, RangePicker, ReceivableList, WorkLog, LucideChevronRight],
   templateUrl: './my-numbers.html',
 })
 export class MyNumbersView {
@@ -47,6 +51,7 @@ export class MyNumbersView {
   private readonly followUps = inject(FollowUpsService);
   private readonly invoices = inject(InvoicesService);
   private readonly catalog = inject(CatalogService);
+  private readonly prospecting = inject(ProspectingService);
 
   protected readonly t = t;
   protected readonly money = moneyLabel;
@@ -65,7 +70,7 @@ export class MyNumbersView {
   });
   protected readonly period = computed<Choice>(() => {
     const p = this.params().get('period');
-    return p === 'week' || p === 'quarter' || p === 'custom' ? p : 'month';
+    return p === 'day' || p === 'week' || p === 'quarter' || p === 'custom' ? p : 'month';
   });
   private readonly meta = computed(() => PERIODS.find((p) => p.id === this.period()));
   protected readonly range = computed(() => {
@@ -115,6 +120,27 @@ export class MyNumbersView {
     const s = followUpScore(this.done.value());
     const total = s.onTime + s.late;
     return { ...s, total, pct: total ? Math.round((s.onTime / total) * 100) : 0 };
+  });
+
+  /**
+   * Mi actividad: follow-ups que hice y lo que anoté en las colas del listado se piden a Firestore
+   * (por cuándo se hicieron); los negocios que creé ya están en memoria.
+   */
+  private readonly work = resource({
+    params: () => ({ uid: this.auth.uid(), start: this.range().start, end: this.range().end }),
+    loader: async ({ params: p }) => {
+      const [followups, prospecting] = await Promise.all([
+        this.followUps.completedBetween(p.uid, p.start, p.end),
+        this.prospecting.between(p.uid, p.start, p.end),
+      ]);
+      return { followups, prospecting };
+    },
+  });
+  protected readonly workLoading = computed(() => this.work.isLoading() || this.leads.loading());
+  protected readonly workError = computed(() => (this.work.error() ? firestoreErrorMessage(this.work.error()) : ''));
+  protected readonly workItems = computed(() => {
+    const w = this.work.hasValue() ? this.work.value() : { followups: [], prospecting: [] };
+    return workItems({ ...w, leads: this.leads.leads() }, this.range(), this.auth.uid());
   });
 
   protected readonly currentLabel = computed(() => {
