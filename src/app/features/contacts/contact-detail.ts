@@ -24,7 +24,7 @@ import { LiveQuery, firestoreErrorMessage } from '../../core/firestore-utils';
 import { FollowUpsService } from '../../core/followups.service';
 import { intlLocale, t } from '../../core/i18n/i18n';
 import { MembersService } from '../../core/members.service';
-import { Activity, Contact, ContactDraft, Lead, activityLabel, lostReasonLabel, stageMeta, tierLabel, wonDate } from '../../core/models';
+import { Activity, Contact, ContactDraft, Lead, activityLabel, lostReasonLabel, stageMeta, tierLabel, tierText, wonDate } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { UiService } from '../../core/ui.service';
 import { ChannelIcon } from '../../shared/channel-icon';
@@ -93,6 +93,7 @@ export class ContactDetail {
   protected readonly lostLabel = lostReasonLabel;
   protected readonly money = moneyLabel;
   protected readonly tierName = tierLabel;
+  protected readonly tierText = tierText;
 
   protected readonly contact = computed(() => this.contacts.byId().get(this.id()));
   protected readonly loading = this.contacts.loading;

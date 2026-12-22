@@ -37,8 +37,8 @@ import {
   activityLabel,
   Lead,
   LeadDraft,
-  PriceTier,
   SOURCES,
+  SaleTier,
   STAGES,
   Stage,
   sourceLabel,
@@ -48,6 +48,7 @@ import {
   lostReasonLabel,
   stageMeta,
   tierLabel,
+  tierText,
 } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { UiService } from '../../core/ui.service';
@@ -143,6 +144,7 @@ export class LeadDetail {
   protected readonly unitPrice = unitPriceLabel;
   protected readonly qty = qtyLabel;
   protected readonly tierName = tierLabel;
+  protected readonly tierText = tierText;
   protected readonly isOpen = computed(() => {
     const lead = this.lead();
     return !!lead && !isClosed(lead.stage);
@@ -181,13 +183,15 @@ export class LeadDetail {
       const lines: EditLine[] = this.lines().map((x) => ({ serviceId: x.serviceId, quantity: x.quantity }));
       return {
         lines: lines.length ? lines : [{ serviceId: '', quantity: 1 }],
-        tier: (lead?.serviceId ? lead.tier : 'bronze') as PriceTier,
+        tier: lead?.serviceId ? lead.tier : this.catalog.defaultTier(),
       };
     },
     { equal: (a, b) => a.tier === b.tier && sameLines(a.lines, b.lines) },
   );
   protected readonly pLines = linkedSignal(() => this.savedPricing().lines);
-  protected readonly pTier = linkedSignal(() => this.savedPricing().tier);
+  protected readonly pTier = linkedSignal<SaleTier>(() => this.savedPricing().tier);
+  /** Categoría con la que se guarda: en una empresa que vende a precio final, siempre sin categoría. */
+  private readonly pTierToSave = computed<SaleTier>(() => (this.catalog.finalPrices() ? 'none' : this.pTier()));
   /** Lo elegido con precio: lo que ya estaba en su lugar conserva el pactado. */
   protected readonly pPriced = computed(() => pricedLines(this.pLines(), this.catalog.byId(), this.lines()));
   protected readonly pOfficial = computed(() => linesOfficial(this.pPriced()));
@@ -195,12 +199,13 @@ export class LeadDetail {
   /** Si no cambia la categoría se conserva el % pactado; si cambia, se usa el vigente. */
   protected readonly pPct = computed(() => {
     const lead = this.lead();
-    return lead && lead.serviceId && this.pTier() === lead.tier ? lead.tierPct : this.catalog.rate(this.pTier());
+    const tier = this.pTierToSave();
+    return lead && lead.serviceId && tier === lead.tier ? lead.tierPct : this.catalog.rate(tier);
   });
   protected readonly pRates = computed(() => {
     const lead = this.lead();
     const rates = { ...this.catalog.rates() };
-    if (lead?.serviceId) rates[lead.tier] = lead.tierPct;
+    if (lead?.serviceId && lead.tier !== 'none') rates[lead.tier] = lead.tierPct;
     return rates;
   });
   protected readonly pDirty = computed(() => {
@@ -208,7 +213,8 @@ export class LeadDetail {
     if (!lead) return false;
     const chosen = this.pPriced().map((x) => ({ serviceId: x.serviceId, quantity: x.quantity }));
     const saved = this.lines().map((x) => ({ serviceId: x.serviceId, quantity: x.quantity }));
-    return !sameLines(chosen, saved) || (chosen.length > 0 && this.pTier() !== lead.tier);
+    // A precio final no hay categoría que elegir: solo cuentan los conceptos.
+    return !sameLines(chosen, saved) || (chosen.length > 0 && !this.catalog.finalPrices() && this.pTier() !== lead.tier);
   });
   protected readonly pSaving = signal(false);
 
@@ -388,9 +394,10 @@ export class LeadDetail {
     } else if (lines.some((x, i) => x.quantity !== before[i].quantity)) {
       changes.push(t('pricing.noteServices', { names: lines.map((x) => `${x.serviceName} × ${qtyLabel(x.quantity)}`).join(' + ') }));
     }
-    if (lead.serviceId && this.pTier() !== lead.tier) changes.push(`${tierLabel(lead.tier)} → ${tierLabel(this.pTier())}`);
+    const tier = this.pTierToSave();
+    if (lead.serviceId && tier !== lead.tier) changes.push(`${tierLabel(lead.tier)} → ${tierLabel(tier)}`);
     changes.push(t('pricing.noteValue', { value: moneyLabel(value) }));
-    await this.writePricing(lead, lines, this.pTier(), tierPct, changes.join(' · '), t('pricing.saved'));
+    await this.writePricing(lead, lines, tier, tierPct, changes.join(' · '), t('pricing.saved'));
   }
 
   /** Acepta los precios oficiales nuevos (y el % vigente de su categoría). */
@@ -427,7 +434,7 @@ export class LeadDetail {
     await this.writePricing(lead, lines, lead.tier, lead.tierPct, note, t('pricing.kept'));
   }
 
-  private async writePricing(lead: Lead, lines: DealLine[], tier: PriceTier, tierPct: number, note: string, done: string): Promise<void> {
+  private async writePricing(lead: Lead, lines: DealLine[], tier: SaleTier, tierPct: number, note: string, done: string): Promise<void> {
     this.pSaving.set(true);
     try {
       await this.leadsService.updatePricing(lead, { ...linesPricing(lines, tier, tierPct), note });

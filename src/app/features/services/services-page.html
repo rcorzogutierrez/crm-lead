@@ -278,24 +278,38 @@
     }
   </div>
 
-  <!-- Categorías de venta -->
+  <!-- Precio de venta: con categorías sobre el precio oficial o al precio final del catálogo -->
   <section class="sheet mt-6 p-4" aria-labelledby="tiers-title">
     <h2 id="tiers-title" class="section-title">{{ t('tier.title') }}</h2>
-    <p class="mt-0.5 text-sm text-ink-2">{{ t('tier.intro') }}</p>
     @if (auth.isAdmin()) {
-      <form class="mt-3 flex flex-wrap items-end gap-3" (submit)="saveRates($event)">
-        @for (tier of tiers; track tier.id) {
-          <div>
-            <label class="field-label" [for]="'rate-' + tier.id">{{ tier.label }} (%)</label>
-            <input [id]="'rate-' + tier.id" class="input w-28 tabular" type="number" min="0" max="100" step="0.5" [value]="rates()[tier.id]" (input)="setRate(tier.id, $any($event.target).value)" />
-          </div>
-        }
-        @if (ratesDirty()) {
-          <button type="button" class="btn-ghost btn-sm" (click)="resetRates()">{{ t('fu.discard') }}</button>
-          <button type="submit" class="btn-primary btn-sm">{{ t('common.save') }}</button>
+      <form class="mt-3 grid gap-3" (submit)="saveRates($event)">
+        <div class="segmented self-start justify-self-start" role="radiogroup" [attr.aria-label]="t('tier.mode')">
+          <button type="button" role="radio" class="segment" [attr.aria-checked]="mode() === 'tiers'" (click)="mode.set('tiers')">{{ t('tier.modeTiers') }}</button>
+          <button type="button" role="radio" class="segment" [attr.aria-checked]="mode() === 'final'" (click)="mode.set('final')">{{ t('tier.modeFinal') }}</button>
+        </div>
+        <p class="text-sm text-ink-2">{{ mode() === 'final' ? t('tier.introFinal') : t('tier.intro') }}</p>
+        <div class="flex flex-wrap items-end gap-3">
+          @if (mode() === 'tiers') {
+            @for (tier of tiers; track tier.id) {
+              <div>
+                <label class="field-label" [for]="'rate-' + tier.id">{{ tier.label }} (%)</label>
+                <input [id]="'rate-' + tier.id" class="input w-28 tabular" type="number" min="0" max="100" step="0.5" [value]="rates()[tier.id]" (input)="setRate(tier.id, $any($event.target).value)" />
+              </div>
+            }
+          }
+          @if (ratesDirty()) {
+            <button type="button" class="btn-ghost btn-sm" (click)="resetRates()">{{ t('fu.discard') }}</button>
+            <button type="submit" class="btn-primary btn-sm">{{ t('common.save') }}</button>
+          }
+        </div>
+        @if (mode() !== catalog.mode()) {
+          <p class="text-[0.8125rem] text-ink-2">{{ t('tier.modeChangeNote') }}</p>
         }
       </form>
+    } @else if (catalog.finalPrices()) {
+      <p class="mt-0.5 text-sm text-ink-2">{{ t('tier.introFinal') }}</p>
     } @else {
+      <p class="mt-0.5 text-sm text-ink-2">{{ t('tier.intro') }}</p>
       <ul class="mt-3 flex flex-wrap gap-2">
         @for (tier of tiers; track tier.id) {
           <li class="rounded-md border border-rule-strong px-2.5 py-1 text-sm font-semibold tabular">{{ tier.label }} +{{ catalog.rates()[tier.id] }} %</li>

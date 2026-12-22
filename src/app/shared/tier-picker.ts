@@ -3,7 +3,7 @@ import { CatalogService } from '../core/catalog.service';
 import { moneyLabel } from '../core/dates';
 import { t } from '../core/i18n/i18n';
 import { linesValue } from '../core/deal-lines';
-import { PriceTier, TIERS } from '../core/models';
+import { PriceTier, SaleTier, TIERS } from '../core/models';
 
 /**
  * Categoría de venta (bronce/plata/oro) con el precio final ya calculado.
@@ -43,7 +43,8 @@ export class TierPicker {
   /** Porcentajes a mostrar; por defecto los vigentes del catálogo. */
   readonly rates = input<Record<PriceTier, number> | null>(null);
   readonly disabled = input(false);
-  readonly value = model<PriceTier>('bronze');
+  /** `none` (negocio a precio final en una empresa que volvió a las categorías): ninguna marcada. */
+  readonly value = model<SaleTier>('bronze');
 
   protected readonly t = t;
   protected readonly options = computed(() => {

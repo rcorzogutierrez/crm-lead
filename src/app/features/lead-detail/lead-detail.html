@@ -222,17 +222,35 @@
             @if (isOpen()) {
               <app-lines-editor idPrefix="p" [(lines)]="pLines" [allowNone]="!lead.serviceId" [keepIds]="keepIds()" />
               @if (pPriced().length) {
-                <div>
-                  <p class="field-label">{{ t('tier.label') }}</p>
-                  <app-tier-picker [lines]="pPriced()" [rates]="pRates()" [(value)]="pTier" />
-                  <p class="mt-1.5 text-[0.8125rem] text-ink-2 tabular">
-                    @if (pPriced().length > 1) {
-                      {{ t('pricing.officialMulti', { total: money(pOfficial()), n: pPriced().length }) }}
-                    } @else {
-                      {{ t('pricing.officialLine', { price: unitPrice(pPriced()[0].unitPrice), unit: unitLabel(pPriced()[0].serviceId) }) }}
+                @if (!catalog.finalPrices()) {
+                  <div>
+                    <p class="field-label">{{ t('tier.label') }}</p>
+                    <app-tier-picker [lines]="pPriced()" [rates]="pRates()" [(value)]="pTier" />
+                    <p class="mt-1.5 text-[0.8125rem] text-ink-2 tabular">
+                      @if (pPriced().length > 1) {
+                        {{ t('pricing.officialMulti', { total: money(pOfficial()), n: pPriced().length }) }}
+                      } @else {
+                        {{ t('pricing.officialLine', { price: unitPrice(pPriced()[0].unitPrice), unit: unitLabel(pPriced()[0].serviceId) }) }}
+                      }
+                    </p>
+                  </div>
+                } @else {
+                  <!-- Precio final: el del catálogo tal cual, sin categoría que elegir. -->
+                  <div class="text-sm text-ink-2 tabular">
+                    <p>
+                      @if (!pOfficial()) {
+                        {{ t('pricing.finalZero') }}
+                      } @else if (pPriced().length > 1) {
+                        {{ t('pricing.finalMulti', { total: money(pOfficial()), n: pPriced().length }) }}
+                      } @else {
+                        {{ t('pricing.finalLine', { price: unitPrice(pPriced()[0].unitPrice), unit: unitLabel(pPriced()[0].serviceId) }) }}
+                      }
+                    </p>
+                    @if (lead.serviceId && lead.tier !== 'none') {
+                      <p class="mt-1 text-[0.8125rem]">{{ t('pricing.toFinal', { tier: tierText(lead.tier, lead.tierPct) }) }}</p>
                     }
-                  </p>
-                </div>
+                  </div>
+                }
               } @else if (!lead.serviceId) {
                 <p class="text-sm text-ink-2">
                   {{ t('pricing.none') }}
@@ -258,7 +276,7 @@
                     @if (lead.detail) { <span class="block font-normal text-ink-2">{{ lead.detail }}</span> }
                   </dd>
                 </div>
-                <div><dt class="text-xs text-ink-3">{{ t('tier.label') }}</dt><dd>{{ lead.serviceId ? tierName(lead.tier) + ' +' + lead.tierPct + ' %' : '—' }}</dd></div>
+                <div><dt class="text-xs text-ink-3">{{ t('tier.label') }}</dt><dd>{{ lead.serviceId ? tierText(lead.tier, lead.tierPct) : '—' }}</dd></div>
                 <div><dt class="text-xs text-ink-3">{{ t('list.value') }}</dt><dd class="font-bold tabular">{{ money(lead.value) }}</dd></div>
               </dl>
               @if (lead.stage === 'won' && lead.serviceId) {
