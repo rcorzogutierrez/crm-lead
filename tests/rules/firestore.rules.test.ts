@@ -529,6 +529,14 @@ describe('Catálogo y categorías de venta (solo admin)', () => {
     await assertFails(setDoc(doc(db(ANA), 'meta/pricing'), { ...pricing, gold: 150 }));
     await assertSucceeds(setDoc(doc(db(ANA), 'meta/pricing'), pricing));
   });
+
+  it('solo un admin elige el modo de precios: con categorías o precio final', async () => {
+    const pricing = { bronze: 3, silver: 5, gold: 7 };
+    await assertFails(setDoc(doc(db(LUIS), 'meta/pricing'), { ...pricing, mode: 'final' }));
+    await assertFails(setDoc(doc(db(ANA), 'meta/pricing'), { ...pricing, mode: 'gratis' }));
+    await assertSucceeds(setDoc(doc(db(ANA), 'meta/pricing'), { ...pricing, mode: 'final' }));
+    await assertSucceeds(setDoc(doc(db(ANA), 'meta/pricing'), { ...pricing, mode: 'tiers' }));
+  });
 });
 
 describe('Precio de un lead', () => {
@@ -571,6 +579,37 @@ describe('Precio de un lead', () => {
     await seed({ 'meta/pricing': { bronze: 4, silver: 6, gold: 8 } });
     await assertFails(setDoc(doc(db(LUIS), 'leads/n'), lead(LUIS)));
     await assertSucceeds(setDoc(doc(db(LUIS), 'leads/n'), lead(LUIS, { tierPct: 4, value: 2080 })));
+  });
+
+  it('a precio final (sin categoría) solo si la empresa vende así', async () => {
+    const final = { tier: 'none', tierPct: 0, value: 2000 };
+    // Con categorías (por defecto o elegidas), «sin categoría» no vale.
+    await assertFails(setDoc(doc(db(LUIS), 'leads/n'), lead(LUIS, final)));
+    await seed({ 'meta/pricing': { bronze: 3, silver: 5, gold: 7, mode: 'tiers' } });
+    await assertFails(setDoc(doc(db(LUIS), 'leads/n'), lead(LUIS, final)));
+    await assertFails(updateDoc(doc(db(LUIS), 'leads/luis-1'), final));
+    // A precio final: el oficial tal cual, sin sumar nada.
+    await seed({ 'meta/pricing': { bronze: 3, silver: 5, gold: 7, mode: 'final' } });
+    await assertSucceeds(setDoc(doc(db(LUIS), 'leads/n'), lead(LUIS, final)));
+    await assertFails(setDoc(doc(db(LUIS), 'leads/n2'), lead(LUIS, { ...final, value: 2060 })));
+    await assertFails(setDoc(doc(db(LUIS), 'leads/n3'), lead(LUIS, { ...final, tierPct: 3, value: 2060 })));
+    await assertFails(setDoc(doc(db(LUIS), 'leads/n4'), lead(LUIS, { ...final, unitPrice: 900, value: 1800 })));
+    // Un negocio abierto con bronce pasa a precio final al editarlo.
+    await assertSucceeds(updateDoc(doc(db(LUIS), 'leads/luis-1'), { ...final, quantity: 3, value: 3000 }));
+    // Un artículo a $0 (interés en una línea de productos, aún sin pedido).
+    await seed({ 'services/linea': { kind: 'product', name: 'Línea', description: '', price: 0, unit: '', active: true } });
+    const linea = { serviceId: 'linea', serviceName: 'Línea', unitPrice: 0, quantity: 1 };
+    await assertSucceeds(setDoc(doc(db(LUIS), 'leads/n5'), lead(LUIS, { ...linea, ...final, value: 0 })));
+  });
+
+  it('una venta a precio final conserva su categoría si la empresa vuelve a las categorías', async () => {
+    await seed({
+      'meta/pricing': { bronze: 3, silver: 5, gold: 7, mode: 'tiers' },
+      'leads/luis-final': lead(LUIS, { tier: 'none', tierPct: 0, value: 2000 }),
+    });
+    const ref = doc(db(LUIS), 'leads/luis-final');
+    await assertSucceeds(updateDoc(ref, { quantity: 3, value: 3000 }));
+    await assertSucceeds(updateDoc(ref, { tier: 'silver', tierPct: 5, value: 3150 }));
   });
 
   it('sin servicio, el valor es 0 y no se escribe a mano', async () => {

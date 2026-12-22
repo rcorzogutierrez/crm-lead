@@ -182,17 +182,32 @@
                 <input id="c-detail" class="input" autocomplete="off" [placeholder]="t('field.detailPlaceholder')" [formField]="f.detail" />
               </div>
               <div>
-                <p class="field-label">{{ t('tier.label') }}</p>
-                <app-tier-picker [lines]="priced()" [(value)]="tier" />
-                <p class="mt-1.5 text-[0.8125rem] text-ink-2 tabular">
-                  @if (priced().length > 1) {
-                    {{ t('capture.officialMulti', { total: money(official()), n: priced().length }) }}
-                  } @else if (catalog.byId().get(priced()[0].serviceId)?.unit) {
-                    {{ t('capture.officialQty', { qty: qty(priced()[0].quantity), price: unitPrice(priced()[0].unitPrice), total: money(official()) }) }}
-                  } @else {
-                    {{ t('capture.official', { total: money(official()) }) }}
-                  }
-                </p>
+                @if (!catalog.finalPrices()) {
+                  <p class="field-label">{{ t('tier.label') }}</p>
+                  <app-tier-picker [lines]="priced()" [(value)]="tier" />
+                  <p class="mt-1.5 text-[0.8125rem] text-ink-2 tabular">
+                    @if (priced().length > 1) {
+                      {{ t('capture.officialMulti', { total: money(official()), n: priced().length }) }}
+                    } @else if (catalog.byId().get(priced()[0].serviceId)?.unit) {
+                      {{ t('capture.officialQty', { qty: qty(priced()[0].quantity), price: unitPrice(priced()[0].unitPrice), total: money(official()) }) }}
+                    } @else {
+                      {{ t('capture.official', { total: money(official()) }) }}
+                    }
+                  </p>
+                } @else {
+                  <!-- Precio final: el del catálogo tal cual, sin categoría que elegir. -->
+                  <p class="text-sm text-ink-2 tabular">
+                    @if (!official()) {
+                      {{ t('capture.finalZero') }}
+                    } @else if (priced().length > 1) {
+                      {{ t('capture.finalMulti', { total: money(official()), n: priced().length }) }}
+                    } @else if (catalog.byId().get(priced()[0].serviceId)?.unit) {
+                      {{ t('capture.finalQty', { qty: qty(priced()[0].quantity), price: unitPrice(priced()[0].unitPrice), total: money(official()) }) }}
+                    } @else {
+                      {{ t('capture.final', { total: money(official()) }) }}
+                    }
+                  </p>
+                }
               </div>
             }
           } @else {

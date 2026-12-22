@@ -1,7 +1,7 @@
 import { CustomValues, fromInput, invalidInput, mergeValues, missingRequired } from '../../core/custom-fields';
 import { FieldsService } from '../../core/fields.service';
 import { CustomFieldsForm } from '../../shared/custom-fields-form';
-import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { FormField, email, form, required, submit } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { RouterLink } from '@angular/router';
@@ -16,7 +16,7 @@ import { t } from '../../core/i18n/i18n';
 import { LeadsService } from '../../core/leads.service';
 import { MembersService } from '../../core/members.service';
 import { EditLine, linesOfficial, linesPricing, linesValue, pricedLines } from '../../core/deal-lines';
-import { Contact, ContactChannel, LeadSource, OPEN_STAGES, PriceTier, SOURCES, Stage } from '../../core/models';
+import { Contact, ContactChannel, LeadSource, OPEN_STAGES, SOURCES, SaleTier, Stage } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { UiService } from '../../core/ui.service';
 import { ChannelPicker } from '../../shared/channel-picker';
@@ -116,7 +116,8 @@ export class CaptureDrawer {
   protected readonly useMatch = signal(true);
   protected readonly targetContact = computed(() => this.fixedContact() ?? (this.useMatch() ? this.match() : null));
 
-  protected readonly tier = signal<PriceTier>('bronze');
+  /** Bronce por defecto; en empresas que venden a precio final, sin categoría. */
+  protected readonly tier = linkedSignal<SaleTier>(() => this.catalog.defaultTier());
   /** Servicios que quiere comprar (uno o varios) y su precio oficial de hoy. */
   protected readonly lines = signal<EditLine[]>([{ serviceId: '', quantity: 1 }]);
   protected readonly priced = computed(() => pricedLines(this.lines(), this.catalog.byId()));
@@ -350,7 +351,7 @@ export class CaptureDrawer {
     this.f().reset();
     this.useMatch.set(true);
     this.lines.set([{ serviceId: '', quantity: 1 }]);
-    this.tier.set('bronze');
+    this.tier.set(this.catalog.defaultTier());
     this.outcome.set('open');
     this.postSale.set(true);
     this.customRaw.set({});

@@ -15,7 +15,7 @@ import { AuthService } from './auth.service';
 import { DeletionsService } from './deletions.service';
 import { FIRESTORE } from './firebase';
 import { TenantService } from './tenant.service';
-import { DEFAULT_TIER_RATES, Lead, PriceTier, ServiceItem, ServiceItemDraft, TierRates, isClosed } from './models';
+import { DEFAULT_TIER_RATES, Lead, PricingMode, SaleTier, ServiceItem, ServiceItemDraft, TierRates, isClosed } from './models';
 import { teamQuery } from './team-query';
 
 function mapService(id: string, d: DocumentData): ServiceItem {
@@ -53,6 +53,13 @@ export class CatalogService {
   /** Porcentaje por categoría; los valores por defecto mientras no exista `meta/pricing`. */
   readonly rates = this._rates.asReadonly();
 
+  private readonly _mode = signal<PricingMode>('tiers');
+  /** Cómo vende la empresa: con categorías (por defecto) o al precio final del catálogo. */
+  readonly mode = this._mode.asReadonly();
+  readonly finalPrices = computed(() => this._mode() === 'final');
+  /** Categoría con la que empieza una venta nueva. */
+  readonly defaultTier = computed<SaleTier>(() => (this.finalPrices() ? 'none' : 'bronze'));
+
   constructor() {
     effect((onCleanup) => {
       if (this.auth.status() !== 'member') return;
@@ -65,6 +72,7 @@ export class CatalogService {
             silver: num(d['silver'], DEFAULT_TIER_RATES.silver),
             gold: num(d['gold'], DEFAULT_TIER_RATES.gold),
           });
+          this._mode.set(d['mode'] === 'final' ? 'final' : 'tiers');
         },
         (err) => console.error(err),
       );
@@ -78,8 +86,9 @@ export class CatalogService {
     return staleLines(dealLines(lead), this.byId()).length > 0;
   }
 
-  rate(tier: PriceTier): number {
-    return this.rates()[tier];
+  /** Porcentaje vigente de una categoría; a precio final no se suma nada. */
+  rate(tier: SaleTier): number {
+    return tier === 'none' ? 0 : this.rates()[tier];
   }
 
   async create(draft: ServiceItemDraft): Promise<string> {
@@ -107,8 +116,9 @@ export class CatalogService {
     return batch.commit();
   }
 
-  saveRates(rates: TierRates): Promise<void> {
-    return setDoc(this.tenant.doc('meta', 'pricing'), { ...rates, updatedAt: serverTimestamp() });
+  /** Solo admin: guarda el modo de precios y los porcentajes (los porcentajes se conservan a precio final). */
+  saveRates(rates: TierRates, mode: PricingMode = this._mode()): Promise<void> {
+    return setDoc(this.tenant.doc('meta', 'pricing'), { ...rates, mode, updatedAt: serverTimestamp() });
   }
 }
 

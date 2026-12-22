@@ -1,5 +1,5 @@
 import { t } from './i18n/i18n';
-import { Lead, LeadPricing, PriceTier, ServiceItem, salePrice } from './models';
+import { Lead, LeadPricing, SaleTier, ServiceItem, salePrice } from './models';
 
 /**
  * Un negocio puede llevar varios servicios en la misma compra ("paquete + tour").
@@ -56,7 +56,7 @@ export function linesOfficial(lines: readonly Pick<DealLine, 'unitPrice' | 'quan
 }
 
 /** Campos de precio del lead a partir de sus líneas. */
-export function linesPricing(lines: readonly DealLine[], tier: PriceTier, tierPct: number): LeadPricing & { priceAck: number | null } {
+export function linesPricing(lines: readonly DealLine[], tier: SaleTier, tierPct: number): LeadPricing & { priceAck: number | null } {
   const [main, ...extras] = lines;
   return {
     serviceId: main.serviceId,

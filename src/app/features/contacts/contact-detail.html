@@ -102,7 +102,7 @@
                   <div class="flex flex-wrap items-center gap-2">
                     <app-stage-badge [stage]="l.stage" [lostCode]="l.lostCode" />
                     @if (l.serviceId) {
-                      <span class="inline-flex h-6 items-center rounded-md border border-rule-strong px-2 text-xs font-semibold">{{ tierName(l.tier) }} +{{ l.tierPct }} %</span>
+                      <span class="inline-flex h-6 items-center rounded-md border border-rule-strong px-2 text-xs font-semibold">{{ tierText(l.tier, l.tierPct) }}</span>
                     }
                     <strong class="tabular">{{ money(l.value) }}</strong>
                   </div>

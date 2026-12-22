@@ -251,16 +251,21 @@ service cloud.firestore {
         return v is number && v >= 0 && v <= 100;
       }
       // Porcentaje vigente de una categoría (valores por defecto si aún no hay meta/pricing).
+      // `none` (precio final, sin categoría) vale 0 solo si la empresa vende a precio final;
+      // si no, null, que ningún tierPct iguala.
       function tierRate(tier) {
-        return exists(pricingPath())
-          ? get(pricingPath()).data.get(tier, tier == 'bronze' ? 3 : tier == 'silver' ? 5 : 7)
-          : (tier == 'bronze' ? 3 : tier == 'silver' ? 5 : 7);
+        return tier == 'none'
+          ? (exists(pricingPath()) && get(pricingPath()).data.get('mode', 'tiers') == 'final' ? 0 : null)
+          : exists(pricingPath())
+            ? get(pricingPath()).data.get(tier, tier == 'bronze' ? 3 : tier == 'silver' ? 5 : 7)
+            : (tier == 'bronze' ? 3 : tier == 'silver' ? 5 : 7);
       }
 
       match /meta/pricing {
         allow read: if isMember();
         allow write: if isAdmin()
-          && request.resource.data.keys().hasOnly(['bronze', 'silver', 'gold', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['bronze', 'silver', 'gold', 'mode', 'updatedAt'])
+          && request.resource.data.get('mode', 'tiers') in ['tiers', 'final']
           && validRate(request.resource.data.bronze)
           && validRate(request.resource.data.silver)
           && validRate(request.resource.data.gold);
@@ -488,7 +493,7 @@ service cloud.firestore {
         let pct = d.tierPct;
         return d.quantity is number && d.quantity > 0
           && d.unitPrice is number && d.unitPrice >= 0
-          && d.tier in ['bronze', 'silver', 'gold']
+          && d.tier in ['bronze', 'silver', 'gold', 'none']
           && pct is number
           && math.abs(d.value - lineValue(d, pct) - extraValue(ex, 0, pct) - extraValue(ex, 1, pct)
               - extraValue(ex, 2, pct)) < 0.05;

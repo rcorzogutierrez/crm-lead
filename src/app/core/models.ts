@@ -26,6 +26,13 @@ export type LostCode = 'price' | 'competitor' | 'noResponse' | 'timing' | 'notFi
 
 /** Categoría de venta: porcentaje sobre el precio oficial del servicio. */
 export type PriceTier = 'bronze' | 'silver' | 'gold';
+/**
+ * Categoría guardada en un negocio: una de las de porcentaje o `none` (precio final del
+ * catálogo, sin suma), que solo se usa en empresas con el modo de precios `final`.
+ */
+export type SaleTier = PriceTier | 'none';
+/** Cómo vende la empresa (`meta/pricing.mode`): con categorías sobre el precio oficial o al precio final del catálogo. */
+export type PricingMode = 'tiers' | 'final';
 
 export type MemberRole = 'admin' | 'member';
 
@@ -161,8 +168,14 @@ export const TIERS: readonly { id: PriceTier; readonly label: string }[] = [
   { id: 'gold', get label() { return t('tier.gold'); } },
 ];
 
-export function tierLabel(tier: PriceTier): string {
+export function tierLabel(tier: SaleTier): string {
+  if (tier === 'none') return t('tier.none');
   return TIERS.find((x) => x.id === tier)?.label ?? tier;
+}
+
+/** Categoría con su porcentaje para mostrar ("Plata +5 %"); a precio final, solo "Precio final". */
+export function tierText(tier: SaleTier, pct: number): string {
+  return tier === 'none' ? tierLabel(tier) : `${tierLabel(tier)} +${pct} %`;
 }
 
 /** Precio de venta: oficial × cantidad + porcentaje de la categoría, redondeado a centavos. */
@@ -220,7 +233,7 @@ export interface Lead {
   quantity: number;
   /** Precio oficial por unidad, copiado del catálogo al crear (o al aceptar un cambio). */
   unitPrice: number;
-  tier: PriceTier;
+  tier: SaleTier;
   tierPct: number;
   /** Precio oficial nuevo que se decidió no aplicar (para no volver a avisar). */
   priceAck: number | null;

@@ -12,7 +12,7 @@ import type { I18nKey } from '../../core/i18n/es';
 import { t } from '../../core/i18n/i18n';
 import { LeadsService } from '../../core/leads.service';
 import { mediaQuery } from '../../core/media';
-import { ITEM_KINDS, ItemKind, ServiceItem, ServiceItemDraft, TIERS, TierRates, isClosed, kindLabel } from '../../core/models';
+import { ITEM_KINDS, ItemKind, PricingMode, ServiceItem, ServiceItemDraft, TIERS, TierRates, isClosed, kindLabel } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { EmptyState } from '../../shared/empty-state';
 import { SETTINGS_TABS, SectionTabs } from '../../shared/section-tabs';
@@ -68,10 +68,12 @@ export class ServicesPage {
 
   /** Borrador de porcentajes; se reinicia si cambian en el servidor. */
   protected readonly rates = linkedSignal<TierRates>(() => ({ ...this.catalog.rates() }));
+  /** Borrador del modo de precios: con categorías o al precio final del catálogo. */
+  protected readonly mode = linkedSignal<PricingMode>(() => this.catalog.mode());
   protected readonly ratesDirty = computed(() => {
     const a = this.rates();
     const b = this.catalog.rates();
-    return a.bronze !== b.bronze || a.silver !== b.silver || a.gold !== b.gold;
+    return this.mode() !== this.catalog.mode() || a.bronze !== b.bronze || a.silver !== b.silver || a.gold !== b.gold;
   });
 
   /** Leads abiertos y ganados por servicio. */
@@ -221,7 +223,7 @@ export class ServicesPage {
       return;
     }
     try {
-      await this.catalog.saveRates(r);
+      await this.catalog.saveRates(r, this.mode());
       this.toast.show(t('svc.ratesSaved'));
     } catch (err) {
       this.toast.error(firestoreErrorMessage(err));
@@ -230,6 +232,7 @@ export class ServicesPage {
 
   protected resetRates(): void {
     this.rates.set({ ...this.catalog.rates() });
+    this.mode.set(this.catalog.mode());
   }
 
   protected priceLabel(s: ServiceItem): string {
