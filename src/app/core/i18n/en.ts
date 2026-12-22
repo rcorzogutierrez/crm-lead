@@ -241,7 +241,7 @@ export const en: Record<I18nKey, string> = {
   'contacts.search': 'Search contacts',
   'contacts.status': 'Status',
   'db.generic': 'Something went wrong talking to the database. Please try again.',
-  'db.index': 'A Firestore index is missing. Deploy firestore.indexes.json.',
+  'db.index': 'This part is still getting ready after the latest update. Open it again in a few minutes.',
   'db.offline': 'You\'re offline. Changes will save when you\'re back online.',
   'db.permission': 'You don\'t have permission to view or change this. Ask a team admin for access.',
   'deal.titleMore': '{name} + {n} more',
