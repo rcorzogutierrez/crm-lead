@@ -1,13 +1,13 @@
 import { Component, computed, inject, linkedSignal, model, untracked } from '@angular/core';
 import { I18nKey, t } from '../core/i18n/i18n';
 import { Clock } from '../core/clock.service';
-import { presetDate, toLocalInput } from '../core/dates';
+import { dueLabel, inMinutes, presetDate, timeLabel, toLocalInput } from '../core/dates';
 
-type Preset = 'today' | 'tomorrow' | 'in3' | 'nextWeek' | 'custom';
+type Preset = 'in1h' | 'in2h' | 'tomorrow' | 'in3' | 'nextWeek' | 'custom';
 
 /**
- * Selector de fecha de la próxima acción: atajos de un toque + fecha exacta.
- * El valor es la fecha elegida.
+ * Selector de fecha de la próxima acción: atajos de un toque (en horas o en días) + fecha exacta.
+ * El valor es la fecha elegida; debajo se lee el día y la hora que queda guardada.
  */
 @Component({
   selector: 'app-when-picker',
@@ -31,7 +31,9 @@ type Preset = 'today' | 'tomorrow' | 'in3' | 'nextWeek' | 'custom';
         </button>
       }
     </div>
-    @if (active() === 'custom') {
+    @if (active() !== 'custom') {
+      <p class="mt-1.5 text-[0.8125rem] text-ink-2" aria-live="polite">{{ t('when.at', { day: dayText(), time: timeText() }) }}</p>
+    } @else {
       <input
         type="datetime-local"
         class="input mt-2"
@@ -48,7 +50,8 @@ export class WhenPicker {
 
   protected readonly t = t;
   protected readonly presets: { id: Preset; label: I18nKey }[] = [
-    { id: 'today', label: 'due.today' },
+    { id: 'in1h', label: 'when.in1h' },
+    { id: 'in2h', label: 'when.in2h' },
     { id: 'tomorrow', label: 'due.tomorrow' },
     { id: 'in3', label: 'when.in3' },
     { id: 'nextWeek', label: 'when.nextWeek' },
@@ -70,6 +73,8 @@ export class WhenPicker {
     },
   });
   protected readonly localValue = computed(() => toLocalInput(this.value()));
+  protected readonly dayText = computed(() => dueLabel(this.value(), this.clock.now()));
+  protected readonly timeText = computed(() => timeLabel(this.value()));
 
   protected pick(p: Preset): void {
     if (p === 'custom') this.customAt = this.value().getTime();
@@ -85,10 +90,9 @@ export class WhenPicker {
   }
 
   private dateFor(p: Exclude<Preset, 'custom'>, now: Date): Date {
-    if (p !== 'today') return presetDate(p, now);
-    const d = new Date(now);
-    d.setHours(Math.min(now.getHours() + 1, 23), 0, 0, 0);
-    return d;
+    if (p === 'in1h') return inMinutes(60, now);
+    if (p === 'in2h') return inMinutes(120, now);
+    return presetDate(p, now);
   }
 
   private fits(p: Preset, value: Date): boolean {

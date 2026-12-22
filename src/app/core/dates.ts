@@ -116,6 +116,16 @@ export function toLocalInput(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/**
+ * Dentro de unos minutos, redondeado hacia arriba a los 5 min: a las 10:16, "en 2 horas" son las 12:20.
+ * Así la hora se lee limpia en la agenda y nunca queda antes de lo pedido.
+ */
+export function inMinutes(minutes: number, now: Date): Date {
+  const step = 5 * 60_000;
+  const at = now.getTime() + minutes * 60_000;
+  return new Date(Math.ceil(at / step) * step);
+}
+
 /** Atajos de reprogramación: mañana a las 9, en 3 días, próximo lunes. */
 export function presetDate(preset: 'tomorrow' | 'in3' | 'nextWeek', now: Date): Date {
   let d: Date;

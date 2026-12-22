@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { presetDate } from '../core/dates';
+import { inMinutes, presetDate } from '../core/dates';
 import { WhenPicker } from './when-picker';
 
 @Component({
@@ -38,5 +38,17 @@ describe('selector de fecha de la próxima acción', () => {
     await fixture.whenStable();
     expect(checked(fixture.nativeElement)).toEqual(['Otra fecha']);
     expect(fixture.nativeElement.querySelector('input[type="datetime-local"]')).not.toBeNull();
+  });
+
+  it('«En 2 horas» guarda ahora + 2 h y dice el día y la hora debajo', async () => {
+    const fixture = TestBed.createComponent(Host);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    [...el.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((b) => b.textContent?.trim() === 'En 2 horas')!.click();
+    await fixture.whenStable();
+    const at = fixture.componentInstance.when();
+    expect(Math.abs(at.getTime() - inMinutes(120, new Date()).getTime())).toBeLessThanOrEqual(5 * 60_000);
+    expect(checked(el)).toEqual(['En 2 horas']);
+    expect(el.querySelector('p')?.textContent).toContain(' a las ');
   });
 });
