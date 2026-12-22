@@ -136,6 +136,54 @@
       }
     </app-report-row>
 
+    <!-- Actividad del equipo: lo que hizo cada uno -->
+    <app-report-row [figure]="workLoading() ? '…' : '' + teamTotal()" [caption]="t(teamTotal() === 1 ? 'work.total1' : 'work.totalN')" [heading]="t('work.team')">
+      @if (workError(); as err) {
+        <p class="text-sm font-medium text-ribbon" role="alert">{{ err }}</p>
+      } @else if (workLoading()) {
+        <div class="space-y-2" aria-hidden="true">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="h-8 animate-pulse rounded bg-sheet-2"></div>
+          }
+        </div>
+      } @else if (team().length) {
+        <div class="max-w-4xl overflow-x-auto">
+          <table class="w-full min-w-[36rem] text-sm tabular">
+            <caption class="sr-only">{{ t('work.team') }}</caption>
+            <thead>
+              <tr class="border-b border-rule-strong text-left text-[0.8125rem] text-ink-2">
+                <th scope="col" class="py-2 pr-3 font-semibold">{{ t('work.col.member') }}</th>
+                <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.f.followup') }}</th>
+                <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.col.deals') }}</th>
+                <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.f.interested') }}</th>
+                <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.f.noAnswer') }}</th>
+                <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.f.discarded') }}</th>
+                <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.f.completed') }}</th>
+                <th scope="col" class="py-2 pl-2 text-right font-semibold">{{ t('work.col.total') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of team(); track r.uid) {
+                <tr class="border-b border-rule last:border-b-0">
+                  <th scope="row" class="py-2 pr-3 text-left font-semibold">{{ r.name }}</th>
+                  <td class="px-2 py-2 text-right" [class.text-ink-3]="!r.summary.followups">{{ r.summary.followups }}</td>
+                  <td class="px-2 py-2 text-right" [class.text-ink-3]="!r.summary.deals">{{ r.summary.deals }}</td>
+                  <td class="px-2 py-2 text-right" [class.text-ink-3]="!r.summary.interested">{{ r.summary.interested }}</td>
+                  <td class="px-2 py-2 text-right" [class.text-ink-3]="!r.summary.noAnswer">{{ r.summary.noAnswer }}</td>
+                  <td class="px-2 py-2 text-right" [class.text-ink-3]="!r.summary.discarded">{{ r.summary.discarded }}</td>
+                  <td class="px-2 py-2 text-right" [class.text-ink-3]="!r.summary.completed">{{ r.summary.completed }}</td>
+                  <td class="py-2 pl-2 text-right font-bold">{{ r.summary.total }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-[0.8125rem] text-ink-2">{{ t('work.teamNote') }}</p>
+      } @else {
+        <p class="text-sm text-ink-2">{{ t('work.teamEmpty') }}</p>
+      }
+    </app-report-row>
+
     @if (showNow()) {
       <!-- Lo que se está cayendo: vencidos y sin próxima acción -->
       <app-report-row

@@ -732,6 +732,23 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      // ---- Registro de las colas del listado (Reportes → actividad) ----
+      // Lo que cada uno marca en Por completar y Por llamar (completado, no contesta, no me sirve),
+      // en el mismo lote que el cambio del contacto. Cada uno anota solo lo suyo, con la hora del
+      // servidor; un vendedor lee lo suyo y el admin todo. Nadie lo edita ni lo borra.
+      match /prospecting/{entryId} {
+        allow read: if isAdmin() || (isMember() && resource.data.by == request.auth.uid);
+        allow create: if isMember()
+          && request.resource.data.keys().hasOnly(['contactId', 'name', 'action', 'by', 'at'])
+          && request.resource.data.action in ['completed', 'no-answer', 'discarded']
+          && isString(request.resource.data.contactId, 200)
+          && exists(/databases/$(database)/documents/tenants/$(t)/contacts/$(request.resource.data.contactId))
+          && isString(request.resource.data.name, 300)
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
+
       // ---- Sitios web (entrada de leads) ----
       // Una clave por sitio. El admin la crea con el hash SHA-256 del secreto (el secreto nunca se
       // guarda) y cambia nombre, dominio, responsable o la desactiva. La función `intake` (Admin

@@ -7,7 +7,7 @@ import { FollowUp, ITEM_KINDS, ItemKind, Lead, LeadSource, OPEN_STAGES, PriceTie
  * escucha en memoria (un equipo pequeño cabe completo), así se prueban sin Firestore.
  */
 
-export type Period = 'week' | 'month' | 'quarter';
+export type Period = 'day' | 'week' | 'month' | 'quarter';
 
 /** Intervalo [start, end): `end` es el primer instante que ya no cuenta. */
 export interface Range {
@@ -29,8 +29,9 @@ export function weekRange(d: Date): Range {
   return { start, end: addDays(start, 7) };
 }
 
-/** Semana, mes o trimestre (de calendario) que contiene `now`. */
+/** Día, semana, mes o trimestre (de calendario) que contiene `now`. */
 export function periodRange(period: Period, now: Date): Range {
+  if (period === 'day') return customRange(now, now);
   if (period === 'week') return weekRange(now);
   const months = period === 'month' ? 1 : 3;
   const first = period === 'month' ? now.getMonth() : now.getMonth() - (now.getMonth() % 3);
@@ -39,6 +40,7 @@ export function periodRange(period: Period, now: Date): Range {
 
 /** El periodo del mismo tipo inmediatamente anterior. */
 export function previousRange(period: Period, range: Range): Range {
+  if (period === 'day') return { start: addDays(range.start, -1), end: range.start };
   if (period === 'week') return { start: addDays(range.start, -7), end: range.start };
   const months = period === 'month' ? 1 : 3;
   const s = range.start;

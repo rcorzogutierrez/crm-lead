@@ -1448,3 +1448,60 @@ describe('Solicitudes de acceso (login)', () => {
     await assertSucceeds(updateDoc(ref, { status: 'new', handledAt: deleteField(), handledBy: deleteField() }));
   });
 });
+
+describe('Registro de las colas del listado (prospecting)', () => {
+  const entry = (by: string, extra: Record<string, unknown> = {}) => ({
+    contactId: 'c3',
+    name: 'Panadería Sol',
+    action: 'no-answer',
+    by,
+    at: serverTimestamp(),
+    ...extra,
+  });
+
+  beforeEach(async () => {
+    await seed({ 'contacts/c3': { ...contact(LUIS), toCall: true, callAttempts: 0 } });
+  });
+
+  it('el vendedor anota su "no contesta" en el mismo lote que el contacto', async () => {
+    const fs = db(LUIS);
+    const batch = writeBatch(fs);
+    batch.update(doc(fs, 'contacts/c3'), { callAttempts: 1, lastCallAt: serverTimestamp() });
+    batch.set(doc(collection(fs, 'prospecting')), entry(LUIS));
+    await assertSucceeds(batch.commit());
+  });
+
+  it('"no me sirve" y "completado" también; nada más, ni de otro contacto inexistente', async () => {
+    await assertSucceeds(setDoc(doc(db(LUIS), 'prospecting/a'), entry(LUIS, { action: 'discarded' })));
+    await assertSucceeds(setDoc(doc(db(LUIS), 'prospecting/b'), entry(LUIS, { action: 'completed' })));
+    await assertFails(setDoc(doc(db(LUIS), 'prospecting/c'), entry(LUIS, { action: 'won' })));
+    await assertFails(setDoc(doc(db(LUIS), 'prospecting/d'), entry(LUIS, { contactId: 'nadie' })));
+    await assertFails(setDoc(doc(db(LUIS), 'prospecting/e'), entry(LUIS, { extra: 1 })));
+  });
+
+  it('nadie anota a nombre de otro ni con otra hora, y quien no es del equipo no anota', async () => {
+    await assertFails(setDoc(doc(db(LUIS), 'prospecting/a'), entry(PEDRO)));
+    await assertFails(setDoc(doc(db(LUIS), 'prospecting/a'), entry(LUIS, { at: Timestamp.now() })));
+    await assertFails(setDoc(doc(db(STRANGER), 'prospecting/a'), entry(STRANGER)));
+    await assertFails(setDoc(doc(db(INES), 'prospecting/a'), entry(INES)));
+  });
+
+  it('el vendedor lee solo lo suyo; el admin, todo', async () => {
+    await seed({
+      'prospecting/l': { ...entry(LUIS), at: Timestamp.now() },
+      'prospecting/p': { ...entry(PEDRO), at: Timestamp.now() },
+    });
+    await assertSucceeds(getDoc(doc(db(LUIS), 'prospecting/l')));
+    await assertFails(getDoc(doc(db(LUIS), 'prospecting/p')));
+    await assertSucceeds(getDocs(query(collection(db(LUIS), 'prospecting'), where('by', '==', LUIS))));
+    await assertFails(getDocs(query(collection(db(LUIS), 'prospecting'))));
+    await assertSucceeds(getDocs(query(collection(db(ANA), 'prospecting'))));
+  });
+
+  it('nadie lo edita ni lo borra', async () => {
+    await seed({ 'prospecting/l': { ...entry(LUIS), at: Timestamp.now() } });
+    await assertFails(updateDoc(doc(db(LUIS), 'prospecting/l'), { action: 'discarded' }));
+    await assertFails(deleteDoc(doc(db(LUIS), 'prospecting/l')));
+    await assertFails(deleteDoc(doc(db(ANA), 'prospecting/l')));
+  });
+});

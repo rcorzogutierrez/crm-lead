@@ -20,7 +20,7 @@ import { ContactPhones } from '../../shared/contact-phones';
  * Llamar a los contactos del listado que ya tienen teléfono, sin negocio todavía. Si aún no se
  * sabe con quién hablar, se apunta aquí la persona con quien se habló.
  * Tras la llamada: le interesa (se abre el negocio con la captura de siempre), no contesta
- * (otro intento más tarde) o no me sirve (sale de la cola). Nada de esto toca Reportes.
+ * (otro intento más tarde) o no me sirve (sale de la cola). Cada resultado queda en `prospecting` para Reportes.
  */
 @Component({
   selector: 'app-contacts-call',
