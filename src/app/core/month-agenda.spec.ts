@@ -55,6 +55,20 @@ describe('agenda del mes', () => {
     expect(day(26).load).toBe(100);
   });
 
+  it('solo con lo pendiente, los hechos se cuentan aparte y no suman carga', () => {
+    const pending = [fu(new Date(2026, 9, 26, 11)), fu(new Date(2026, 9, 30, 9), { channel: 'email' })];
+    const done = [
+      fu(new Date(2026, 9, 26, 8), { status: 'done' }),
+      fu(new Date(2026, 9, 27, 8), { status: 'done', channel: 'whatsapp' }),
+    ];
+    const m = monthAgenda(october, pending, done, now, false);
+    const day = (n: number) => m.days.find((d) => d.inMonth && d.date.getDate() === n)!;
+
+    expect(day(26)).toMatchObject({ counts: [{ channel: 'call', n: 1 }], total: 1, done: 1, late: 1 });
+    expect(day(27)).toMatchObject({ counts: [], total: 0, done: 1, load: 0 });
+    expect(m).toMatchObject({ total: 2, done: 2, late: 1 });
+  });
+
   it('marca como cargado el día que dobla la media del mes (y tiene al menos 5)', () => {
     const pending = [
       ...Array.from({ length: 8 }, (_, i) => fu(new Date(2026, 9, 29, 8 + i))),

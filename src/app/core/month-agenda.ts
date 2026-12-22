@@ -10,9 +10,14 @@ export interface MonthDay {
   inMonth: boolean;
   isToday: boolean;
   isPast: boolean;
-  /** Acciones del día (pendientes y hechas) por canal, en el orden de `CHANNELS`; solo los canales con alguna. */
+  /**
+   * Acciones del día por canal (pendientes, y también las hechas si se piden), en el orden de
+   * `CHANNELS`; solo los canales con alguna.
+   */
   counts: { channel: ContactChannel; n: number }[];
+  /** Lo que suman `counts`. */
   total: number;
+  /** Hechas ese día (se cuentan aunque no entren en `counts`). */
   done: number;
   /** Pendientes de un día que ya pasó. */
   late: number;
@@ -42,14 +47,16 @@ export function monthRange(month: Date): Range {
 }
 
 /**
- * Agenda del mes: cada día con sus acciones pendientes y hechas por canal. Función pura sobre
- * los follow-ups pendientes (en memoria) y los hechos del rango (consulta en vivo del mes).
+ * Agenda del mes: cada día con sus acciones por canal. Función pura sobre los follow-ups pendientes
+ * (en memoria) y los hechos del rango (consulta en vivo del mes). Con `includeDone` en falso, los
+ * hechos solo se cuentan aparte (`done`) y la carga del día mide lo que falta.
  */
 export function monthAgenda(
   month: Date,
   pending: readonly FollowUp[],
   done: readonly FollowUp[],
   now: Date,
+  includeDone = true,
 ): MonthAgenda {
   const range = monthRange(month);
   const today = startOfDay(now);
@@ -68,7 +75,7 @@ export function monthAgenda(
   for (let date = range.start; date < range.end; date = addDays(date, 1)) {
     const key = dayParam(date);
     const b = byDay.get(key) ?? { pending: [], done: [] };
-    const all = [...b.pending, ...b.done];
+    const all = includeDone ? [...b.pending, ...b.done] : b.pending;
     const diff = dayDiff(today, date);
     days.push({
       date,

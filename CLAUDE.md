@@ -60,7 +60,8 @@ src/app/
                    enlaces de los correos (`/auth/action`), acceso pendiente
     shell/         riel/barra de navegación (Hoy, Contactos, Negocios, Reportes, Ajustes) + panel de captura rápida (tecla N)
     today/         "Hoy": la agenda en vista Día (vencidos, horas, sin próxima acción; cualquier día con `?date=AAAA-MM-DD`)
-                   o Mes (`?view=month&month=AAAA-MM`, acciones por canal de cada día, `core/month-agenda.ts`); el admin con "Todo el equipo" ve
+                   o Mes (`?view=month&month=AAAA-MM`, acciones por canal de cada día, `core/month-agenda.ts`); el selector *Pendientes | Con hechos*
+                   (por defecto solo lo pendiente, como las colas de tareas de los CRM; se recuerda en el navegador, `UiService.agendaShowsDone`) vale para Día y Mes; el admin con "Todo el equipo" ve
                    la tabla del equipo de hoy (`core/team-day.ts`) y puede filtrar la agenda por vendedor
     contacts/      clientes y prospectos; ficha con negocios abiertos, servicios comprados e historial; `contacts/import` carga un
                    listado (Excel/CSV o pegado); colas `contacts/complete` ("Por completar") y `contacts/call` ("Por llamar"), con buscador en la lista (`QueueNav`, `queueMatch`) (`core/contact-import.ts`, `list-queues.ts`)

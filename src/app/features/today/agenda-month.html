@@ -91,6 +91,14 @@
                 "
                 >{{ d.late || d.total }}</span
               >
+            }
+            <!-- Con "Pendientes", lo hecho del día queda como una marca aparte, sin sumar a la carga -->
+            @if (!showDone() && d.done) {
+              <span class="hidden items-center gap-1 text-xs font-medium text-ok tabular sm:flex" aria-hidden="true">
+                <svg lucideCheck [size]="13"></svg>{{ d.done }}
+              </span>
+            }
+            @if (d.total) {
               <span
                 class="mt-auto hidden h-1 overflow-hidden rounded-full bg-rule"
                 [class.sm:block]="d.inMonth"
