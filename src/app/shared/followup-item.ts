@@ -1,5 +1,5 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, signal } from '@angular/core';
-import { t } from '../core/i18n/i18n';
+import { I18nKey, t } from '../core/i18n/i18n';
 import { RouterLink } from '@angular/router';
 import {
   LucideCalendarClock,
@@ -13,7 +13,7 @@ import {
 import { AuthService } from '../core/auth.service';
 import { Clock } from '../core/clock.service';
 import { ContactsService } from '../core/contacts.service';
-import { dueLabel, dueState, presetDate, timeLabel } from '../core/dates';
+import { dueLabel, dueState, inMinutes, presetDate, timeLabel, toLocalInput } from '../core/dates';
 import { firestoreErrorMessage } from '../core/firestore-utils';
 import { FollowUpsService } from '../core/followups.service';
 import { LeadsService } from '../core/leads.service';
@@ -30,6 +30,8 @@ import { UnsavedChanges } from '../core/unsaved-changes';
 import { PhonePipe } from './phone-pipe';
 
 type Mode = 'idle' | 'complete' | 'snooze' | 'details' | 'spam';
+/** Atajos de "Posponer": en minutos u horas desde ahora, o a un día (a las 9). */
+type SnoozePreset = 'in15m' | 'in1h' | 'in2h' | 'tomorrow' | 'in3' | 'nextWeek';
 
 /**
  * Una entrada de la agenda: a quién, por qué canal y qué hacer.
@@ -61,6 +63,16 @@ export class FollowUpItem {
 
   protected readonly t = t;
   protected readonly mode = signal<Mode>('idle');
+  protected readonly snoozePresets: { id: SnoozePreset; label: I18nKey }[] = [
+    { id: 'in15m', label: 'when.in15m' },
+    { id: 'in1h', label: 'when.in1h' },
+    { id: 'in2h', label: 'when.in2h' },
+    { id: 'tomorrow', label: 'due.tomorrow' },
+    { id: 'in3', label: 'when.in3' },
+    { id: 'nextWeek', label: 'when.nextWeek' },
+  ];
+  /** "Otra hora" abierto: fecha y hora exactas para posponer (valor de datetime-local). */
+  protected readonly snoozeExact = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly outcome = signal('');
   protected readonly scheduleNext = signal(true);
@@ -108,6 +120,7 @@ export class FollowUpItem {
 
   protected open(mode: Mode): void {
     this.mode.set(this.mode() === mode ? 'idle' : mode);
+    if (mode === 'snooze') this.snoozeExact.set(null);
     if (mode === 'complete') {
       this.outcome.set('');
       this.nextChannel.set(this.fu().channel);
@@ -172,13 +185,32 @@ export class FollowUpItem {
     }
   }
 
-  protected async snooze(preset: 'tomorrow' | 'in3' | 'nextWeek'): Promise<void> {
+  /** Abre "Otra hora" con la hora de ahora + 30 min, lista para cambiarla. */
+  protected openSnoozeExact(): void {
+    this.snoozeExact.set(toLocalInput(inMinutes(30, new Date())));
+    this.focus(`#snooze-at-${this.fu().id}`);
+  }
+
+  protected snoozeExactAt(): Date | null {
+    const v = this.snoozeExact();
+    const d = v ? new Date(v) : null;
+    return d && !Number.isNaN(d.getTime()) ? d : null;
+  }
+
+  protected async snooze(preset: SnoozePreset | Date): Promise<void> {
+    const now = new Date();
+    const at =
+      preset instanceof Date ? preset
+      : preset === 'in15m' ? inMinutes(15, now)
+      : preset === 'in1h' ? inMinutes(60, now)
+      : preset === 'in2h' ? inMinutes(120, now)
+      : presetDate(preset, now);
     this.busy.set(true);
     try {
       const fu = this.fu();
       const original = fu.dueAt;
-      await this.followUps.reschedule(fu, presetDate(preset, this.clock.now()));
-      this.toast.show(t('fu.rescheduled'), {
+      await this.followUps.reschedule(fu, at);
+      this.toast.show(t('fu.rescheduled', { day: dueLabel(at, now), time: timeLabel(at) }), {
         action: { label: t('common.undo'), run: () => this.toast.follow(this.followUps.reschedule(fu, original), t('common.undone')) },
       });
       this.mode.set('idle');

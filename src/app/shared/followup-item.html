@@ -188,13 +188,35 @@
 @if (mode() === 'snooze') {
   <div class="mb-3 ml-11 flex flex-wrap max-sm:ml-0 items-center gap-1.5 rounded-lg bg-sheet-2 p-2">
     <span class="px-1 text-[0.8125rem] font-semibold text-ink-2">{{ t('fu.moveTo') }}</span>
-    <button type="button" class="btn-secondary btn-sm" [disabled]="busy()" (click)="snooze('tomorrow')">{{ t('due.tomorrow') }}</button>
-    <button type="button" class="btn-secondary btn-sm" [disabled]="busy()" (click)="snooze('in3')">{{ t('when.in3') }}</button>
-    <button type="button" class="btn-secondary btn-sm" [disabled]="busy()" (click)="snooze('nextWeek')">{{ t('when.nextWeek') }}</button>
+    @for (p of snoozePresets; track p.id) {
+      <button type="button" class="btn-secondary btn-sm" [disabled]="busy()" (click)="snooze(p.id)">{{ t(p.label) }}</button>
+    }
+    <button
+      type="button"
+      class="btn-secondary btn-sm"
+      [disabled]="busy()"
+      [attr.aria-expanded]="snoozeExact() !== null"
+      (click)="snoozeExact() === null ? openSnoozeExact() : snoozeExact.set(null)"
+    >
+      {{ t('fu.moveCustom') }}
+    </button>
     <button type="button" class="btn-ghost btn-sm ml-auto text-ribbon hover:text-ribbon" (click)="cancel()">
-      <svg lucideX [size]="14"></svg>
+      <svg lucideX [size]="14" aria-hidden="true"></svg>
       {{ t('fu.discard') }}
     </button>
+    @if (snoozeExact() !== null) {
+      <form class="flex w-full flex-wrap items-center gap-2 pt-1" (submit)="$event.preventDefault(); snoozeExactAt() && snooze(snoozeExactAt()!)">
+        <input
+          [id]="'snooze-at-' + fu().id"
+          type="datetime-local"
+          class="input h-8 w-auto max-w-full py-0 text-sm"
+          [attr.aria-label]="t('when.exact')"
+          [value]="snoozeExact()"
+          (input)="snoozeExact.set($any($event.target).value)"
+        />
+        <button type="submit" class="btn-primary btn-sm" [disabled]="busy() || !snoozeExactAt()">{{ t('fu.moveConfirm') }}</button>
+      </form>
+    }
   </div>
 }
 
