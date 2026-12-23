@@ -148,15 +148,16 @@
         </div>
       } @else if (team().length) {
         <div class="max-w-4xl overflow-x-auto">
-          <table class="w-full min-w-[36rem] text-sm tabular">
+          <table class="w-full min-w-[40rem] text-sm tabular">
             <caption class="sr-only">{{ t('work.team') }}</caption>
             <thead>
               <tr class="border-b border-rule-strong text-left text-label text-ink-2">
                 <th scope="col" class="py-2 pr-3 font-semibold">{{ t('work.col.member') }}</th>
-                <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.f.followup') }}</th>
+                <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.f.contacted') }}</th>
+                <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.f.noAnswer') }}</th>
+                <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.f.snoozed') }}</th>
                 <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.col.deals') }}</th>
                 <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.f.interested') }}</th>
-                <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.f.noAnswer') }}</th>
                 <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.f.discarded') }}</th>
                 <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.f.completed') }}</th>
                 <th scope="col" class="py-2 pl-2 text-right font-semibold">{{ t('work.col.total') }}</th>
@@ -166,10 +167,11 @@
               @for (r of team(); track r.uid) {
                 <tr class="border-b border-rule last:border-b-0">
                   <th scope="row" class="py-2 pr-3 text-left font-semibold">{{ r.name }}</th>
-                  <td class="px-2 py-2 text-right" [class.text-ink-3]="!r.summary.followups">{{ r.summary.followups }}</td>
+                  <td class="px-2 py-2 text-right" [class.text-ink-3]="!r.summary.contacted">{{ r.summary.contacted }}</td>
+                  <td class="px-2 py-2 text-right" [class.text-ink-3]="!r.summary.noAnswer">{{ r.summary.noAnswer }}</td>
+                  <td class="px-2 py-2 text-right" [class.text-ink-3]="!r.summary.snoozed">{{ r.summary.snoozed }}</td>
                   <td class="px-2 py-2 text-right" [class.text-ink-3]="!r.summary.deals">{{ r.summary.deals }}</td>
                   <td class="px-2 py-2 text-right" [class.text-ink-3]="!r.summary.interested">{{ r.summary.interested }}</td>
-                  <td class="px-2 py-2 text-right" [class.text-ink-3]="!r.summary.noAnswer">{{ r.summary.noAnswer }}</td>
                   <td class="px-2 py-2 text-right" [class.text-ink-3]="!r.summary.discarded">{{ r.summary.discarded }}</td>
                   <td class="px-2 py-2 text-right" [class.text-ink-3]="!r.summary.completed">{{ r.summary.completed }}</td>
                   <td class="py-2 pl-2 text-right font-bold">{{ r.summary.total }}</td>

@@ -1,6 +1,7 @@
 import { Service, computed, inject } from '@angular/core';
 import {
   DocumentData,
+  deleteField,
   Timestamp,
   doc,
   getDocs,
@@ -8,6 +9,7 @@ import {
   query,
   serverTimestamp,
   where,
+  WriteBatch,
   writeBatch,
 } from 'firebase/firestore';
 import { AuthService } from './auth.service';
@@ -17,7 +19,7 @@ import { t } from './i18n/i18n';
 import { FIRESTORE } from './firebase';
 import { TenantService } from './tenant.service';
 import { toDate } from './firestore-utils';
-import { ActivityType, ContactChannel, FollowUp, Lead } from './models';
+import { ActivityType, AgendaAction, AgendaEntry, CallResult, ContactChannel, FollowUp, Lead } from './models';
 import { teamQuery } from './team-query';
 
 function mapFollowUp(id: string, d: DocumentData): FollowUp {
@@ -34,6 +36,24 @@ function mapFollowUp(id: string, d: DocumentData): FollowUp {
     createdBy: d['createdBy'] ?? '',
     completedAt: toDate(d['completedAt']),
     outcome: d['outcome'] ?? '',
+    result: d['result'] === 'no-answer' || d['result'] === 'voicemail' ? d['result'] : undefined,
+    attempt: typeof d['attempt'] === 'number' ? d['attempt'] : 0,
+  };
+}
+
+function mapAgendaEntry(id: string, d: DocumentData): AgendaEntry {
+  return {
+    id,
+    action: d['action'],
+    followupId: d['followupId'] ?? '',
+    leadId: d['leadId'] ?? '',
+    name: d['name'] ?? '',
+    channel: d['channel'] ?? 'call',
+    body: d['body'] ?? '',
+    from: toDate(d['from']),
+    to: toDate(d['to']),
+    by: d['by'] ?? '',
+    at: toDate(d['at']),
   };
 }
 
@@ -44,6 +64,12 @@ export interface CompleteInput {
   next?: { dueAt: Date; channel: ContactChannel; note: string } | null;
   /** Canal real del contacto, si no fue el previsto (se registró una llamada en vez del WhatsApp agendado). */
   channel?: ContactChannel;
+}
+
+/** Lo que hace falta para deshacer un «No contestó»: la entrada del historial y la llamada nueva. */
+export interface NoAnswerUndo {
+  activityId: string;
+  nextId: string;
 }
 
 function activityTypeFor(channel: ContactChannel): ActivityType {
@@ -220,8 +246,77 @@ export class FollowUpsService {
     await batch.commit();
   }
 
-  /** Mueve la fecha de un follow-up. */
-  async reschedule(fu: FollowUp, dueAt: Date): Promise<void> {
+  /**
+   * «No contestó»: la llamada se da por hecha sin conversación (cuenta como llamada en la actividad), queda
+   * en el historial con su número de intento y se programa la siguiente llamada, todo en un batch.
+   * No toca `lastContactAt`: no se habló con el cliente. Devuelve lo necesario para deshacerlo.
+   */
+  async noAnswer(fu: FollowUp, input: { dueAt: Date; result: CallResult; body: string }): Promise<NoAnswerUndo> {
+    const uid = this.auth.uid();
+    const attempt = (fu.attempt ?? 0) + 1;
+    const batch = writeBatch(this.db);
+    batch.update(this.tenant.doc('followups', fu.id), {
+      status: 'done',
+      outcome: input.body,
+      result: input.result,
+      completedAt: serverTimestamp(),
+      completedBy: uid,
+    });
+    const activity = doc(this.tenant.col('leads', fu.leadId, 'activities'));
+    batch.set(activity, {
+      type: activityTypeFor(fu.channel),
+      body: input.body,
+      result: input.result,
+      createdBy: uid,
+      createdAt: serverTimestamp(),
+    });
+    const next = doc(this.tenant.col('followups'));
+    batch.set(next, {
+      leadId: fu.leadId,
+      leadName: fu.leadName,
+      company: fu.company,
+      assigneeId: fu.assigneeId,
+      dueAt: Timestamp.fromDate(input.dueAt),
+      channel: fu.channel,
+      note: fu.note,
+      attempt,
+      status: 'pending',
+      createdBy: uid,
+      createdAt: serverTimestamp(),
+    });
+    batch.update(this.tenant.doc('leads', fu.leadId), {
+      nextFollowUpAt: Timestamp.fromDate(this.nextDate(fu.leadId, input.dueAt, fu.id)),
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+    return { activityId: activity.id, nextId: next.id };
+  }
+
+  /** Deshace un «No contestó»: la llamada vuelve a estar pendiente a su hora, sin la entrada ni la llamada nueva. */
+  async undoNoAnswer(fu: FollowUp, undo: NoAnswerUndo): Promise<void> {
+    const batch = writeBatch(this.db);
+    batch.update(this.tenant.doc('followups', fu.id), {
+      status: 'pending',
+      dueAt: Timestamp.fromDate(fu.dueAt),
+      outcome: deleteField(),
+      result: deleteField(),
+      completedAt: deleteField(),
+      completedBy: deleteField(),
+    });
+    batch.delete(this.tenant.doc('leads', fu.leadId, 'activities', undo.activityId));
+    batch.delete(this.tenant.doc('followups', undo.nextId));
+    batch.update(this.tenant.doc('leads', fu.leadId), {
+      nextFollowUpAt: Timestamp.fromDate(this.nextDate(fu.leadId, fu.dueAt, undo.nextId)),
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  }
+
+  /**
+   * Mueve la fecha de un follow-up (Posponer). Con `log`, deja la entrada en el registro de la agenda
+   * para que cuente en Mi actividad y devuelve su id (para borrarla al deshacer).
+   */
+  async reschedule(fu: FollowUp, dueAt: Date, log = false): Promise<string | null> {
     const batch = writeBatch(this.db);
     batch.update(this.tenant.doc('followups', fu.id), { dueAt: Timestamp.fromDate(dueAt) });
     const next = this.nextDate(fu.leadId, dueAt, fu.id);
@@ -229,7 +324,19 @@ export class FollowUpsService {
       nextFollowUpAt: next ? Timestamp.fromDate(next) : null,
       updatedAt: serverTimestamp(),
     });
+    const entry = log ? this.logAgenda(batch, fu, 'snoozed', dueAt) : null;
     await batch.commit();
+    return entry;
+  }
+
+  /** Deshace un Posponer: vuelve a su fecha y quita la entrada del registro. */
+  async undoReschedule(fu: FollowUp, entryId: string | null): Promise<void> {
+    await this.reschedule(fu, fu.dueAt);
+    if (entryId) {
+      const batch = writeBatch(this.db);
+      batch.delete(this.tenant.doc('agendaLog', entryId));
+      await batch.commit();
+    }
   }
 
   async cancel(fu: FollowUp): Promise<void> {
@@ -240,7 +347,35 @@ export class FollowUpsService {
       nextFollowUpAt: next ? Timestamp.fromDate(next) : null,
       updatedAt: serverTimestamp(),
     });
+    this.logAgenda(batch, fu, 'discarded', null);
     await batch.commit();
+  }
+
+  /** Añade al lote la entrada del registro de la agenda (inmutable; ver `AgendaEntry`). */
+  private logAgenda(batch: WriteBatch, fu: FollowUp, action: AgendaAction, to: Date | null): string {
+    const ref = doc(this.tenant.col('agendaLog'));
+    batch.set(ref, {
+      action,
+      followupId: fu.id,
+      leadId: fu.leadId,
+      name: (fu.company ? `${fu.leadName} · ${fu.company}` : fu.leadName).slice(0, 300),
+      channel: fu.channel,
+      body: '',
+      from: Timestamp.fromDate(fu.dueAt),
+      to: to ? Timestamp.fromDate(to) : null,
+      by: this.auth.uid(),
+      at: serverTimestamp(),
+    });
+    return ref.id;
+  }
+
+  /** Entradas del registro de la agenda en [start, end): las de `by`, o las de todos con null (solo admin). Índice (by, at). */
+  async agendaBetween(by: string | null, start: Date, end: Date): Promise<AgendaEntry[]> {
+    const range = [where('at', '>=', Timestamp.fromDate(start)), where('at', '<', Timestamp.fromDate(end))];
+    const snap = await getDocs(
+      query(this.tenant.col('agendaLog'), ...(by ? [where('by', '==', by)] : []), ...range, orderBy('at', 'asc')),
+    );
+    return snap.docs.map((d) => mapAgendaEntry(d.id, d.data()));
   }
 
   /** La fecha pendiente más próxima del lead, excluyendo `skipId` e incluyendo `extra`. */

@@ -7,7 +7,7 @@
     <app-channel-icon [type]="fu().channel" />
   </span>
 
-  <div class="min-w-0 grow basis-64 max-sm:basis-[calc(100%-2.75rem)]">
+  <div class="min-w-0 grow basis-48 max-sm:basis-[calc(100%-2.75rem)]">
     <p class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
       @if (showLead()) {
         <a [routerLink]="['/leads', fu().leadId]" class="font-semibold text-ink hover:text-pen hover:underline">{{ fu().leadName }}</a>
@@ -25,6 +25,9 @@
       }
       @if (fu().note) {
         · {{ fu().note }}
+      }
+      @if (fu().attempt) {
+        <span class="ml-1 inline-flex h-5 items-center rounded-md border border-highlight bg-highlight-soft px-1.5 align-middle text-xs font-semibold whitespace-nowrap text-ink">{{ t('contacts.noAnswerTag', { n: fu().attempt! }) }}</span>
       }
     </p>
     <!-- Lo que escribió en el formulario web: se lee antes de llamar sin abrir la ficha. -->
@@ -61,34 +64,50 @@
     }
   </div>
 
-  <div class="relative z-[2] flex shrink-0 items-center gap-1 max-sm:w-full max-sm:pl-11">
+  <!-- En el teléfono, una fila de botones de 44 px o más: icono encima del nombre para que quepan los tres. -->
+  <div class="relative z-[2] flex shrink-0 items-center gap-1 max-sm:w-full max-sm:gap-1.5">
     @if (showAssignee()) {
       <app-avatar class="mr-1" [name]="members.name(fu().assigneeId)" [photo]="members.byId().get(fu().assigneeId)?.photoURL ?? null" size="sm" />
     }
     @if (tel() && (fu().channel === 'call' || fu().channel === 'meeting')) {
-      <a class="btn-icon btn-ghost size-8" [href]="tel()" [attr.aria-label]="t('fu.callName', { name: fu().leadName })" [title]="t('channel.call.verb')">
+      <a class="btn-icon btn-ghost size-8 max-sm:size-12 max-sm:text-pen" [href]="tel()" [attr.aria-label]="t('fu.callName', { name: fu().leadName })" [title]="t('channel.call.verb')">
         <svg lucidePhone [size]="16"></svg>
       </a>
     }
     @if (wa() && fu().channel === 'whatsapp') {
-      <a class="btn-icon btn-ghost size-8" [href]="wa()" target="_blank" rel="noopener" [attr.aria-label]="t('fu.waName', { name: fu().leadName })" title="WhatsApp">
+      <a class="btn-icon btn-ghost size-8 max-sm:size-12 max-sm:text-pen" [href]="wa()" target="_blank" rel="noopener" [attr.aria-label]="t('fu.waName', { name: fu().leadName })" title="WhatsApp">
         <svg lucideMessageCircle [size]="16"></svg>
       </a>
     }
     <button
       type="button"
-      class="btn-ghost btn-sm"
+      class="btn-ghost btn-sm max-sm:h-12 max-sm:min-w-0 max-sm:flex-1 max-sm:basis-0 max-sm:flex-col max-sm:gap-0.5 max-sm:px-1 max-sm:text-xs"
+      [class.bg-sheet-2]="mode() === 'snooze'"
+      [class.text-ink]="mode() === 'snooze'"
       [attr.aria-expanded]="mode() === 'snooze'"
       (click)="open('snooze')"
-      [title]="t('fu.snooze')"
     >
       <svg lucideCalendarClock [size]="16"></svg>
-      <!-- En pantallas de 320 px no caben icono, posponer y hecho: queda solo el icono (el nombre sigue para lectores) -->
-      <span class="max-[359px]:sr-only">{{ t('fu.snooze') }}</span>
+      {{ t('fu.snooze') }}
     </button>
+    @if (canNoAnswer()) {
+      <button
+        type="button"
+        [id]="'no-answer-btn-' + fu().id"
+        class="btn-ghost btn-sm max-sm:h-12 max-sm:min-w-0 max-sm:flex-1 max-sm:basis-0 max-sm:flex-col max-sm:gap-0.5 max-sm:px-1 max-sm:text-xs"
+        [class.bg-sheet-2]="mode() === 'noAnswer'"
+        [class.text-ink]="mode() === 'noAnswer'"
+        [attr.aria-expanded]="mode() === 'noAnswer'"
+        [attr.aria-controls]="'no-answer-' + fu().id"
+        (click)="open('noAnswer')"
+      >
+        <svg lucidePhoneMissed [size]="16"></svg>
+        {{ t('fu.noAnswer') }}
+      </button>
+    }
     <button
       type="button"
-      class="btn-sm btn border border-ok/30 max-sm:ml-auto bg-ok-soft text-ok hover:border-ok hover:bg-ok hover:text-white"
+      class="btn-sm btn border border-ok/30 bg-ok-soft text-ok hover:border-ok hover:bg-ok hover:text-white max-sm:h-12 max-sm:min-w-0 max-sm:flex-1 max-sm:basis-0 max-sm:flex-col max-sm:gap-0.5 max-sm:px-1 max-sm:text-xs"
       [attr.aria-expanded]="mode() === 'complete'"
       (click)="open('complete')"
     >
@@ -97,6 +116,56 @@
     </button>
   </div>
 </div>
+
+@if (mode() === 'noAnswer') {
+  <div
+    [id]="'no-answer-' + fu().id"
+    class="mb-3 ml-11 rounded-lg bg-sheet-2 p-3 max-sm:ml-0"
+    role="group"
+    [attr.aria-label]="t('fu.noAnswerOf', { name: fu().leadName })"
+  >
+    <p class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
+      <span class="inline-flex items-center gap-1.5 font-semibold text-ink">
+        <svg lucidePhoneMissed [size]="16" aria-hidden="true"></svg>
+        {{ t('fu.noAnswerTitle', { n: nextAttempt() }) }}
+      </span>
+      <span class="text-ink-2">{{ t('fu.noAnswerHint') }}</span>
+    </p>
+    <label class="mt-2 inline-flex min-h-8 items-center gap-2 text-sm max-sm:min-h-11">
+      <input type="checkbox" class="size-4" [checked]="voicemail()" (change)="voicemail.set(!voicemail())" />
+      {{ t('fu.voicemail') }}
+    </label>
+    <p class="mt-1.5 mb-1.5 px-0.5 text-label font-semibold text-ink-2" [id]="'no-answer-q-' + fu().id">{{ t('fu.retryWhen') }}</p>
+    <div class="flex flex-wrap items-center gap-1.5 max-sm:grid max-sm:grid-cols-2" role="group" [attr.aria-labelledby]="'no-answer-q-' + fu().id">
+      @for (p of retryPresets; track p.id) {
+        <button type="button" class="btn-secondary btn-sm max-sm:h-11 max-sm:text-sm" [disabled]="busy()" (click)="noAnswer(p.id)">{{ t(p.label) }}</button>
+      }
+      <button
+        type="button"
+        class="btn-secondary btn-sm max-sm:h-11 max-sm:text-sm"
+        [disabled]="busy()"
+        [attr.aria-expanded]="retryExact() !== null"
+        (click)="retryExact() === null ? openRetryExact() : retryExact.set(null)"
+      >
+        {{ t('fu.moveCustom') }}
+      </button>
+      <button type="button" class="btn-ghost btn-sm ml-auto max-sm:col-span-2 max-sm:ml-0 max-sm:h-11 max-sm:text-sm" (click)="closeNoAnswer()">{{ t('common.cancel') }}</button>
+    </div>
+    @if (retryExact() !== null) {
+      <form class="mt-2 flex flex-wrap items-center gap-2" (submit)="$event.preventDefault(); retryExactAt() && noAnswer(retryExactAt()!)">
+        <input
+          [id]="'retry-at-' + fu().id"
+          type="datetime-local"
+          class="input h-8 w-auto max-w-full py-0 text-sm max-sm:h-11"
+          [attr.aria-label]="t('when.exact')"
+          [value]="retryExact()"
+          (input)="retryExact.set($any($event.target).value)"
+        />
+        <button type="submit" class="btn-primary btn-sm max-sm:h-11" [disabled]="busy() || !retryExactAt()">{{ t('common.save') }}</button>
+      </form>
+    }
+  </div>
+}
 
 @if (mode() === 'details' && lead(); as l) {
   <div [id]="'details-' + fu().id" class="mb-3 ml-11 rounded-lg border border-rule bg-paper p-3 max-sm:ml-0">
