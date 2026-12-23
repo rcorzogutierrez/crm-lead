@@ -49,6 +49,7 @@ test('pantallas de la app sin errores de AXE', async ({ page }) => {
 
   const paths = [
     '/today',
+    '/today?view=week',
     '/today?view=month',
     '/contacts',
     '/contacts/import',
