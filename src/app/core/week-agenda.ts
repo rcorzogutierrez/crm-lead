@@ -109,3 +109,67 @@ export function weekAgenda(
     peak,
   };
 }
+
+/** Tramo de la rejilla al que se puede soltar o mover una acción: cada 15 minutos. */
+export const SLOT_MINUTES = 15;
+
+/** Inicio del tramo `quarter` (0–3) de la hora `hour` del día `day`. */
+export function slotAt(day: Date, hour: number, quarter: number): Date {
+  const d = startOfDay(day);
+  d.setHours(hour, Math.max(0, Math.min(3, quarter)) * SLOT_MINUTES, 0, 0);
+  return d;
+}
+
+/** Tramo (0–3) bajo el puntero, por su altura dentro de la celda de la hora. */
+export function quarterOf(offsetY: number, height: number): number {
+  if (height <= 0) return 0;
+  return Math.max(0, Math.min(3, Math.floor((offsetY / height) * 4)));
+}
+
+/**
+ * ¿Se puede soltar en ese tramo? No en uno que ya terminó: se puede elegir el tramo en curso (las 10:15
+ * a las 10:20), nunca uno anterior.
+ */
+export function slotOpen(at: Date, now: Date): boolean {
+  return at.getTime() + SLOT_MINUTES * 60_000 > now.getTime();
+}
+
+/** La misma acción movida unos minutos (± tramos) o días, conservando su hora. */
+export function shiftDue(due: Date, minutes: number, days = 0): Date {
+  const d = addDays(due, days);
+  d.setTime(d.getTime() + minutes * 60_000);
+  return d;
+}
+
+/** Un cambio de hora de una acción. */
+export interface Move {
+  fu: FollowUp;
+  dueAt: Date;
+}
+
+/** ¿Hay en la hora dos o más acciones pendientes a la misma hora y minuto? Entonces se pueden repartir. */
+export function crowded(items: readonly WeekItem[]): boolean {
+  const seen = new Set<number>();
+  for (const it of items) {
+    if (it.done) continue;
+    const t = Math.floor(it.fu.dueAt.getTime() / 60_000);
+    if (seen.has(t)) return true;
+    seen.add(t);
+  }
+  return false;
+}
+
+/**
+ * Reparte las acciones pendientes de una hora cada 15 minutos (:00, :15, :30, :45), en el orden en que
+ * estaban. Con más de cuatro, el paso se acorta (múltiplo de 5 min) para que sigan cabiendo en la hora.
+ * Devuelve solo las que cambian.
+ */
+export function spreadHour(items: readonly WeekItem[], day: Date, hour: number): Move[] {
+  const pending = items.filter((it) => !it.done).map((it) => it.fu);
+  const n = pending.length;
+  const step = n <= 4 ? SLOT_MINUTES : Math.max(5, Math.floor(60 / n / 5) * 5);
+  const start = slotAt(day, hour, 0).getTime();
+  return pending
+    .map((fu, i) => ({ fu, dueAt: new Date(start + i * step * 60_000) }))
+    .filter((m) => m.dueAt.getTime() !== m.fu.dueAt.getTime());
+}
