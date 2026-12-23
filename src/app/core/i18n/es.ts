@@ -239,7 +239,7 @@ export const es = {
   'contacts.search': 'Buscar contactos',
   'contacts.status': 'Estado',
   'db.generic': 'Algo salió mal al hablar con la base de datos. Inténtalo de nuevo.',
-  'db.index': 'Falta un índice en Firestore. Despliega firestore.indexes.json.',
+  'db.index': 'Esta parte se está preparando tras la última actualización. Vuelve a abrirla en unos minutos.',
   'db.offline': 'Sin conexión. Los cambios se guardarán cuando vuelvas a estar en línea.',
   'db.permission': 'No tienes permiso para ver o cambiar esto. Pide acceso a un admin del equipo.',
   'deal.titleMore': '{name} + {n} más',

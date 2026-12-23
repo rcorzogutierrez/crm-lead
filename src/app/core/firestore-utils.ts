@@ -60,7 +60,10 @@ export function firestoreErrorMessage(err: unknown): string {
       return t('db.permission');
     case 'unavailable':
       return t('db.offline');
+    // Falta un índice o se está construyendo (minutos después de publicar uno nuevo): para quien
+    // usa la app es lo mismo, algo que se está preparando. El detalle técnico queda en la consola.
     case 'failed-precondition':
+      console.warn(err);
       return t('db.index');
     default:
       return t('db.generic');
