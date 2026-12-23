@@ -54,7 +54,7 @@ import { defineAction, ActionError } from 'astro:actions';
 import { z } from 'astro/zod';
 import { CRM_INTAKE_TOKEN, TURNSTILE_SECRET } from 'astro:env/server';
 
-const CRM_INTAKE_URL = 'https://crm-lead-follow-up.web.app/api/intake';
+const CRM_INTAKE_URL = 'https://app.crmlead.app/api/intake';
 
 export const server = {
   lead: defineAction({
@@ -167,7 +167,7 @@ Límites: nombre 2–120, email 160, teléfono 40, empresa e interés 120, mensa
 ## Probar desde la terminal
 
 ```bash
-curl -i https://crm-lead-follow-up.web.app/api/intake \
+curl -i https://app.crmlead.app/api/intake \
   -H "content-type: application/json" \
   -H "authorization: Bearer $CRM_INTAKE_TOKEN" \
   -d '{"name":"Prueba Web","email":"prueba@ejemplo.com","message":"Hola"}'

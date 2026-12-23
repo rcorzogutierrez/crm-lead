@@ -10,7 +10,7 @@ CRM ligero para un equipo pequeño: captura leads en segundos, revisa tu día co
 y deja cada contacto con su siguiente paso.
 
 [![Deploy](https://github.com/rcorzogutierrez/crm-lead/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/rcorzogutierrez/crm-lead/actions/workflows/deploy.yml)
-[![En producción](https://img.shields.io/badge/en%20producción-crm--lead--follow--up.web.app-4f46e5?logo=firebase&logoColor=white)](https://crm-lead-follow-up.web.app)
+[![En producción](https://img.shields.io/badge/en%20producción-app.crmlead.app-4f46e5?logo=firebase&logoColor=white)](https://app.crmlead.app)
 
 [![Angular](https://img.shields.io/badge/Angular-22-dd0031?logo=angular&logoColor=white)](https://angular.dev)
 [![Firebase](https://img.shields.io/badge/Firebase-13-ffca28?logo=firebase&logoColor=black)](https://firebase.google.com)
