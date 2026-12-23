@@ -12,13 +12,13 @@
       @if (showLead()) {
         <a [routerLink]="['/leads', fu().leadId]" class="font-semibold text-ink hover:text-pen hover:underline">{{ fu().leadName }}</a>
         @if (fu().company) {
-          <span class="text-[0.8125rem] text-ink-3">{{ fu().company }}</span>
+          <span class="text-label text-ink-3">{{ fu().company }}</span>
         }
       } @else {
         <span class="font-semibold">{{ channelName() }}</span>
       }
     </p>
-    <p class="text-[0.8125rem] text-ink-2">
+    <p class="text-label text-ink-2">
       <span class="tabular font-semibold" [class.text-ribbon]="state() === 'overdue'">{{ when() }}</span>
       @if (showLead()) {
         · {{ channelName() }}
@@ -29,12 +29,12 @@
     </p>
     <!-- Lo que escribió en el formulario web: se lee antes de llamar sin abrir la ficha. -->
     @if (showLead() && web()?.message) {
-      <p class="mt-0.5 line-clamp-2 max-w-prose text-[0.8125rem] break-words text-ink-2">{{ web()!.message }}</p>
+      <p class="mt-0.5 line-clamp-2 max-w-prose text-label break-words text-ink-2">{{ web()!.message }}</p>
     }
     @if (showLead() && lead()) {
       <button
         type="button"
-        class="-ml-1 mt-0.5 inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-[0.8125rem] font-semibold text-pen hover:underline"
+        class="-ml-1 mt-0.5 inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-label font-semibold text-pen hover:underline"
         [attr.aria-expanded]="mode() === 'details'"
         [attr.aria-controls]="'details-' + fu().id"
         [attr.aria-label]="t('fu.detailsOf', { name: fu().leadName })"
@@ -48,7 +48,7 @@
     @if (showLead() && canSpam()) {
       <button
         type="button"
-        class="ml-2 mt-0.5 inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-[0.8125rem] font-semibold text-ink-2 hover:text-ribbon hover:underline"
+        class="ml-2 mt-0.5 inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-label font-semibold text-ink-2 hover:text-ribbon hover:underline"
         [attr.aria-expanded]="mode() === 'spam'"
         [id]="'spam-btn-' + fu().id"
         [attr.aria-controls]="'spam-' + fu().id"
@@ -170,7 +170,7 @@
 
 @if (mode() === 'snooze') {
   <div class="mb-3 ml-11 flex flex-wrap max-sm:ml-0 items-center gap-1.5 rounded-lg bg-sheet-2 p-2">
-    <span class="px-1 text-[0.8125rem] font-semibold text-ink-2">{{ t('fu.moveTo') }}</span>
+    <span class="px-1 text-label font-semibold text-ink-2">{{ t('fu.moveTo') }}</span>
     @for (p of snoozePresets; track p.id) {
       <button type="button" class="btn-secondary btn-sm" [disabled]="busy()" (click)="snooze(p.id)">{{ t(p.label) }}</button>
     }

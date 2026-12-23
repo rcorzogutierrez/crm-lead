@@ -131,7 +131,7 @@
                       <app-followup-item [fu]="fu" [showAssignee]="scope() === 'team'" />
                     }
                     @for (fu of row.done; track fu.id) {
-                      <p class="flex items-center gap-3 py-2.5 text-[0.8125rem] text-ink-3">
+                      <p class="flex items-center gap-3 py-2.5 text-label text-ink-3">
                         <span class="grid size-8 shrink-0 place-items-center rounded-md bg-ok-soft text-ok" [attr.title]="channelName(fu)">
                           <app-channel-icon [type]="fu.channel" />
                         </span>
@@ -147,7 +147,7 @@
                   </div>
                   @if (isToday() && row.hour === nowHour()) {
                     <span class="pointer-events-none absolute inset-x-0 z-0 flex items-center" [style.top.%]="nowPercent()" aria-hidden="true">
-                      <span class="w-13 pr-1.5 text-right text-[0.6875rem] font-bold text-ribbon tabular sm:w-20">{{ nowLabel() }}</span>
+                      <span class="w-13 pr-1.5 text-right text-micro font-bold text-ribbon tabular sm:w-20">{{ nowLabel() }}</span>
                       <span class="relative h-px flex-1 bg-ribbon/70"><span class="absolute -top-[3.5px] -left-1 size-2 rounded-full bg-ribbon"></span></span>
                     </span>
                   }
@@ -185,7 +185,7 @@
                       <div class="min-w-0 flex-1">
                         <a [routerLink]="['/leads', lead.id]" class="block truncate font-semibold hover:text-pen hover:underline">{{ lead.name }}</a>
                         <p class="mt-0.5 flex items-center gap-2 text-xs text-ink-3">
-                          <app-stage-badge [stage]="lead.stage" [lostCode]="lead.lostCode" class="h-5! px-1.5! text-[0.6875rem]!" />
+                          <app-stage-badge [stage]="lead.stage" [lostCode]="lead.lostCode" class="h-5! px-1.5! text-micro!" />
                           <span class="truncate">{{ ago(lead) }}</span>
                         </p>
                       </div>

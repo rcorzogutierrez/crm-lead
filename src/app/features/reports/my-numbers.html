@@ -73,10 +73,10 @@
     <section class="sheet flex flex-col gap-3 p-5" aria-labelledby="mine-sold">
       <h2 id="mine-sold" class="text-base font-bold">{{ t('report.mine.sold') }}</h2>
       <div class="flex items-baseline justify-between gap-3">
-        <span class="date-face text-[2rem] leading-9 font-bold tabular">{{ money(num.wonTotal) }}</span>
+        <span class="date-face text-title leading-9 font-bold tabular">{{ money(num.wonTotal) }}</span>
         <span class="text-sm text-ink-2 tabular">{{ t(num.wonCount === 1 ? 'report.sale1' : 'report.saleN', { n: num.wonCount }) }}</span>
       </div>
-      <dl class="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 text-[0.8125rem]">
+      <dl class="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 text-label">
         <dt>{{ currentLabel() }}</dt>
         <dd class="h-2.5 rounded-r-[4px] rounded-l-[2px] bg-ok" [style.width.%]="compare().current" aria-hidden="true"></dd>
         <dd class="text-right font-semibold tabular">{{ money(num.wonTotal) }}</dd>
@@ -85,7 +85,7 @@
         <dd class="text-right text-ink-2 tabular">{{ money(num.prevTotal) }}</dd>
       </dl>
       @if (soldByKind().length) {
-        <p class="flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem] text-ink-2 tabular">
+        <p class="flex flex-wrap gap-x-4 gap-y-1 text-label text-ink-2 tabular">
           <span>{{ t('report.byKind') }}</span>
           @for (x of soldByKind(); track x.kind) {
             <span>{{ x.label }} <b class="text-ink">{{ money(x.total) }}</b></span>
@@ -112,7 +112,7 @@
       } @else if (score(); as s) {
         @if (s.total) {
           <div class="flex items-baseline gap-2">
-            <span class="date-face text-[2rem] leading-9 font-bold tabular">{{ s.pct }} %</span>
+            <span class="date-face text-title leading-9 font-bold tabular">{{ s.pct }} %</span>
             <span class="text-sm text-ink-2 tabular">{{ t('report.mine.onTimeOf', { n: s.onTime, total: s.total }) }}</span>
           </div>
           <div class="flex h-2.5 gap-0.5" aria-hidden="true">
@@ -121,7 +121,7 @@
               <span class="rounded-[2px] bg-warn" [style.flex]="s.late"></span>
             }
           </div>
-          <p class="flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem] text-ink-2 tabular">
+          <p class="flex flex-wrap gap-x-4 gap-y-1 text-label text-ink-2 tabular">
             <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-[2px] bg-ok" aria-hidden="true"></span>{{ t('report.mine.onTime', { n: s.onTime }) }}</span>
             <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-[2px] bg-warn" aria-hidden="true"></span>{{ t('report.mine.late', { n: s.late }) }}</span>
           </p>
@@ -153,7 +153,7 @@
             </li>
           }
         </ul>
-        <p class="text-[0.8125rem] text-ink-2">{{ t('report.mine.openNote') }}</p>
+        <p class="text-label text-ink-2">{{ t('report.mine.openNote') }}</p>
       } @else {
         <p class="text-sm text-ink-2">{{ t('report.mine.noOpen') }}</p>
       }
@@ -178,7 +178,7 @@
             </li>
           }
         </ul>
-        <p class="text-[0.8125rem] text-ink-2">{{ t('report.mine.tiersNote') }}</p>
+        <p class="text-label text-ink-2">{{ t('report.mine.tiersNote') }}</p>
       } @else {
         <p class="text-sm text-ink-2">{{ t('report.mine.noTiers') }}</p>
       }

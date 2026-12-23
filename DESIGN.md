@@ -48,6 +48,7 @@ Estrategia: Restrained. Base neutra gris azulada; el índigo solo para acciones 
 - Una familia: **Archivo** variable (autoalojada), eje de ancho.
 - Títulos y fechas: `.date-face` → `wdth 82`, tracking −0.015em, bold. H1 de página: `.page-title` (2rem, igual en todas; las fechas no van más grandes).
 - UI: 15px/24px base, 13px etiquetas, 12px meta. Números siempre `.tabular`.
+- Tamaños con token (`@theme` → `--text-*`), nunca `text-[…rem]` suelto: `text-2xs` 10px, `text-micro` 11px, `text-xs` 12px, `text-label` 13px, `text-sm` 14px, `text-body` 15px, `text-lead` 17px, `text-lead-lg` 19px, `text-figure` 22px, `text-heading` 28px (acceso), `text-title` 32px (`.page-title`). Heredan el interlineado del bloque salvo que lleven `leading-*`. Un tamaño nuevo se añade como token.
 
 ## Componentes
 

@@ -42,10 +42,10 @@
           <li class="flex border-b border-rule last:border-b-0">
             <div class="w-20 shrink-0 py-3 pr-3 text-right tabular" [title]="full(e.at)">
               <p class="text-xs font-bold text-ink-2">{{ day(e) }}</p>
-              <p class="text-[0.6875rem] text-ink-3">{{ hour(e) }}</p>
+              <p class="text-micro text-ink-3">{{ hour(e) }}</p>
             </div>
             <div class="min-w-0 flex-1 border-l border-margin/70 py-3 pr-4 pl-4">
-              <p class="flex items-center gap-1.5 text-[0.8125rem] font-semibold text-ink-2">
+              <p class="flex items-center gap-1.5 text-label font-semibold text-ink-2">
                 @switch (e.kind) {
                   @case ('contact') { <svg lucideUserRound [size]="14" aria-hidden="true"></svg> }
                   @case ('lead') { <svg lucideBriefcase [size]="14" aria-hidden="true"></svg> }

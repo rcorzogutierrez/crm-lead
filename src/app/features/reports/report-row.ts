@@ -8,11 +8,11 @@ import { Component, input } from '@angular/core';
   selector: 'app-report-row',
   template: `
     <div class="flex shrink-0 items-baseline gap-2 px-4 pt-4 sm:w-40 sm:flex-col sm:gap-0.5 sm:border-r sm:border-ribbon/40 sm:px-6 sm:py-5">
-      <span class="date-face text-[1.375rem] leading-7 font-bold tabular" [class.text-ribbon]="alert()">{{ figure() }}</span>
-      <span class="text-[0.8125rem] leading-[1.125rem] text-ink-2">{{ caption() }}</span>
+      <span class="date-face text-figure leading-7 font-bold tabular" [class.text-ribbon]="alert()">{{ figure() }}</span>
+      <span class="text-label leading-[1.125rem] text-ink-2">{{ caption() }}</span>
     </div>
     <div class="min-w-0 flex-1 px-4 pt-1 pb-5 sm:px-7 sm:py-5">
-      <h2 class="mb-2 text-[1.0625rem] leading-6 font-bold">{{ heading() }}</h2>
+      <h2 class="mb-2 text-lead leading-6 font-bold">{{ heading() }}</h2>
       <ng-content />
     </div>
   `,

@@ -17,6 +17,18 @@
   --container-page: 100rem;
   --container-page-narrow: 56rem;
 
+  /* Tamaños de letra (DESIGN.md → Tipografía). Sin interlineado propio: heredan el del bloque,
+     salvo que la clase lleve un leading-*. Junto a ellos se usan text-xs (12px) y text-sm (14px). */
+  --text-2xs: 0.625rem; /* 10px: iniciales del avatar, números de aviso del riel */
+  --text-micro: 0.6875rem; /* 11px: contadores e insignias pequeñas */
+  --text-label: 0.8125rem; /* 13px: etiquetas, botones pequeños, metadatos de una fila */
+  --text-body: 0.9375rem; /* 15px: texto base y campos */
+  --text-lead: 1.0625rem; /* 17px: entradilla, marca del riel, cifras de una fila de informe */
+  --text-lead-lg: 1.1875rem; /* 19px: resumen del informe semanal en pantalla ancha */
+  --text-figure: 1.375rem; /* 22px: cifra de una fila de informe */
+  --text-heading: 1.75rem; /* 28px: título de las pantallas de acceso */
+  --text-title: 2rem; /* 32px: .page-title y cifras grandes de Mis números */
+
   /* Riel */
   --color-rail: oklch(0.38 0.02 262);
   --color-rail-deep: oklch(0.31 0.02 262);
@@ -76,7 +88,7 @@
   }
 
   body {
-    @apply bg-paper font-sans text-[0.9375rem] leading-6 text-ink antialiased;
+    @apply bg-paper font-sans text-body leading-6 text-ink antialiased;
     font-variation-settings: 'wdth' 100;
     accent-color: var(--color-pen);
     caret-color: var(--color-pen);
@@ -183,7 +195,7 @@
     @apply text-ribbon hover:bg-ribbon-soft hover:text-ribbon;
   }
   .btn-sm {
-    @apply h-8 px-2.5 text-[0.8125rem];
+    @apply h-8 px-2.5 text-label;
   }
 
   /* Marca "CRM Lead" que lleva al inicio: el enlace va en el nombre y su área (::after)
@@ -229,10 +241,10 @@
   }
 
   .field-label {
-    @apply mb-1.5 block text-[0.8125rem] font-semibold text-ink-2;
+    @apply mb-1.5 block text-label font-semibold text-ink-2;
   }
   .input {
-    @apply block h-10 w-full rounded-lg border border-rule-strong bg-sheet px-3 text-[0.9375rem] text-ink transition-[border-color,box-shadow] duration-150 placeholder:text-ink-3 hover:border-ink-3 focus:border-pen focus:ring-3 focus:ring-pen/15 focus:outline-none aria-invalid:border-ribbon aria-invalid:ring-ribbon/15;
+    @apply block h-10 w-full rounded-lg border border-rule-strong bg-sheet px-3 text-body text-ink transition-[border-color,box-shadow] duration-150 placeholder:text-ink-3 hover:border-ink-3 focus:border-pen focus:ring-3 focus:ring-pen/15 focus:outline-none aria-invalid:border-ribbon aria-invalid:ring-ribbon/15;
   }
   textarea.input {
     @apply h-auto min-h-20 py-2 leading-6;
@@ -245,7 +257,7 @@
     background-repeat: no-repeat;
   }
   .field-error {
-    @apply mt-1 text-[0.8125rem] font-medium text-ribbon;
+    @apply mt-1 text-label font-medium text-ribbon;
   }
 
   /* Cuánto falta para una fecha con aviso (campos personalizados): vencida en cinta roja,
@@ -282,7 +294,7 @@
 
   /* Título de página (h1): el mismo en todas las pantallas, sea una fecha o una sección */
   .page-title {
-    @apply text-[2rem] leading-tight font-bold;
+    @apply text-title leading-tight font-bold;
     font-variation-settings: 'wdth' 82;
     letter-spacing: -0.015em;
   }

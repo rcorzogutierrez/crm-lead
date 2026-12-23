@@ -18,7 +18,7 @@ type ViewTransitionDoc = Document & {
     <div
       role="group"
       [attr.aria-label]="t('lang.label')"
-      class="inline-flex items-center gap-1 rounded-full p-1 text-[0.75rem] font-bold tracking-wide"
+      class="inline-flex items-center gap-1 rounded-full p-1 text-xs font-bold tracking-wide"
       [class]="tone() === 'rail' ? 'bg-rail-ink/10 ring-1 ring-rail-ink/15' : 'bg-sheet shadow-sm ring-1 ring-rule'"
     >
       <svg lucideGlobe [size]="14" class="ml-1.5" [class]="tone() === 'rail' ? 'text-rail-muted' : 'text-ink-3'" aria-hidden="true"></svg>

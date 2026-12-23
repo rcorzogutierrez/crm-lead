@@ -60,7 +60,7 @@ import { UnsavedChanges } from '../core/unsaved-changes';
               role="radio"
               [attr.aria-checked]="code() === r.id"
               (click)="code.set(r.id)"
-              class="inline-flex h-8 items-center rounded-md border px-2.5 text-[0.8125rem] font-semibold transition-colors"
+              class="inline-flex h-8 items-center rounded-md border px-2.5 text-label font-semibold transition-colors"
               [class]="code() === r.id ? 'border-pen bg-pen-soft text-pen-strong' : 'border-rule-strong bg-sheet text-ink-2 hover:text-ink'"
             >
               {{ r.label }}

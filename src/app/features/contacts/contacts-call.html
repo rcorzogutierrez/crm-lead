@@ -47,7 +47,7 @@
           }
           <app-contact-phones class="mt-2 max-w-md" [contact]="c" idPrefix="call-ph" />
           @if (attempts(c); as a) {
-            <p class="mt-2 text-[0.8125rem] font-semibold text-ink-2">{{ a }}</p>
+            <p class="mt-2 text-label font-semibold text-ink-2">{{ a }}</p>
           }
           <div class="mt-3 flex flex-wrap gap-2">
             @if (tel(); as href) {
@@ -59,7 +59,7 @@
             <a class="btn-ghost btn-sm self-center text-pen" [routerLink]="['/contacts', c.id]">{{ t('call.editData') }}</a>
           </div>
           @if (c.notes) {
-            <p class="mt-3 text-[0.8125rem] whitespace-pre-line text-ink-2">{{ c.notes }}</p>
+            <p class="mt-3 text-label whitespace-pre-line text-ink-2">{{ c.notes }}</p>
           }
         </div>
 
@@ -77,7 +77,7 @@
                 (input)="person.set($any($event.target).value)"
                 aria-describedby="call-person-hint"
               />
-              <p id="call-person-hint" class="mt-1 text-[0.8125rem] text-ink-3">{{ t('call.whoHint') }}</p>
+              <p id="call-person-hint" class="mt-1 text-label text-ink-3">{{ t('call.whoHint') }}</p>
             </div>
           }
           <div class="mt-3 flex flex-wrap gap-2">
@@ -85,7 +85,7 @@
             <button type="button" class="btn-secondary" [disabled]="busy()" (click)="noAnswer(c)">{{ t('call.noAnswer') }}</button>
             <button type="button" class="btn-ghost btn-ghost-danger" [disabled]="busy()" (click)="discard(c)">{{ t('call.discard') }}</button>
           </div>
-          <p class="mt-3 text-[0.8125rem] text-ink-3">{{ auth.isAdmin() ? t('call.outcomeHint') : t('call.outcomeHintSeller') }}</p>
+          <p class="mt-3 text-label text-ink-3">{{ auth.isAdmin() ? t('call.outcomeHint') : t('call.outcomeHintSeller') }}</p>
           @if (error()) {
             <p class="mt-2 text-sm text-ribbon" role="alert">{{ error() }}</p>
           }

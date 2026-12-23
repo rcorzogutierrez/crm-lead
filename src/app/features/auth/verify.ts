@@ -32,7 +32,7 @@ const POLL_MS = 5_000;
           >
             <svg lucideMail [size]="26" [strokeWidth]="1.75"></svg>
           </span>
-          <h1 id="verify-title" class="date-face text-[1.75rem] leading-tight font-bold">
+          <h1 id="verify-title" class="date-face text-heading leading-tight font-bold">
             {{ t('verify.title') }}
           </h1>
           <p class="text-ink-2">
@@ -40,11 +40,11 @@ const POLL_MS = 5_000;
             <strong class="block font-semibold [overflow-wrap:anywhere] text-ink">{{ auth.user()?.email }}</strong>
           </p>
           <p class="text-ink-2">{{ t('verify.open') }}</p>
-          <p class="text-[0.8125rem] text-ink-3">{{ t('verify.spam') }}</p>
+          <p class="text-label text-ink-3">{{ t('verify.spam') }}</p>
 
           @if (note(); as n) {
             <p
-              class="rounded-lg px-3 py-2 text-[0.8125rem] font-medium"
+              class="rounded-lg px-3 py-2 text-label font-medium"
               [class]="noteTone() === 'bad' ? 'bg-ribbon-soft text-ribbon' : 'bg-ok-soft text-ink'"
               role="status"
             >
@@ -55,7 +55,7 @@ const POLL_MS = 5_000;
           <div class="grid gap-2">
             <button
               type="button"
-              class="btn-primary h-11 w-full text-[0.9375rem]"
+              class="btn-primary h-11 w-full text-body"
               [disabled]="checking()"
               (click)="check()"
             >
@@ -63,7 +63,7 @@ const POLL_MS = 5_000;
             </button>
             <button
               type="button"
-              class="btn-secondary h-11 w-full text-[0.9375rem] tabular"
+              class="btn-secondary h-11 w-full text-body tabular"
               [disabled]="wait() > 0 || sending()"
               (click)="resend()"
             >

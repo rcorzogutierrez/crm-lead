@@ -89,7 +89,7 @@ const TABS: readonly SectionTab[] = [
 
       <section class="mt-6 rounded-page bg-sheet-2 px-5 py-4" aria-labelledby="legal-summary">
         <h2 id="legal-summary" class="section-title">{{ t('legal.summary') }}</h2>
-        <ul class="mt-2.5 grid max-w-prose gap-2 text-[0.9375rem] leading-6">
+        <ul class="mt-2.5 grid max-w-prose gap-2 text-body leading-6">
           @for (line of content().summary; track $index) {
             <li class="flex gap-2.5">
               <svg lucideCheck [size]="16" [strokeWidth]="2.5" class="mt-1 shrink-0 text-ok" aria-hidden="true"></svg>
@@ -103,7 +103,7 @@ const TABS: readonly SectionTab[] = [
 
       <nav class="mt-8" aria-labelledby="legal-contents">
         <h2 id="legal-contents" class="section-title">{{ t('legal.contents') }}</h2>
-        <ol class="mt-2 gap-x-8 text-[0.9375rem] sm:columns-2">
+        <ol class="mt-2 gap-x-8 text-body sm:columns-2">
           @for (s of content().sections; track s.id) {
             <li class="break-inside-avoid">
               <a class="flex min-h-9 items-center text-ink-2 underline decoration-rule-strong underline-offset-4 hover:text-ink hover:decoration-pen" routerLink="." [fragment]="s.id">{{ s.title }}</a>
@@ -121,10 +121,10 @@ const TABS: readonly SectionTab[] = [
             [id]="s.id"
             [attr.aria-labelledby]="s.id + '-h'"
           >
-            <h2 [id]="s.id + '-h'" class="date-face self-start px-5 pt-5 text-[1.0625rem] leading-snug font-bold text-balance sm:sticky sm:top-14 sm:pb-5">
+            <h2 [id]="s.id + '-h'" class="date-face self-start px-5 pt-5 text-lead leading-snug font-bold text-balance sm:sticky sm:top-14 sm:pb-5">
               {{ s.title }}
             </h2>
-            <div class="grid gap-3 px-5 pt-2 pb-5 text-[0.9375rem] leading-[1.65] sm:border-l sm:border-margin/70 sm:pt-5">
+            <div class="grid gap-3 px-5 pt-2 pb-5 text-body leading-[1.65] sm:border-l sm:border-margin/70 sm:pt-5">
               @for (b of s.blocks; track $index) {
                 @if (isList(b)) {
                   <ul class="grid max-w-prose list-disc gap-2 pl-5 marker:text-ink-3">

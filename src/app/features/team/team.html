@@ -60,7 +60,7 @@
           <!-- En móvil los controles bajan a su propio renglón para que el nombre se lea entero. -->
           <div class="flex w-full flex-wrap items-center gap-2 pl-11 sm:w-auto sm:pl-0">
             @if (auth.isAdmin() && m.uid !== auth.uid()) {
-              <select class="input h-8 w-auto text-[0.8125rem]" [attr.aria-label]="t('team.roleOf', { name: m.displayName })" [value]="shownRole(m)" (change)="pickRole(m, $any($event.target).value)">
+              <select class="input h-8 w-auto text-label" [attr.aria-label]="t('team.roleOf', { name: m.displayName })" [value]="shownRole(m)" (change)="pickRole(m, $any($event.target).value)">
                 <option value="member">{{ t('role.member') }}</option>
                 <option value="admin">{{ t('role.admin') }}</option>
               </select>
@@ -92,7 +92,7 @@
                 <p class="mt-0.5 text-xs text-ink-2">{{ t('team.deleteHint') }}</p>
                 @if (held.deals || held.contacts) {
                   <label class="field-label mt-2" [for]="'heir-' + m.uid">{{ t('team.deleteHeir', { deals: held.deals, contacts: held.contacts }) }}</label>
-                  <select [id]="'heir-' + m.uid" class="input h-9 w-auto max-w-full text-[0.8125rem]" [value]="del.heir" (change)="setHeir($any($event.target).value)">
+                  <select [id]="'heir-' + m.uid" class="input h-9 w-auto max-w-full text-label" [value]="del.heir" (change)="setHeir($any($event.target).value)">
                     @for (h of heirs(); track h.uid) {
                       <option [value]="h.uid">{{ h.displayName }}</option>
                     }
@@ -157,7 +157,7 @@
           @for (inv of members.invites(); track inv.email) {
             <li class="flex items-center gap-3 px-4 py-2.5 text-sm">
               <span class="min-w-0 flex-1 truncate">{{ inv.email }}</span>
-              <select class="input h-8 w-auto text-[0.8125rem]" [attr.aria-label]="t('team.inviteRoleOf', { email: inv.email })" [value]="inv.role" (change)="setInviteRole(inv, $any($event.target).value)">
+              <select class="input h-8 w-auto text-label" [attr.aria-label]="t('team.inviteRoleOf', { email: inv.email })" [value]="inv.role" (change)="setInviteRole(inv, $any($event.target).value)">
                 <option value="member">{{ t('role.member') }}</option>
                 <option value="admin">{{ t('role.admin') }}</option>
               </select>

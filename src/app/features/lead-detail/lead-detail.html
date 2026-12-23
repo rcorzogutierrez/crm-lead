@@ -59,7 +59,7 @@
           <li>
             <button
               type="button"
-              class="stage-step h-9 rounded-md px-3 text-[0.8125rem] font-semibold transition-colors duration-150"
+              class="stage-step h-9 rounded-md px-3 text-label font-semibold transition-colors duration-150"
               [class]="
                 s.id === lead.stage
                   ? (s.id === 'lost' ? 'bg-stage-lost text-white' : s.id === 'won' ? 'bg-stage-won text-white' : 'bg-ink text-white')
@@ -111,7 +111,7 @@
                   <button
                     type="button"
                     id="spam-btn"
-                    class="-my-1 inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-[0.8125rem] font-semibold text-ink-2 hover:text-ribbon hover:underline"
+                    class="-my-1 inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-label font-semibold text-ink-2 hover:text-ribbon hover:underline"
                     [attr.aria-expanded]="spamOpen()"
                     aria-controls="spam-box"
                     (click)="toggleSpam()"
@@ -226,7 +226,7 @@
                   <div>
                     <p class="field-label">{{ t('tier.label') }}</p>
                     <app-tier-picker [lines]="pPriced()" [rates]="pRates()" [(value)]="pTier" />
-                    <p class="mt-1.5 text-[0.8125rem] text-ink-2 tabular">
+                    <p class="mt-1.5 text-label text-ink-2 tabular">
                       @if (pPriced().length > 1) {
                         {{ t('pricing.officialMulti', { total: money(pOfficial()), n: pPriced().length }) }}
                       } @else {
@@ -247,7 +247,7 @@
                       }
                     </p>
                     @if (lead.serviceId && lead.tier !== 'none') {
-                      <p class="mt-1 text-[0.8125rem]">{{ t('pricing.toFinal', { tier: tierText(lead.tier, lead.tierPct) }) }}</p>
+                      <p class="mt-1 text-label">{{ t('pricing.toFinal', { tier: tierText(lead.tier, lead.tierPct) }) }}</p>
                     }
                   </div>
                 }
@@ -359,7 +359,7 @@
                     role="radio"
                     [attr.aria-checked]="logType() === lt.id"
                     (click)="logType.set(lt.id)"
-                    class="inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[0.8125rem] font-semibold transition-colors"
+                    class="inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-label font-semibold transition-colors"
                     [class]="logType() === lt.id ? 'border-pen bg-pen-soft text-pen-strong' : 'border-rule-strong bg-sheet text-ink-2 hover:text-ink'"
                   >
                     <app-channel-icon [type]="lt.id" [size]="14" />
@@ -406,11 +406,11 @@
                   <li class="flex border-b border-rule last:border-b-0">
                     <div class="w-20 shrink-0 py-3 pr-3 text-right tabular" [title]="full(a.createdAt)">
                       <p class="text-xs font-bold text-ink-2">{{ activityTime(a) }}</p>
-                      <p class="text-[0.6875rem] text-ink-3">{{ activityHour(a) }}</p>
+                      <p class="text-micro text-ink-3">{{ activityHour(a) }}</p>
                     </div>
                     <div class="min-w-0 flex-1 border-l border-margin/70 py-3 pr-4 pl-4">
                       <div class="flex items-start gap-2">
-                        <p class="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem] font-semibold text-ink-2">
+                        <p class="flex min-w-0 flex-1 items-center gap-1.5 text-label font-semibold text-ink-2">
                           <app-channel-icon [type]="a.type" [size]="14" />
                           {{ activityLabel(a) }}
                           <span class="font-normal text-ink-3">· {{ members.name(a.createdBy) }}</span>

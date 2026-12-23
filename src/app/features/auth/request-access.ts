@@ -17,7 +17,7 @@ import { I18nKey, lang, t } from '../../core/i18n/i18n';
   template: `
     @if (requestSent(); as who) {
       <p
-        class="flex items-start gap-2.5 rounded-lg bg-ok-soft px-3 py-2.5 text-[0.875rem] text-ink"
+        class="flex items-start gap-2.5 rounded-lg bg-ok-soft px-3 py-2.5 text-sm leading-6 text-ink"
         role="status"
       >
         <svg
@@ -28,12 +28,12 @@ import { I18nKey, lang, t } from '../../core/i18n/i18n';
         ></svg>
         {{ t('request.sent', who) }}
       </p>
-      <p class="text-[0.8125rem] text-ink-3">{{ t('verify.spam') }}</p>
-      <a routerLink="/login" class="btn-secondary h-11 w-full text-[0.9375rem]">{{
+      <p class="text-label text-ink-3">{{ t('verify.spam') }}</p>
+      <a routerLink="/login" class="btn-secondary h-11 w-full text-body">{{
         t('reset.back')
       }}</a>
     } @else {
-      <p class="-mt-1 text-[0.8125rem] text-ink-2">{{ t('request.hint') }}</p>
+      <p class="-mt-1 text-label text-ink-2">{{ t('request.hint') }}</p>
       <form class="grid gap-3.5" novalidate (submit)="request($event)">
         <div>
           <label class="field-label" for="rq-name">{{ t('signup.name') }}</label>
@@ -108,7 +108,7 @@ import { I18nKey, lang, t } from '../../core/i18n/i18n';
             aria-describedby="rq-message-hint"
             [formField]="requestForm.message"
           ></textarea>
-          <p id="rq-message-hint" class="mt-1 text-[0.8125rem] text-ink-3">
+          <p id="rq-message-hint" class="mt-1 text-label text-ink-3">
             {{ t('request.messageHint') }}
           </p>
         </div>
@@ -125,26 +125,26 @@ import { I18nKey, lang, t } from '../../core/i18n/i18n';
         </div>
         @if (formError(); as err) {
           <p
-            class="rounded-lg bg-ribbon-soft px-3 py-2 text-[0.8125rem] font-medium text-ribbon"
+            class="rounded-lg bg-ribbon-soft px-3 py-2 text-label font-medium text-ribbon"
             role="alert"
           >
             {{ t(err) }}
           </p>
         }
         <!-- Aviso en el momento de recoger los datos (CCPA) -->
-        <p class="text-[0.8125rem] text-ink-2">
+        <p class="text-label text-ink-2">
           {{ t('request.privacy') }}
           <a routerLink="/privacy" class="font-semibold text-pen underline underline-offset-2 hover:text-pen-strong">{{ t('request.privacyLink') }}</a>
         </p>
         <button
           type="submit"
-          class="btn-primary h-11 w-full text-[0.9375rem]"
+          class="btn-primary h-11 w-full text-body"
           [disabled]="requestForm().submitting()"
         >
           {{ requestForm().submitting() ? t('request.sending') : t('request.submit') }}
         </button>
       </form>
-      <p class="text-center text-[0.8125rem] text-ink-2">
+      <p class="text-center text-label text-ink-2">
         {{ t('request.haveAccess') }}
         <a routerLink="/login" class="font-semibold text-pen hover:underline">{{
           t('login.enter')

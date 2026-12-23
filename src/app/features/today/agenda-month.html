@@ -55,14 +55,14 @@
               <!-- Avisos con texto en escritorio; en el móvil cambia la forma del número: las vencidas en cinta roja, el total de un día cargado en resaltador -->
               @if (d.late) {
                 <span
-                  class="hidden truncate rounded bg-ribbon px-1 text-[0.6875rem] font-bold text-white sm:inline"
+                  class="hidden truncate rounded bg-ribbon px-1 text-micro font-bold text-white sm:inline"
                   >{{
                     t(d.late === 1 ? 'month.sum.late1' : 'month.sum.lateN', { n: d.late })
                   }}</span
                 >
               } @else if (d.heavy && !d.isPast) {
                 <span
-                  class="hidden truncate rounded bg-highlight px-1 text-[0.6875rem] font-bold text-ink sm:inline"
+                  class="hidden truncate rounded bg-highlight px-1 text-micro font-bold text-ink sm:inline"
                   >{{ t('month.heavy') }}</span
                 >
               }
@@ -81,7 +81,7 @@
                 }
               </span>
               <span
-                class="w-fit text-[0.6875rem] leading-4 font-bold tabular sm:hidden"
+                class="w-fit text-micro leading-4 font-bold tabular sm:hidden"
                 [class]="
                   d.late
                     ? 'rounded bg-ribbon px-1 text-white'
@@ -125,13 +125,13 @@
     >
   }
   <span class="inline-flex items-center gap-1.5">
-    <span class="rounded bg-ribbon px-1 text-[0.6875rem] font-bold text-white">{{
+    <span class="rounded bg-ribbon px-1 text-micro font-bold text-white">{{
       t('month.sum.late1', { n: 1 })
     }}</span
     >{{ t('month.legend.late') }}
   </span>
   <span class="inline-flex items-center gap-1.5">
-    <span class="rounded bg-highlight px-1 text-[0.6875rem] font-bold text-ink">{{
+    <span class="rounded bg-highlight px-1 text-micro font-bold text-ink">{{
       t('month.heavy')
     }}</span
     >{{ t('month.legend.heavy') }}
