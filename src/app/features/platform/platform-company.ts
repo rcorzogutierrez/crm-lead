@@ -1,7 +1,7 @@
 import { Component, Injector, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideBuilding2, LucideCheck, LucideCopy, LucideGlobe, LucideKeyRound } from '@lucide/angular';
+import { LucideArrowLeft, LucideBuilding2, LucideCheck, LucideCopy, LucideGlobe, LucideKeyRound, LucideTriangleAlert } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
 import { agoLabel, fullLabel, moneyLabel } from '../../core/dates';
@@ -12,7 +12,7 @@ import { PlatformService } from '../../core/platform.service';
 import { SetupStep, emptyStats, setupOf, tenantStats } from '../../core/platform-stats';
 import { TenantService } from '../../core/tenant.service';
 import { STEP_TITLES } from './platform-companies';
-import { NewSite, SiteKey } from '../../core/sites.service';
+import { NewSite, SiteKey, rejectionNotice } from '../../core/sites.service';
 import { ToastService } from '../../core/toast.service';
 import { Avatar } from '../../shared/avatar';
 import { EmptyState } from '../../shared/empty-state';
@@ -33,7 +33,7 @@ interface Revealed {
  */
 @Component({
   selector: 'app-platform-company',
-  imports: [FormField, RouterLink, Avatar, EmptyState, LucideArrowLeft, LucideBuilding2, LucideCheck, LucideCopy, LucideGlobe, LucideKeyRound],
+  imports: [FormField, RouterLink, Avatar, EmptyState, LucideArrowLeft, LucideBuilding2, LucideCheck, LucideCopy, LucideGlobe, LucideKeyRound, LucideTriangleAlert],
   templateUrl: './platform-company.html',
 })
 export class PlatformCompany {
@@ -152,6 +152,11 @@ export class PlatformCompany {
         this.toast.error(firestoreErrorMessage(err));
       }
     });
+  }
+
+  /** El último envío del sitio se rechazó (ese lead no entró), o null. */
+  protected rejected(s: SiteKey): string | null {
+    return rejectionNotice(s, (d) => agoLabel(d, this.clock.now()));
   }
 
   protected async copy(): Promise<void> {

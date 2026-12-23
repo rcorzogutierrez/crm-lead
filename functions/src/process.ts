@@ -283,3 +283,25 @@ export async function processIntake(
     };
   });
 }
+
+/**
+ * Anota en la clave que un envío se rechazó (`rejectedCount`, `lastRejectedAt`, `lastRejectedError`),
+ * para que el admin lo vea en Ajustes → Sitios web: un formulario que cambió y deja de cuadrar
+ * pierde leads sin que nadie del CRM se entere. Solo con el secreto correcto de una clave activa
+ * (un desconocido no puede llenar el aviso). Nunca lanza: devuelve si lo anotó.
+ */
+export async function recordRejection(db: Firestore, tenantId: string, keyId: string, secret: string, code: string): Promise<boolean> {
+  try {
+    const keyRef = db.collection('tenants').doc(tenantId).collection('intakeKeys').doc(keyId);
+    const key = (await keyRef.get()).data();
+    if (!key || key['active'] !== true || !secretMatches(secret, key['secretHash'])) return false;
+    await keyRef.update({
+      rejectedCount: FieldValue.increment(1),
+      lastRejectedAt: FieldValue.serverTimestamp(),
+      lastRejectedError: code.slice(0, 60),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}

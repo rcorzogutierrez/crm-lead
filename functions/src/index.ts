@@ -9,7 +9,7 @@ import { saveAccessRequest } from './access.js';
 import { IntakeForm, parseToken, validatePayload } from './intake-core.js';
 import { noticeAddresses, noticeEmail, noticeRecipients } from './notify-core.js';
 import { sendWithResend } from './notify.js';
-import { HttpError, NoticeContext, processIntake } from './process.js';
+import { HttpError, NoticeContext, processIntake, recordRejection } from './process.js';
 
 initializeApp();
 
@@ -34,11 +34,12 @@ export const intake = onRequest(
   { region: 'us-central1', memory: '256MiB', maxInstances: 5, timeoutSeconds: 30, secrets: [resendKey] },
   async (req, res) => {
     res.set('Cache-Control', 'no-store');
+    // Para anotar un rechazo en la clave de su sitio, si el envío trae una clave válida.
+    const token = parseToken(req.get('authorization'));
     try {
       if (req.method !== 'POST') throw new HttpError(405, 'method');
       if (!req.is('application/json')) throw new HttpError(415, 'content-type');
       if ((req.rawBody?.length ?? 0) > MAX_BODY) throw new HttpError(413, 'too-large');
-      const token = parseToken(req.get('authorization'));
       if (!token) throw new HttpError(401, 'token');
       const valid = validatePayload(req.body);
       if (!valid.ok) throw new HttpError(400, `invalid:${valid.error}`);
@@ -48,12 +49,19 @@ export const intake = onRequest(
       if (notice) await notify(token.tenantId, out.id, out.leadId, notice, valid.data);
       res.status(out.duplicate ? 200 : 201).json({ ok: true, ...out });
     } catch (e) {
+      const where = token ? { tenantId: token.tenantId, keyId: token.keyId } : {};
       if (e instanceof HttpError) {
-        if (e.status >= 500 || e.status === 429) logger.warn('intake rechazado', { code: e.code });
+        // Todo rechazo queda en el log; si trae una clave buena, también en Ajustes → Sitios web,
+        // porque ese lead no entró y nadie del CRM mira el log.
+        const shown = token && e.status !== 401 && e.status !== 405
+          ? await recordRejection(getFirestore(), token.tenantId, token.keyId, token.secret, e.code)
+          : false;
+        logger.warn('intake rechazado', { status: e.status, code: e.code, shown, ...where });
         res.status(e.status).json({ ok: false, error: e.code });
         return;
       }
-      logger.error('intake falló', e);
+      logger.error('intake falló', { ...where, error: e instanceof Error ? e.stack ?? e.message : String(e) });
+      if (token) await recordRejection(getFirestore(), token.tenantId, token.keyId, token.secret, 'internal');
       res.status(500).json({ ok: false, error: 'internal' });
     }
   },
@@ -80,13 +88,23 @@ async function platformEmails(): Promise<string[]> {
 async function notify(tenantId: string, entryId: string, leadId: string, n: NoticeContext, form: IntakeForm): Promise<void> {
   try {
     const apiKey = resendKey.value();
-    if (!apiKey) return;
+    if (!apiKey) {
+      logger.error('aviso por email no enviado: falta RESEND_API_KEY', { tenantId, entryId });
+      return;
+    }
     const [member, platform] = await Promise.all([
       getFirestore().doc(`tenants/${tenantId}/members/${n.assigneeId}`).get(),
-      platformEmails().catch(() => [] as string[]),
+      // Sin la lista de super-admins el aviso sale igual, sin su copia oculta, y queda anotado.
+      platformEmails().catch((e) => {
+        logger.error('aviso por email sin copia a la plataforma', { tenantId, entryId, error: String(e) });
+        return [] as string[];
+      }),
     ]);
     const { to, bcc } = noticeAddresses(noticeRecipients(member.get('email'), n.notifyAssignee, n.notifyEmails), platform);
-    if (!to.length) return;
+    if (!to.length) {
+      logger.info('aviso por email sin destinatarios', { tenantId, entryId });
+      return;
+    }
     const mail = noticeEmail({
       form,
       site: n.site,

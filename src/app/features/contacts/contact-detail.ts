@@ -96,6 +96,7 @@ export class ContactDetail {
 
   protected readonly contact = computed(() => this.contacts.byId().get(this.id()));
   protected readonly loading = this.contacts.loading;
+  protected readonly loadError = this.contacts.error;
   protected readonly summary = computed(() => this.contacts.summary(this.id()));
   protected readonly openValue = computed(() => this.summary().open.reduce((s, l) => s + l.value, 0));
   protected readonly othersNames = computed(() =>
@@ -145,6 +146,8 @@ export class ContactDetail {
       .sort((a, b) => (b.createdAt?.getTime() ?? Date.now()) - (a.createdAt?.getTime() ?? Date.now())),
   );
   protected readonly historyLoading = computed(() => this.histories().some(({ q }) => q.loading()));
+  /** Algún historial no se pudo leer: lo que se ve puede estar incompleto. */
+  protected readonly historyError = computed(() => this.histories().map(({ q }) => q.error()).find(Boolean) ?? null);
   protected readonly historyLimit = signal(15);
 
   protected readonly model = signal<ContactDraft>({ name: '', company: '', email: '', phone: '', address: '', assigneeId: '', notes: '' });
