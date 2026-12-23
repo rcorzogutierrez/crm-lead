@@ -18,7 +18,7 @@ const resendKey = defineSecret('RESEND_API_KEY');
 /** Remitente de los avisos, de un dominio verificado en Resend (`functions/.env`). */
 const notifyFrom = defineString('NOTIFY_FROM', { default: 'CRM Lead <onboarding@resend.dev>' });
 /** Dirección de la app, para el enlace al negocio (`functions/.env`). */
-const appUrl = defineString('APP_URL', { default: 'https://crm-lead-follow-up.web.app' });
+const appUrl = defineString('APP_URL', { default: 'https://app.crmlead.app' });
 
 /** Cuerpo máximo aceptado (bytes). */
 const MAX_BODY = 16 * 1024;
