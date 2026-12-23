@@ -21,7 +21,7 @@ De Firebase solo se copian las skills que tocan este proyecto (Firestore, Auth, 
 
 De Emil Kowalski solo se copian tres skills que no dependen de React: `review-animations` (revisión estricta de curvas, duraciones y `prefers-reduced-motion`), `mobile-native` (detalles para que la app se sienta nativa en el móvil) y `break-ui` (probar pantallas con datos extremos). El diseño general y la crítica visual siguen siendo de la skill **impeccable**: por eso no se incluyen `emil-design-eng` ni `animate`, y cuando estas skills remiten a ellas (o a Next.js, Framer Motion…), se aplica impeccable y el stack de `CLAUDE.md`. En `break-ui`, los datos extremos se siembran en los emuladores (`npm run start:emulator`) en vez de añadir un interruptor "Demo / Worst case" al código de la app.
 
-De ECC (Everything Claude Code) solo se copia `e2e-testing`: patrones de Playwright para pruebas que recorren la app como un usuario. Al usarla en este proyecto:
+De ECC (Everything Claude Code) solo se copia `e2e-testing`: patrones de Playwright para pruebas que recorren la app como un usuario. Las del proyecto están en `tests/e2e/` (`npm run e2e`). Al usarla en este proyecto:
 
 - Las pruebas corren siempre contra los **emuladores** (`npm run emulators` + `npm run start:emulator`, proyecto `demo-crm-lead`), nunca contra la app publicada ni el proyecto real; el login se hace con `window.__emulatorSignIn(email, nombre)`. Es lo que la skill llama "sandbox con datos sintéticos".
 - No usar `waitForLoadState('networkidle')`: Firestore mantiene abierta su conexión de escucha y la página no llega a estar "quieta". Esperar a lo que se ve (`expect(locator).toBeVisible()`, texto, URL).
