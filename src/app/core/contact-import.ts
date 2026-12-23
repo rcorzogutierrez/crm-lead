@@ -42,6 +42,12 @@ export interface PlannedRow {
   fate: RowFate;
   /** Contacto que ya existe, si es duplicado. */
   match: Pick<Contact, 'id' | 'name' | 'company'> | null;
+  /**
+   * Dirección que el listado le añade a ese contacto porque no tenía ninguna (como el
+   * "actualizar los que ya existen" de los importadores de los CRM, pero solo rellena huecos:
+   * nunca cambia un dato que ya estaba). Vacío = nada que añadir.
+   */
+  fillAddress?: string;
 }
 
 /** Máximo de filas por carga: un equipo pequeño cabe en memoria y la carga va en lotes. */
@@ -286,10 +292,20 @@ export function planImport(
   existing: (Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'address'> & Partial<Pick<Contact, 'otherPhones'>>)[],
 ): PlannedRow[] {
   const seen: (Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'address'> & Partial<Pick<Contact, 'otherPhones'>>)[] = [...existing];
+  const filled = new Set<string>();
   return rows.map((row) => {
     if (!row.business) return { row, fate: 'empty', match: null };
     const match = seen.find((c) => sameContact(c, row)) ?? null;
-    if (match) return { row, fate: 'duplicate', match: { id: match.id, name: match.name, company: match.company } };
+    if (match) {
+      const planned: PlannedRow = { row, fate: 'duplicate', match: { id: match.id, name: match.name, company: match.company } };
+      // Solo a un contacto guardado (no a otra fila del listado) y una vez.
+      const address = row.address.trim();
+      if (match.id && address && !match.address.trim() && !filled.has(match.id)) {
+        filled.add(match.id);
+        planned.fillAddress = address;
+      }
+      return planned;
+    }
     seen.push({ id: '', name: row.business, company: row.person ? row.business : '', email: row.email, phone: row.phone, address: row.address });
     return { row, fate: readyToCall(row) ? 'ready' : 'toComplete', match: null };
   });

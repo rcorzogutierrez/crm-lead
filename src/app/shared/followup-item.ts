@@ -5,6 +5,7 @@ import {
   LucideCalendarClock,
   LucideCheck,
   LucideInfo,
+  LucideMapPin,
   LucideMessageCircle,
   LucidePhone,
   LucidePhoneMissed,
@@ -24,7 +25,8 @@ import { UiService } from '../core/ui.service';
 import { Avatar } from './avatar';
 import { ChannelIcon } from './channel-icon';
 import { ChannelPicker } from './channel-picker';
-import { telHref, whatsappHref } from './contact-links';
+import { mapHref, telHref, whatsappHref } from './contact-links';
+import { ContactsService } from '../core/contacts.service';
 import { WhenPicker } from './when-picker';
 import { UnsavedChanges } from '../core/unsaved-changes';
 import { PhonePipe } from './phone-pipe';
@@ -40,13 +42,14 @@ type SnoozePreset = 'in15m' | 'in1h' | 'in2h' | 'tomorrow' | 'in3' | 'nextWeek';
  */
 @Component({
   selector: 'app-followup-item',
-  imports: [PhonePipe, SpamConfirm, RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideCheck, LucideInfo, LucideCalendarClock, LucidePhone, LucidePhoneMissed, LucideMessageCircle, LucideShieldBan, LucideX],
+  imports: [PhonePipe, SpamConfirm, RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideCheck, LucideInfo, LucideMapPin, LucideCalendarClock, LucidePhone, LucidePhoneMissed, LucideMessageCircle, LucideShieldBan, LucideX],
   templateUrl: './followup-item.html',
   host: { class: 'block' },
 })
 export class FollowUpItem {
   protected readonly auth = inject(AuthService);
   private readonly clock = inject(Clock);
+  private readonly contacts = inject(ContactsService);
   private readonly followUps = inject(FollowUpsService);
   private readonly leads = inject(LeadsService);
   protected readonly members = inject(MembersService);
@@ -103,6 +106,12 @@ export class FollowUpItem {
   protected readonly mail = computed(() => (this.lead()?.email ? `mailto:${this.lead()!.email}` : ''));
   protected readonly tel = computed(() => telHref(this.lead()?.phone ?? ''));
   protected readonly wa = computed(() => whatsappHref(this.lead()?.phone ?? ''));
+  /** La dirección vive en el contacto (el negocio no guarda copia). */
+  protected readonly address = computed(() => {
+    const id = this.lead()?.contactId;
+    return (id && this.contacts.byId().get(id)?.address) || '';
+  });
+  protected readonly map = computed(() => mapHref(this.address(), this.lead()?.company || this.lead()?.name));
   protected readonly state = computed(() => dueState(this.fu().dueAt, this.clock.now()));
   protected readonly when = computed(() =>
     this.showDate() || this.state() === 'overdue'

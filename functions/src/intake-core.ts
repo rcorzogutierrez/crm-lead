@@ -248,3 +248,32 @@ export function createdNote(site: string, p: IntakeForm): string {
 export function followupNote(site: string, p: IntakePayload): string {
   return [`Formulario web · ${site}`, p.interest].filter(Boolean).join(' · ');
 }
+
+/** Etiqueta en minúsculas, sin acentos ni signos: "Dirección del negocio" → "direccion del negocio". */
+function labelKey(label: string): string {
+  return label
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+const ADDRESS_LABEL = /\b(address|direccion|domicilio|street|calle)\b/;
+const NOT_ADDRESS = /\b(email|e mail|mail|correo|ip|web|url|website)\b/;
+const ADDRESS_PARTS = [/\b(city|ciudad|town)\b/, /\b(state|estado|province|provincia)\b/, /\b(zip|zipcode|postal|codigo postal|cp)\b/];
+
+/**
+ * Dirección del contacto a partir de las preguntas propias del formulario ("Address",
+ * "Dirección del negocio"…), con ciudad, estado y código postal si vienen aparte. Vacío si
+ * el formulario no la pide. Lo que llegó se guarda igual en `origin.fields`.
+ */
+export function addressOf(fields: readonly IntakeField[]): string {
+  const main = fields.find((f) => ADDRESS_LABEL.test(labelKey(f.label)) && !NOT_ADDRESS.test(labelKey(f.label)));
+  if (!main) return '';
+  const parts = [main.value.trim()];
+  for (const re of ADDRESS_PARTS) {
+    const f = fields.find((x) => x !== main && re.test(labelKey(x.label)) && !ADDRESS_LABEL.test(labelKey(x.label)));
+    if (f?.value.trim() && !parts[0].toLowerCase().includes(f.value.trim().toLowerCase())) parts.push(f.value.trim());
+  }
+  return parts.filter(Boolean).join(', ').replace(/\s+/g, ' ').slice(0, 500);
+}

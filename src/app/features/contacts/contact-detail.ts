@@ -9,6 +9,7 @@ import {
   LucideCheck,
   LucideListChecks,
   LucideMail,
+  LucideMapPin,
   LucideMessageCircle,
   LucidePhone,
   LucidePlus,
@@ -28,7 +29,7 @@ import { Activity, Contact, ContactDraft, Lead, activityLabel, lostReasonLabel, 
 import { ToastService } from '../../core/toast.service';
 import { UiService } from '../../core/ui.service';
 import { ChannelIcon } from '../../shared/channel-icon';
-import { mailHref, telHref, whatsappHref } from '../../shared/contact-links';
+import { mailHref, mapHref, telHref, whatsappHref } from '../../shared/contact-links';
 import { EmptyState } from '../../shared/empty-state';
 import { FollowUpItem } from '../../shared/followup-item';
 import { StageBadge } from '../../shared/stage-badge';
@@ -68,6 +69,7 @@ interface HistoryEntry extends Activity {
     LucideArchive,
     LucideArchiveRestore,
     LucideListChecks,
+    LucideMapPin,
     CustomFieldsForm,
     CustomValuesList,
   ],
@@ -96,6 +98,7 @@ export class ContactDetail {
   protected readonly tierText = tierText;
 
   protected readonly contact = computed(() => this.contacts.byId().get(this.id()));
+  protected readonly map = computed(() => mapHref(this.contact()?.address ?? '', this.contact()?.company || this.contact()?.name));
   protected readonly loading = this.contacts.loading;
   protected readonly loadError = this.contacts.error;
   protected readonly summary = computed(() => this.contacts.summary(this.id()));

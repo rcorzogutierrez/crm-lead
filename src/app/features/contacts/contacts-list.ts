@@ -19,7 +19,7 @@ import { UiService } from '../../core/ui.service';
 import { Avatar } from '../../shared/avatar';
 import { DueChip } from '../../shared/due-chip';
 import { EmptyState } from '../../shared/empty-state';
-import { PhonePipe } from '../../shared/phone-pipe';
+import { formatPhone } from '../../core/phone';
 
 /** Ya se le llamó y no contestó: sigue en Por llamar, a la espera de otro intento. */
 const noAnswer = (c: Contact) => c.toCall && !c.archived && c.callAttempts > 0;
@@ -53,7 +53,7 @@ const KINDS: { id: Kind; label: I18nKey }[] = [
 /** Clientes y prospectos, con lo que han comprado y lo que tienen abierto. */
 @Component({
   selector: 'app-contacts-list',
-  imports: [PhonePipe, RouterLink, Avatar, DueChip, EmptyState, LucideListChecks, LucidePhone, LucidePlus, LucideSearch, LucideUpload],
+  imports: [RouterLink, Avatar, DueChip, EmptyState, LucideListChecks, LucidePhone, LucidePlus, LucideSearch, LucideUpload],
   templateUrl: './contacts-list.html',
 })
 export class ContactsList {
@@ -165,7 +165,7 @@ export class ContactsList {
         const phoneHit = digits.length >= 3 && allPhones(c).some((p) => phoneDigits(p).includes(digits));
         // La búsqueda también mira los campos de texto propios (nº de cliente, referido por…).
         const extra = textCols.map((f) => c.custom[f.id] ?? '').join(' ');
-        if (q && !phoneHit && !normalizeText(`${c.name} ${c.company} ${c.email} ${c.phone} ${extra}`).includes(q)) return false;
+        if (q && !phoneHit && !normalizeText(`${c.name} ${c.company} ${c.email} ${c.phone} ${c.address} ${extra}`).includes(q)) return false;
         if (active.some(({ def, want }) => !this.matches(def, want, c, s.won))) return false;
         return true;
       })
@@ -174,6 +174,11 @@ export class ContactsList {
   });
   /** La columna Empresa solo aparece si algún contacto tiene una (una cartera de particulares no la necesita). */
   protected readonly showBusiness = computed(() => this.rows().some((r) => r.business));
+
+  /** Debajo del nombre: cómo localizarlo (teléfono o email) y dónde está. */
+  protected reach(c: Contact): string {
+    return [formatPhone(c.phone) || c.email, c.address].filter(Boolean).join(' · ') || '—';
+  }
 
   /** "hace 3 d" del último intento sin respuesta. */
   protected lastTry(c: Contact): string {

@@ -308,9 +308,20 @@
                 <dd><app-contact-phones [contact]="c" idPrefix="cp" /></dd>
               </div>
               <div><dt class="text-xs text-ink-3">{{ t('field.email') }}</dt><dd class="break-all">{{ c.email || '—' }}</dd></div>
-              @if (c.address) {
-                <div><dt class="text-xs text-ink-3">{{ t('field.address') }}</dt><dd class="break-words">{{ c.address }}</dd></div>
-              }
+              <!-- Siempre a la vista, como el email: si falta, se ve que falta y se añade en "Editar". -->
+              <div>
+                <dt class="text-xs text-ink-3">{{ t('field.address') }}</dt>
+                <dd class="break-words">
+                  @if (c.address) {
+                    {{ c.address }}
+                    <a class="ml-1 font-semibold whitespace-nowrap text-pen hover:underline" [href]="map()" target="_blank" rel="noopener" [attr.aria-label]="t('address.mapOf', { name: c.company || c.name })">
+                      <svg lucideMapPin [size]="14" class="mr-0.5 inline align-[-2px]" aria-hidden="true"></svg>{{ t('complete.map') }}
+                    </a>
+                  } @else {
+                    <span class="text-ink-3">—</span>
+                  }
+                </dd>
+              </div>
               <div><dt class="text-xs text-ink-3">{{ t('list.lastContact') }}</dt><dd>{{ ago(summary().lastContactAt) }}</dd></div>
               <app-custom-values [defs]="fields.contact()" [values]="c.custom" />
               @if (c.notes) {

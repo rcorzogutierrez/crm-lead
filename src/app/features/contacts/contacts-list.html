@@ -45,7 +45,7 @@
         id="contact-search"
         type="search"
         class="input pl-9"
-        [placeholder]="t('list.searchPlaceholder')"
+        [placeholder]="t('contacts.searchPlaceholder')"
         [attr.aria-label]="t('contacts.search')"
         [value]="search()"
         (input)="setParam('search', $any($event.target).value)"
@@ -144,7 +144,7 @@
                   } @else {
                     <p class="text-ink-3">—</p>
                   }
-                  <p class="truncate text-xs text-ink-3" [title]="row.c.address || row.c.email">{{ (row.c.phone | phone) || row.c.email || row.c.address || '—' }}</p>
+                  <p class="truncate text-xs text-ink-3" [title]="reach(row.c)">{{ reach(row.c) }}</p>
                 </td>
                 <td class="w-[45%] max-w-0 px-3 py-2.5">
                   @if (!row.person) {
@@ -158,7 +158,7 @@
               } @else {
                 <td class="w-full max-w-0 px-4 py-2.5">
                   <a [routerLink]="['/contacts', row.c.id]" class="font-semibold text-ink hover:text-pen" (click)="$event.stopPropagation()">{{ row.c.name }}</a>
-                  <p class="truncate text-xs text-ink-3" [title]="row.c.address || row.c.email">{{ (row.c.phone | phone) || row.c.email || row.c.address || '—' }}</p>
+                  <p class="truncate text-xs text-ink-3" [title]="reach(row.c)">{{ reach(row.c) }}</p>
                 </td>
               }
               <td class="px-3 py-2.5">
@@ -239,6 +239,9 @@
                   @if (row.s.totalWon) { · {{ money(row.s.totalWon) }} }
                   @if (row.business && row.person) { · {{ row.person }} }
                 </p>
+                @if (row.c.address) {
+                  <p class="mt-0.5 truncate text-xs text-ink-3">{{ row.c.address }}</p>
+                }
               </div>
               <app-due-chip [date]="row.s.nextAt" [closed]="!row.s.open.length" />
             </a>

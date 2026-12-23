@@ -13,8 +13,15 @@
     <section class="sheet mt-6 p-5" role="status" aria-live="polite">
       <p class="flex items-center gap-2 text-base font-bold">
         <svg lucideCheck [size]="18" [strokeWidth]="2.5" class="text-ok"></svg>
-        {{ d.n === 1 ? t('import.done1') : t('import.doneN', { n: d.n }) }}
+        @if (d.n) {
+          {{ d.n === 1 ? t('import.done1') : t('import.doneN', { n: d.n }) }}
+        } @else {
+          {{ d.filled === 1 ? t('import.filled1') : t('import.filledN', { n: d.filled }) }}
+        }
       </p>
+      @if (d.n && d.filled) {
+        <p class="mt-1 text-sm text-ink-2">{{ d.filled === 1 ? t('import.filled1') : t('import.filledN', { n: d.filled }) }}</p>
+      }
       @if (d.toComplete) {
         <p class="mt-1 text-sm text-ink-2">{{ t('import.doneToComplete', { n: d.toComplete }) }}</p>
       }
@@ -25,6 +32,8 @@
         @if (d.toComplete) {
           <a routerLink="/contacts/complete" class="btn-primary">{{ t('import.startComplete') }}</a>
           <a routerLink="/contacts" [queryParams]="{ type: 'to-complete' }" class="btn-secondary">{{ t('import.seeContacts') }}</a>
+        } @else if (!d.n) {
+          <a routerLink="/contacts" class="btn-primary">{{ t('import.seeContacts') }}</a>
         } @else {
           <a routerLink="/contacts/call" class="btn-primary">{{ t('import.startCall') }}</a>
         }
@@ -147,6 +156,9 @@
               @if (counts().duplicate) {
                 <li class="text-ink-2"><strong class="tabular text-ink">{{ counts().duplicate }}</strong> {{ t('import.duplicates') }}</li>
               }
+              @if (fills().length) {
+                <li><strong class="tabular">{{ fills().length }}</strong> {{ t(fills().length === 1 ? 'import.fill1' : 'import.fillN') }}</li>
+              }
               @if (counts().empty) {
                 <li class="text-ink-2"><strong class="tabular text-ink">{{ counts().empty }}</strong> {{ t('import.empty') }}</li>
               }
@@ -179,7 +191,7 @@
                       <span class="inline-flex h-6 items-center rounded-md bg-pen-soft px-2 text-xs font-semibold text-pen-strong">{{ t(missingKey(rowMissing(p.row))!) }}</span>
                     }
                     @case ('duplicate') {
-                      <span class="block h-6 max-w-full truncate rounded-md border border-rule-strong px-2 text-xs leading-[1.375rem] font-semibold text-ink-2">{{ t('import.dupOf', { name: p.match?.name ?? '' }) }}</span>
+                      <span class="block h-6 max-w-full truncate rounded-md border border-rule-strong px-2 text-xs leading-[1.375rem] font-semibold text-ink-2">{{ t(p.fillAddress ? 'import.dupFill' : 'import.dupOf', { name: p.match?.name ?? '' }) }}</span>
                     }
                     @default {
                       <span class="inline-flex h-6 items-center rounded-md border border-rule-strong px-2 text-xs font-semibold text-ink-2">{{ t('import.noName') }}</span>
@@ -233,8 +245,17 @@
                   <p class="text-sm text-ink-2 tabular" aria-live="polite">{{ t('import.saving', { done: progress(), n: toLoad().length }) }}</p>
                 }
                 @if (toLoad().length) {
+                  @if (fills().length) {
+                    <button type="button" class="btn-secondary" [disabled]="saving()" (click)="load(true)">
+                      {{ fills().length === 1 ? t('import.onlyFill1') : t('import.onlyFillN', { n: fills().length }) }}
+                    </button>
+                  }
                   <button type="button" class="btn-primary" [disabled]="saving()" (click)="load()">
                     {{ toLoad().length === 1 ? t('import.do1') : t('import.doN', { n: toLoad().length }) }}
+                  </button>
+                } @else if (fills().length) {
+                  <button type="button" class="btn-primary" [disabled]="saving()" (click)="load()">
+                    {{ fills().length === 1 ? t('import.doFill1') : t('import.doFillN', { n: fills().length }) }}
                   </button>
                 } @else {
                   <p class="text-sm text-ink-2">{{ t('import.nothing') }}</p>

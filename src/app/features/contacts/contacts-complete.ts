@@ -16,6 +16,7 @@ import { EmptyState } from '../../shared/empty-state';
 import { PhoneInput } from '../../shared/phone-input';
 import { formatPhone } from '../../core/phone';
 import { isEmail } from '../../core/text';
+import { mapHref } from '../../shared/contact-links';
 
 /**
  * Completar los contactos cargados de un listado, uno tras otro: se copia el nombre o la
@@ -90,9 +91,7 @@ export class ContactsComplete {
   });
   protected readonly ready = computed(() => readyToCall({ phone: this.phone() }));
   protected readonly mapHref = computed(() => {
-    const c = this.current();
-    if (!c?.address) return '';
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${this.business()} ${c.address}`)}`;
+    return mapHref(this.current()?.address ?? '', this.business());
   });
 
   constructor() {
