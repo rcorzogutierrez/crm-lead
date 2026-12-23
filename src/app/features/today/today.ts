@@ -14,7 +14,7 @@ import { FollowUpsService } from '../../core/followups.service';
 import { intlLocale, t } from '../../core/i18n/i18n';
 import { LeadsService } from '../../core/leads.service';
 import { FollowUp, Lead, channelLabel, isSpam } from '../../core/models';
-import { dayParam, monthParam, parseDay, parseMonth } from '../../core/reports';
+import { dayParam, monthParam, parseDay, parseMonth, weekStart } from '../../core/reports';
 import { UiService } from '../../core/ui.service';
 import { EmptyState } from '../../shared/empty-state';
 import { FollowUpItem } from '../../shared/followup-item';
@@ -22,6 +22,7 @@ import { ScheduleForm } from '../../shared/schedule-form';
 import { StageBadge } from '../../shared/stage-badge';
 import { ChannelIcon } from '../../shared/channel-icon';
 import { AgendaMonth } from './agenda-month';
+import { AgendaWeek } from './agenda-week';
 import { TeamDayTable } from './team-day-table';
 
 interface HourRow {
@@ -34,11 +35,12 @@ interface HourRow {
 
 /**
  * La agenda: la página de un día (hoy por defecto, `?date=AAAA-MM-DD` para otro) con lo vencido arriba,
- * las horas con renglones, margen rojo y la cinta de "ahora"; o el mes entero (`?view=month&month=AAAA-MM`).
+ * las horas con renglones, margen rojo y la cinta de "ahora"; la semana (`?view=week&week=AAAA-MM-DD`, su lunes)
+ * o el mes entero (`?view=month&month=AAAA-MM`).
  */
 @Component({
   selector: 'app-today',
-  imports: [RouterLink, FollowUpItem, ScheduleForm, StageBadge, EmptyState, ChannelIcon, AgendaMonth, TeamDayTable, LucideCheck, LucideChevronLeft, LucideChevronRight, LucidePhoneMissed],
+  imports: [RouterLink, FollowUpItem, ScheduleForm, StageBadge, EmptyState, ChannelIcon, AgendaMonth, AgendaWeek, TeamDayTable, LucideCheck, LucideChevronLeft, LucideChevronRight, LucidePhoneMissed],
   templateUrl: './today.html',
 })
 export class Today {
@@ -65,7 +67,10 @@ export class Today {
     (this.scope() === 'team' ? !this.seller() || f.assigneeId === this.seller() : f.assigneeId === this.auth.uid());
 
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
-  protected readonly view = computed(() => (this.params().get('view') === 'month' ? 'month' : 'day'));
+  protected readonly view = computed(() => {
+    const v = this.params().get('view');
+    return v === 'month' || v === 'week' ? v : 'day';
+  });
   /** Día que se mira; sin `?date=`, hoy. */
   protected readonly day = computed(() => parseDay(this.params().get('date')) ?? startOfDay(this.clock.now()), {
     equal: (a, b) => a.getTime() === b.getTime(),
@@ -77,6 +82,13 @@ export class Today {
     () => parseMonth(this.params().get('month')) ?? new Date(this.day().getFullYear(), this.day().getMonth(), 1),
     { equal: (a, b) => a.getTime() === b.getTime() },
   );
+  /** Lunes de la semana que se mira en la vista Semana; sin `?week=`, la del día. */
+  protected readonly week = computed(() => weekStart(parseDay(this.params().get('week')) ?? this.day()), {
+    equal: (a, b) => a.getTime() === b.getTime(),
+  });
+  protected readonly isThisWeek = computed(() => this.week().getTime() === weekStart(this.clock.now()).getTime());
+  protected readonly weekKey = computed(() => dayParam(this.week()));
+
   protected readonly isThisMonth = computed(() => monthParam(this.month()) === monthParam(this.clock.now()));
   protected readonly monthKey = computed(() => monthParam(this.month()));
 
@@ -90,6 +102,12 @@ export class Today {
   protected monthLink(offset: number): string | null {
     const m = monthParam(new Date(this.month().getFullYear(), this.month().getMonth() + offset, 1));
     return m === monthParam(this.clock.now()) ? null : m;
+  }
+
+  /** `week` para una semana a `offset` de la que se mira; la actual va sin parámetro. */
+  protected weekLink(offset: number): string | null {
+    const w = addDays(this.week(), offset * 7);
+    return w.getTime() === weekStart(this.clock.now()).getTime() ? null : dayParam(w);
   }
 
   protected readonly overdue = computed(() => this.followUps.overdue().filter(this.mineOnly));
@@ -136,12 +154,19 @@ export class Today {
     return a.nextFollowUpAt ? dueLabel(a.nextFollowUpAt, this.clock.now()) : '';
   }
 
-  protected readonly dateTitle = computed(() =>
-    this.view() === 'month'
-      ? new Intl.DateTimeFormat(intlLocale(), { month: 'long' }).format(this.month())
-      : new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(this.day()),
-  );
-  protected readonly year = computed(() => (this.view() === 'month' ? this.month() : this.day()).getFullYear());
+  protected readonly dateTitle = computed(() => {
+    if (this.view() === 'month') return new Intl.DateTimeFormat(intlLocale(), { month: 'long' }).format(this.month());
+    if (this.view() === 'week') {
+      // "21–27 de diciembre" o "28 de diciembre – 3 de enero"
+      return new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'long' }).formatRange(this.week(), addDays(this.week(), 6));
+    }
+    return new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(this.day());
+  });
+  /** Año del título; el de una semana es el de su jueves (la semana entre dos años va con el que tiene más días). */
+  protected readonly year = computed(() => {
+    const v = this.view();
+    return (v === 'month' ? this.month() : v === 'week' ? addDays(this.week(), 3) : this.day()).getFullYear();
+  });
 
   /** Horas visibles: 8 a 19, ampliadas si hay citas fuera de ese rango. */
   protected readonly hours = computed<HourRow[]>(() => {

@@ -18,6 +18,13 @@
         >
         <a
           routerLink="/today"
+          [queryParams]="{ view: 'week', week: isThisWeek() ? null : weekKey() }"
+          [attr.aria-current]="view() === 'week' ? 'page' : null"
+          class="segment"
+          >{{ t('today.week') }}</a
+        >
+        <a
+          routerLink="/today"
           [queryParams]="{ view: 'month', month: monthKey() }"
           [attr.aria-current]="view() === 'month' ? 'page' : null"
           class="segment"
@@ -35,6 +42,16 @@
           <a routerLink="/today" [queryParams]="{ date: dayLink(1) }" class="btn-secondary btn-icon" [attr.aria-label]="t('today.nextDay')" [title]="t('today.nextDay')">
             <svg lucideChevronRight [size]="18"></svg>
           </a>
+        } @else if (view() === 'week') {
+          <a routerLink="/today" [queryParams]="{ view: 'week', week: weekLink(-1) }" class="btn-secondary btn-icon" [attr.aria-label]="t('today.prevWeek')" [title]="t('today.prevWeek')">
+            <svg lucideChevronLeft [size]="18"></svg>
+          </a>
+          @if (!isThisWeek()) {
+            <a routerLink="/today" [queryParams]="{ view: 'week' }" class="btn-secondary">{{ t('today.thisWeek') }}</a>
+          }
+          <a routerLink="/today" [queryParams]="{ view: 'week', week: weekLink(1) }" class="btn-secondary btn-icon" [attr.aria-label]="t('today.nextWeek')" [title]="t('today.nextWeek')">
+            <svg lucideChevronRight [size]="18"></svg>
+          </a>
         } @else {
           <a routerLink="/today" [queryParams]="{ view: 'month', month: monthLink(-1) }" class="btn-secondary btn-icon" [attr.aria-label]="t('today.prevMonth')" [title]="t('today.prevMonth')">
             <svg lucideChevronLeft [size]="18"></svg>
@@ -47,7 +64,7 @@
           </a>
         }
       </div>
-      <!-- Lo hecho se ve o no en Día y en Mes; se recuerda en este navegador -->
+      <!-- Lo hecho se ve o no en Día, Semana y Mes; se recuerda en este navegador -->
       <div class="segmented" role="radiogroup" [attr.aria-label]="t('today.showDone')">
         <button type="button" role="radio" [attr.aria-checked]="!showDone()" (click)="ui.setAgendaShowsDone(false)" class="segment">{{ t('today.pendingOnly') }}</button>
         <button type="button" role="radio" [attr.aria-checked]="showDone()" (click)="ui.setAgendaShowsDone(true)" class="segment">{{ t('today.withDone') }}</button>
@@ -81,6 +98,8 @@
 
   @if (view() === 'month') {
     <app-agenda-month class="mt-6 block" [month]="month()" [team]="scope() === 'team'" [seller]="seller()" />
+  } @else if (view() === 'week') {
+    <app-agenda-week class="mt-6 block" [week]="week()" [team]="scope() === 'team'" [seller]="seller()" />
   } @else {
     <div class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
       <div class="min-w-0 space-y-6">

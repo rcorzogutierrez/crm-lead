@@ -1,0 +1,249 @@
+<p class="mb-3 min-h-6 text-ink-2" aria-live="polite">
+  {{ loading() ? t('today.loading') : summary() || t('week.empty') }}
+</p>
+
+<!-- Encabezado de un día: abre su página. Mismo dibujo en la rejilla y en la lista -->
+<ng-template #dayHead let-d>
+  <span class="sr-only">{{ dayLabel(d) }}</span>
+  <span class="flex items-baseline gap-1.5" aria-hidden="true">
+    <span
+      class="text-xs font-bold first-letter:uppercase"
+      [class]="d.isPast ? 'text-ink-3' : 'text-ink-2'"
+      >{{ weekday(d.date) }}</span
+    >
+    <span
+      class="text-sm font-bold tabular"
+      [class]="
+        d.isToday ? 'rounded bg-ribbon px-1.5 text-white' : d.isPast ? 'text-ink-3' : 'text-ink'
+      "
+      >{{ d.date.getDate() }}</span
+    >
+  </span>
+  <span class="flex min-w-0 flex-wrap items-center justify-end gap-1.5" aria-hidden="true">
+    @if (d.late) {
+      <span class="rounded bg-ribbon px-1 text-micro font-bold whitespace-nowrap text-white">{{
+        t(d.late === 1 ? 'month.sum.late1' : 'month.sum.lateN', { n: d.late })
+      }}</span>
+    }
+    @if (!showDone() && d.done) {
+      <span class="inline-flex items-center gap-0.5 text-xs font-medium text-ok tabular">
+        <svg lucideCheck [size]="13"></svg>{{ d.done }}
+      </span>
+    }
+  </span>
+</ng-template>
+
+@if (loading()) {
+  <div class="sheet overflow-hidden" aria-hidden="true">
+    <div class="grid grid-cols-1 gap-px p-4">
+      @for (i of [1, 2, 3, 4, 5, 6, 7]; track i) {
+        <div class="h-10 animate-pulse rounded bg-sheet-2"></div>
+      }
+    </div>
+  </div>
+} @else {
+  <!-- Pantalla ancha: la página de la semana, horas a la izquierda tras el margen y un día por columna -->
+  <div class="sheet hidden overflow-hidden xl:block">
+    <table class="w-full table-fixed border-collapse" [attr.aria-label]="t('week.grid')">
+      <colgroup>
+        <col class="w-20" />
+        @for (d of agenda().days; track d.key) {
+          <col />
+        }
+      </colgroup>
+      <thead>
+        <tr class="border-b border-rule-strong">
+          <th scope="col" class="border-r border-margin/70">
+            <span class="sr-only">{{ t('week.hour') }}</span>
+          </th>
+          @for (d of agenda().days; track d.key) {
+            <th
+              scope="col"
+              class="border-l border-rule p-0 text-left font-normal first-of-type:border-l-0"
+              [class]="d.isToday ? 'bg-highlight-soft/50' : ''"
+              [attr.aria-current]="d.isToday ? 'date' : null"
+            >
+              <a
+                routerLink="/today"
+                [queryParams]="{ date: d.isToday ? null : d.key }"
+                class="flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2.5 py-2 hover:bg-pen-soft/60"
+                [class]="d.isToday ? 'shadow-[inset_0_3px_0_var(--color-ribbon)]' : ''"
+              >
+                <ng-container *ngTemplateOutlet="dayHead; context: { $implicit: d }" />
+              </a>
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (h of agenda().hours; track h) {
+          <tr class="border-b border-rule last:border-b-0">
+            <th
+              scope="row"
+              class="border-r border-margin/70 pt-2 pr-3 text-right align-top text-xs font-semibold text-ink-2 tabular"
+            >
+              {{ hourLabel(h) }}
+            </th>
+            @for (d of agenda().days; track d.key) {
+              <td
+                class="relative h-13 border-l border-rule p-1 align-top"
+                [class]="d.isToday ? 'bg-highlight-soft/50' : ''"
+              >
+                @for (it of slot(d, h).slice(0, perSlot); track it.fu.id) {
+                  <a
+                    [routerLink]="['/leads', it.fu.leadId]"
+                    [title]="itemLabel(it)"
+                    class="relative z-[1] mb-1 block rounded-md border px-1.5 py-1 last:mb-0 hover:border-pen/40 hover:bg-pen-soft"
+                    [class]="
+                      it.late
+                        ? 'border-ribbon/30 bg-ribbon-soft'
+                        : it.done
+                          ? 'border-transparent bg-sheet-2'
+                          : 'border-rule bg-sheet'
+                    "
+                  >
+                    <span
+                      class="block truncate text-label leading-5 font-semibold"
+                      [class]="it.late ? 'text-ribbon' : it.done ? 'text-ink-3' : 'text-ink'"
+                      >{{ it.fu.leadName }}</span
+                    >
+                    <span class="sr-only">{{ itemExtra(it, true) }}</span>
+                    <span
+                      class="flex items-center gap-1 text-xs tabular"
+                      [class]="it.done ? 'text-ink-3' : 'text-ink-2'"
+                    >
+                      @if (it.done) {
+                        <svg
+                          lucideCheck
+                          [size]="12"
+                          class="shrink-0"
+                          [class]="it.fu.result ? 'text-ink-3' : 'text-ok'"
+                          aria-hidden="true"
+                        ></svg>
+                      } @else {
+                        <app-channel-icon [type]="it.fu.channel" [size]="12" />
+                      }
+                      {{ timeOf(it.fu) }}
+                      @if (showOwner()) {
+                        <span class="ml-auto truncate font-semibold text-ink-2">{{
+                          initials(it.fu.assigneeId)
+                        }}</span>
+                      }
+                    </span>
+                  </a>
+                }
+                @if (slot(d, h).length > perSlot) {
+                  <a
+                    routerLink="/today"
+                    [queryParams]="{ date: d.isToday ? null : d.key }"
+                    class="relative z-[1] mt-1 block rounded px-1.5 py-1 text-xs font-semibold text-pen hover:underline"
+                    >{{ t('week.more', { n: slot(d, h).length - perSlot }) }}</a
+                  >
+                }
+                @if (d.isToday && h === nowHour()) {
+                  <span
+                    class="pointer-events-none absolute inset-x-0 z-0 flex items-center"
+                    [style.top.%]="nowPercent()"
+                    aria-hidden="true"
+                  >
+                    <span class="relative h-px flex-1 bg-ribbon/70"
+                      ><span
+                        class="absolute -top-[3.5px] -left-1 size-2 rounded-full bg-ribbon"
+                      ></span
+                    ></span>
+                  </span>
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pantalla estrecha: los siete días en lista, cada uno con sus acciones en orden de hora -->
+  <ol
+    class="sheet divide-y divide-rule overflow-hidden xl:hidden"
+    [attr.aria-label]="t('week.days')"
+  >
+    @for (d of agenda().days; track d.key) {
+      <li [attr.aria-current]="d.isToday ? 'date' : null">
+        <a
+          routerLink="/today"
+          [queryParams]="{ date: d.isToday ? null : d.key }"
+          class="flex min-h-11 items-center justify-between gap-2 px-4 py-2 hover:bg-pen-soft/60"
+          [class]="
+            d.isToday
+              ? 'bg-highlight-soft shadow-[inset_3px_0_0_var(--color-ribbon)]'
+              : 'bg-sheet-2'
+          "
+        >
+          <ng-container *ngTemplateOutlet="dayHead; context: { $implicit: d }" />
+          @if (!d.total && !d.done) {
+            <span class="text-xs text-ink-3">{{ t('week.free') }}</span>
+          }
+        </a>
+        @if (d.items.length) {
+          <ul class="divide-y divide-rule">
+            @for (it of d.items; track it.fu.id) {
+              <li>
+                <a
+                  [routerLink]="['/leads', it.fu.leadId]"
+                  class="flex min-h-11 items-center gap-3 px-4 py-2 text-sm hover:bg-pen-soft/60"
+                >
+                  <span
+                    class="w-11 shrink-0 text-xs font-semibold tabular"
+                    [class]="it.late ? 'text-ribbon' : 'text-ink-3'"
+                    >{{ timeOf(it.fu) }}</span
+                  >
+                  <span
+                    class="grid size-7 shrink-0 place-items-center rounded-md"
+                    [class]="
+                      it.late
+                        ? 'bg-ribbon-soft text-ribbon'
+                        : it.done
+                          ? it.fu.result
+                            ? 'bg-sheet-2 text-ink-3'
+                            : 'bg-ok-soft text-ok'
+                          : 'bg-sheet-2 text-ink-2'
+                    "
+                  >
+                    @if (it.done) {
+                      <svg lucideCheck [size]="14" aria-hidden="true"></svg>
+                    } @else {
+                      <app-channel-icon [type]="it.fu.channel" [size]="14" />
+                    }
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span
+                      class="block truncate font-semibold"
+                      [class]="it.done ? 'text-ink-3' : 'text-ink'"
+                      >{{ it.fu.leadName }}</span
+                    >
+                    <span class="sr-only">{{ itemExtra(it, false) }}</span>
+                    @if (it.fu.company || showOwner()) {
+                      <span class="block truncate text-xs text-ink-2">
+                        {{ it.fu.company }}
+                        @if (it.fu.company && showOwner()) {
+                          ·
+                        }
+                        @if (showOwner()) {
+                          {{ owner(it.fu.assigneeId) }}
+                        }
+                      </span>
+                    }
+                  </span>
+                  @if (it.late) {
+                    <span class="shrink-0 rounded bg-ribbon px-1 text-micro font-bold text-white">{{
+                      t('week.late')
+                    }}</span>
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </li>
+    }
+  </ol>
+}
