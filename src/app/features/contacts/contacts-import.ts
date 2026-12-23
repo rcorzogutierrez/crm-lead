@@ -68,7 +68,7 @@ export class ContactsImport {
   protected readonly progress = signal(0);
   protected readonly saveError = signal('');
   /** Resultado de la carga: cuántos entraron y cuántos quedan por completar. */
-  protected readonly done = signal<{ n: number; toComplete: number; toCall: number } | null>(null);
+  protected readonly done = signal<{ n: number; toComplete: number; toCall: number; filled: number } | null>(null);
 
   /** Columnas: título (o "Columna N") y un ejemplo de la primera fila con dato. */
   protected readonly columns = computed(() => {
@@ -101,6 +101,8 @@ export class ContactsImport {
     return c;
   });
   protected readonly duplicates = computed(() => this.plan().filter((p) => p.fate === 'duplicate'));
+  /** Contactos que ya existían sin dirección y a los que el listado se la añade. */
+  protected readonly fills = computed(() => this.plan().filter((p) => p.fillAddress && p.match));
   protected readonly preview = computed(() => this.plan().slice(0, 8));
   /** Datos de campos propios que no se entienden (una fecha escrita de otra forma…) y se quedarán fuera. */
   protected readonly unreadable = computed(() =>
@@ -189,18 +191,21 @@ export class ContactsImport {
     this.fields.update((f) => f.map((x, i) => (i === index ? (value as ImportField) : x)));
   }
 
-  protected async load(): Promise<void> {
-    const rows = this.toLoad().map((p) => p.row);
-    if (!rows.length) return;
+  /** `onlyFill`: solo las direcciones de los que ya existen, sin cargar los nuevos. */
+  protected async load(onlyFill = false): Promise<void> {
+    const rows = onlyFill ? [] : this.toLoad().map((p) => p.row);
+    const fills = this.fills().map((p) => ({ id: p.match!.id, address: p.fillAddress! }));
+    if (!rows.length && !fills.length) return;
     // Se cuenta antes: al cargar, las filas pasan a ser contactos que "ya existen".
-    const { toComplete, ready: toCall } = this.counts();
+    const { toComplete, ready: toCall } = onlyFill ? { toComplete: 0, ready: 0 } : this.counts();
     this.frozen.set(this.plan());
     this.saving.set(true);
     this.saveError.set('');
     this.progress.set(0);
     try {
-      const n = await this.contacts.importRows(rows, this.owner(), (d) => this.progress.set(d), this.customOptions());
-      this.done.set({ n, toComplete, toCall });
+      const n = rows.length ? await this.contacts.importRows(rows, this.owner(), (d) => this.progress.set(d), this.customOptions()) : 0;
+      const filled = fills.length ? await this.contacts.fillAddresses(fills) : 0;
+      this.done.set({ n, toComplete, toCall, filled });
     } catch (err) {
       // Lo que llegó a cargarse sale ya como "ya existe": se puede volver a intentar sin duplicar.
       this.frozen.set(null);

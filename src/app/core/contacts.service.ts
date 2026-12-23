@@ -498,6 +498,21 @@ export class ContactsService {
   }
 
   /**
+   * Añade la dirección a contactos que ya existían y no la tenían (al cargar un listado).
+   * La dirección no se copia a los negocios, así que basta con el contacto. Lotes de 100.
+   */
+  async fillAddresses(fills: readonly { id: string; address: string }[]): Promise<number> {
+    for (let i = 0; i < fills.length; i += 100) {
+      const batch = writeBatch(this.db);
+      for (const f of fills.slice(i, i + 100)) {
+        batch.update(this.tenant.doc('contacts', f.id), { address: f.address.trim().slice(0, 500), updatedAt: serverTimestamp() });
+      }
+      await batch.commit();
+    }
+    return fills.length;
+  }
+
+  /**
    * Guarda lo que se encontró de un contacto por completar. Con teléfono pasa a "por llamar",
    * aunque falte la persona. Devuelve si quedó listo para llamar.
    */

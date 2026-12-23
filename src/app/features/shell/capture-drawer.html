@@ -133,6 +133,10 @@
             <label class="field-label" for="c-company">{{ t('field.company') }}</label>
             <input id="c-company" class="input" autocomplete="off" [placeholder]="t('common.optional')" [formField]="f.company" />
           </div>
+          <div class="sm:col-span-2">
+            <label class="field-label" for="c-address">{{ t('field.address') }}</label>
+            <input id="c-address" class="input" autocomplete="off" [placeholder]="t('common.optional')" [formField]="f.address" />
+          </div>
         </div>
 
         @if (match(); as mc) {

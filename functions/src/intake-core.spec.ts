@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addressOf,
   RATE_LIMIT,
   RATE_WINDOW_MS,
   parseToken,
@@ -185,5 +186,17 @@ describe('campos propios del formulario', () => {
     const p = validatePayload({ name: 'Ana', phone: '3055550101', message: 'Hola', fields: { Zona: 'Norte' } });
     expect(p.ok && createdNote('Web', p.data)).toBe('Formulario web · Web\nHola\nZona: Norte');
     expect(p.ok && repeatNote('Web', p.data)).toBe('Nuevo formulario web (Web): Hola\nZona: Norte');
+  });
+});
+
+describe('addressOf', () => {
+  const f = (o: Record<string, string>) => Object.entries(o).map(([label, value]) => ({ label, value }));
+  it('toma la dirección del formulario, con ciudad, estado y código postal si vienen aparte', () => {
+    expect(addressOf(f({ Address: '6767 Pembroke Rd', City: 'Pembroke Pines', State: 'FL', Zip: '33023' }))).toBe('6767 Pembroke Rd, Pembroke Pines, FL, 33023');
+    expect(addressOf(f({ 'Dirección del negocio': '971 SW 8th St, Miami, FL 33130', Ciudad: 'Miami' }))).toBe('971 SW 8th St, Miami, FL 33130');
+  });
+  it('no confunde el email ni la IP con una dirección, y sin dirección no inventa', () => {
+    expect(addressOf(f({ 'Email address': 'a@b.co', 'IP address': '1.2.3.4' }))).toBe('');
+    expect(addressOf(f({ City: 'Miami' }))).toBe('');
   });
 });

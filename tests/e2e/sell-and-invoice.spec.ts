@@ -33,6 +33,7 @@ test('crear un negocio, ganarlo y facturarlo', async ({ page }) => {
   await drawer.getByRole('combobox', { name: text('capture.who') }).fill(contact);
   await drawer.getByRole('option', { name: text('capture.newContact', { name: contact }) }).click();
   await drawer.getByLabel(text('field.phoneWa')).fill('3055589114');
+  await drawer.getByLabel(text('field.address')).fill('6767 Pembroke Rd, Pembroke Pines, FL 33023');
   await drawer.getByLabel(text('field.service'), { exact: true }).selectOption(SERVICE.id);
   await expect(drawer.getByText(text('capture.interested'))).toBeVisible();
   await drawer.getByRole('button', { name: text('capture.saveOpen') }).click();
@@ -42,6 +43,9 @@ test('crear un negocio, ganarlo y facturarlo', async ({ page }) => {
   // El título del negocio es lo que compra; el contacto va debajo.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(SERVICE.name);
   await expect(page.getByText(contact).first()).toBeVisible();
+  // La dirección del contacto, para visitarlo o llevarle el pedido, con su enlace al mapa.
+  await expect(page.getByText('6767 Pembroke Rd, Pembroke Pines, FL 33023')).toBeVisible();
+  await expect(page.getByRole('link', { name: text('address.mapOf', { name: contact }) })).toHaveAttribute('href', /google\.com\/maps/);
 
   // 2. Ganarlo: la etapa "Ganado" abre el cierre en línea.
   await page

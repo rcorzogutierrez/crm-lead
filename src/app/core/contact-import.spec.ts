@@ -90,6 +90,23 @@ describe('buildRows / planImport', () => {
     expect(plan[4].match?.id).toBe('c1');
   });
 
+  it('a un contacto que ya existe sin dirección le añade la del listado, una vez y sin pisar ninguna', () => {
+    const existing = [
+      { id: 'c1', name: 'Bravo Supermarket', company: '', email: '', phone: '', address: '' },
+      { id: 'c2', name: 'Key Food', company: '', email: '', phone: '', address: '1 Old Rd' },
+    ];
+    const plan = planImport(
+      buildRows(
+        [['Bravo Supermarket', '6767 Pembroke Rd'], ['bravo  supermarket', '6767 Pembroke Rd'], ['Key Food', ''], ['Nuevo Market', '9 New St'], ['Nuevo Market', '9 New St']],
+        ['business', 'address'],
+        false,
+      ),
+      existing,
+    );
+    expect(plan.map((p) => p.fate)).toEqual(['duplicate', 'duplicate', 'duplicate', 'toComplete', 'duplicate']);
+    expect(plan.map((p) => p.fillAddress ?? '')).toEqual(['6767 Pembroke Rd', '', '', '', '']);
+  });
+
   it('con teléfono ya está listo para llamar aunque falte la persona', () => {
     const plan = planImport(buildRows([['Joe Market', '305 555 0111'], ['Happy Wine', '']], ['business', 'phone'], false), []);
     expect(plan.map((p) => p.fate)).toEqual(['ready', 'toComplete']);

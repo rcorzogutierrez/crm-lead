@@ -32,6 +32,7 @@ import { formatPhone } from '../../core/phone';
 interface CaptureModel {
   name: string;
   company: string;
+  address: string;
   phone: string;
   email: string;
   source: LeadSource;
@@ -45,6 +46,7 @@ function emptyModel(uid: string): CaptureModel {
   return {
     name: '',
     company: '',
+    address: '',
     phone: '',
     email: '',
     source: 'web',
@@ -152,7 +154,7 @@ export class CaptureDrawer {
   /** Hay algo escrito que se perdería al cerrar. Los datos que vienen de la ficha del contacto no cuentan. */
   private readonly hasDraft = computed(() => {
     const m = this.model();
-    const typedContact = !this.ui.captureContactId() && [m.name, m.company, m.phone, m.email].some((v) => v.trim());
+    const typedContact = !this.ui.captureContactId() && [m.name, m.company, m.address, m.phone, m.email].some((v) => v.trim());
     return typedContact || this.lines().some((l) => l.serviceId) || !!m.detail.trim() || !!m.notes.trim() || !!this.nextNote().trim();
   });
 
@@ -200,7 +202,7 @@ export class CaptureDrawer {
   protected choose(c: Contact): void {
     this.chosenId.set(c.id);
     this.suggestOpen.set(false);
-    this.model.update((m) => ({ ...m, name: c.name, company: c.company, email: c.email, phone: formatPhone(c.phone), assigneeId: this.ownerOf(c) }));
+    this.model.update((m) => ({ ...m, name: c.name, company: c.company, address: c.address, email: c.email, phone: formatPhone(c.phone), assigneeId: this.ownerOf(c) }));
     // Directo a "qué quiere comprar".
     this.focusLater(() => document.getElementById('c-service')?.focus());
   }
@@ -214,7 +216,7 @@ export class CaptureDrawer {
   /** Vuelve a la búsqueda (solo si no se abrió desde la ficha del contacto). */
   protected unchoose(): void {
     this.chosenId.set(null);
-    this.model.update((m) => ({ ...m, name: '', company: '', email: '', phone: '' }));
+    this.model.update((m) => ({ ...m, name: '', company: '', address: '', email: '', phone: '' }));
     this.focusLater(() => document.getElementById('c-name')?.focus());
   }
 
@@ -289,7 +291,7 @@ export class CaptureDrawer {
             company: person.company,
             email: person.email,
             phone: person.phone,
-            address: contact?.address ?? '',
+            address: contact?.address ?? m.address,
             assigneeId: m.assigneeId,
             notes: '',
           },
@@ -343,7 +345,7 @@ export class CaptureDrawer {
     this.suggestOpen.set(false);
     const fixed = untracked(() => this.fixedContact());
     if (fixed) {
-      Object.assign(model, { name: fixed.name, company: fixed.company, email: fixed.email, phone: formatPhone(fixed.phone), assigneeId: this.ownerOf(fixed) });
+      Object.assign(model, { name: fixed.name, company: fixed.company, address: fixed.address, email: fixed.email, phone: formatPhone(fixed.phone), assigneeId: this.ownerOf(fixed) });
       // Un contacto del listado al que se acaba de llamar: el negocio viene del listado.
       if (fixed.toCall || fixed.toComplete) model.source = 'list';
     }

@@ -10,6 +10,7 @@ import {
   LucideArrowLeft,
   LucideLock,
   LucideMail,
+  LucideMapPin,
   LucideMessageCircle,
   LucidePhone,
   LucideShieldBan,
@@ -53,7 +54,7 @@ import {
 import { ToastService } from '../../core/toast.service';
 import { UiService } from '../../core/ui.service';
 import { ChannelIcon } from '../../shared/channel-icon';
-import { mailHref, telHref, whatsappHref } from '../../shared/contact-links';
+import { mailHref, mapHref, telHref, whatsappHref } from '../../shared/contact-links';
 import { EmptyState } from '../../shared/empty-state';
 import { FollowUpItem } from '../../shared/followup-item';
 import { ScheduleForm } from '../../shared/schedule-form';
@@ -79,7 +80,7 @@ const LOG_TYPES: { id: ActivityType; label: I18nKey }[] = [
 /** Ficha del lead: próxima acción, historial tipo diario y datos editables. */
 @Component({
   selector: 'app-lead-detail',
-  imports: [ContactPhones, PhonePipe, PhoneInput,
+  imports: [ContactPhones, PhonePipe, PhoneInput, LucideMapPin,
     CustomFieldsForm,
     CustomValuesList,
     RouterLink,
@@ -154,6 +155,7 @@ export class LeadDetail {
     const id = this.lead()?.contactId;
     return id ? (this.contacts.byId().get(id) ?? null) : null;
   });
+  protected readonly map = computed(() => mapHref(this.contact()?.address ?? '', this.contact()?.company || this.contact()?.name));
   /** Servicios del negocio con su precio pactado. */
   /** Campos de la venta (Ajustes → Campos) que tocan a los servicios de este negocio. */
   protected readonly saleFields = computed(() => {

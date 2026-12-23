@@ -1,6 +1,6 @@
 import { DocumentReference, FieldValue, Firestore, Timestamp } from 'firebase-admin/firestore';
 import { randomUUID } from 'node:crypto';
-import { IntakeForm, createdNote, followupNote, pickAssignee, rateWindow, repeatNote, secretMatches } from './intake-core.js';
+import { IntakeForm, addressOf, createdNote, followupNote, pickAssignee, rateWindow, repeatNote, secretMatches } from './intake-core.js';
 
 /** Versión del resumen del contacto (igual que `STATS_VERSION` en `src/app/core/contact-stats.ts`). */
 const STATS_VERSION = 1;
@@ -49,6 +49,8 @@ export async function processIntake(
   const keyRef = base.collection('intakeKeys').doc(keyId);
   // El id lleva la clave delante: un sitio no puede tocar el envío de otro.
   const intakeRef = base.collection('intake').doc(`${keyId}_${p.submissionId || randomUUID()}`);
+  // Si el formulario pide la dirección ("Address", "Dirección"…), va también al contacto.
+  const address = addressOf(p.fields);
 
   return db.runTransaction(async (tx) => {
     // --- Lecturas (todas antes de escribir) ---
@@ -175,6 +177,8 @@ export async function processIntake(
           // Si venía de un listado, ya no está por completar ni por llamar: escribió él.
           toComplete: false,
           toCall: false,
+          // La dirección del formulario solo rellena un hueco: nunca cambia la que ya tenía.
+          ...(address && !String(contactSnap.get('address') ?? '').trim() ? { address } : {}),
           updatedAt: stamp,
         });
       } else {
@@ -190,6 +194,7 @@ export async function processIntake(
           company: p.company,
           email: p.email,
           phone: p.phone,
+          address,
           assigneeId,
           notes: '',
           createdBy: assigneeId,

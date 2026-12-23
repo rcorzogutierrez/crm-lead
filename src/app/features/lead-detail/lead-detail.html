@@ -461,6 +461,15 @@
               <svg lucideUserRound [size]="16" class="text-ink-2"></svg>
               <a [routerLink]="['/contacts', c.id]" class="hover:text-pen hover:underline">{{ c.name }}</a>
             </p>
+            @if (c.address) {
+              <p class="mt-1.5 flex items-start gap-1.5 text-ink-2">
+                <svg lucideMapPin [size]="16" class="mt-0.5 shrink-0 text-ink-3" aria-hidden="true"></svg>
+                <span class="min-w-0 break-words">
+                  {{ c.address }}
+                  <a class="ml-1 font-semibold whitespace-nowrap text-pen hover:underline" [href]="map()" target="_blank" rel="noopener" [attr.aria-label]="t('address.mapOf', { name: c.company || c.name })">{{ t('complete.map') }}</a>
+                </span>
+              </p>
+            }
             <app-contact-phones class="mt-2" [contact]="c" idPrefix="lp" />
             <p class="mt-2 text-xs text-ink-3">{{ t('detail.personHint') }}</p>
           </div>

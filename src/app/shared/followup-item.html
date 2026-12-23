@@ -194,6 +194,17 @@
           <dd class="break-words">{{ l.company }}</dd>
         </div>
       }
+      @if (address(); as a) {
+        <div>
+          <dt class="text-xs text-ink-2">{{ t('field.address') }}</dt>
+          <dd class="break-words">
+            {{ a }}
+            <a class="ml-1 font-semibold whitespace-nowrap text-pen hover:underline" [href]="map()" target="_blank" rel="noopener" [attr.aria-label]="t('address.mapOf', { name: l.company || l.name })">
+              <svg lucideMapPin [size]="14" class="mr-0.5 inline align-[-2px]" aria-hidden="true"></svg>{{ t('complete.map') }}
+            </a>
+          </dd>
+        </div>
+      }
       @if (l.phone) {
         <div>
           <dt class="text-xs text-ink-2">{{ t('field.phoneWa') }}</dt>
