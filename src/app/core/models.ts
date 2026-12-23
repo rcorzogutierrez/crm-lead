@@ -413,12 +413,15 @@ export function activityLabel(type: ActivityType): string {
 export type ProspectAction = 'completed' | 'no-answer' | 'discarded';
 
 /** Una entrada del registro `prospecting/{id}`: no se edita ni se borra. */
-/** Lo que se hace con una tarea de la agenda sin hacerla: posponerla o descartarla. */
-export type AgendaAction = 'snoozed' | 'discarded';
+/**
+ * Trabajo del vendedor que no deja otro rastro consultable: posponer o descartar una tarea de la agenda,
+ * y registrar en la ficha del negocio una llamada, mensaje, reunión o nota sin tarea previa (`logged`).
+ */
+export type AgendaAction = 'snoozed' | 'discarded' | 'logged';
 
 /**
- * Una entrada del registro `agendaLog/{id}`: Posponer y Descartar no dejan otro rastro, y sin él
- * Mi actividad no podría contarlos. No se edita; su autor solo la borra al deshacer (unos minutos).
+ * Una entrada del registro `agendaLog/{id}`: sin él Mi actividad no podría contar lo pospuesto, lo
+ * descartado ni lo registrado en la ficha. No se edita; su autor solo la borra al deshacer (unos minutos).
  */
 export interface AgendaEntry {
   id: string;
@@ -427,7 +430,10 @@ export interface AgendaEntry {
   leadId: string;
   /** Nombre del negocio cuando se hizo. */
   name: string;
-  channel: ContactChannel;
+  /** Canal de la tarea; en `logged`, el tipo de lo registrado (también `note`). */
+  channel: ContactChannel | 'note';
+  /** En `logged`: el comienzo de lo que se escribió. */
+  body: string;
   /** Fecha que tenía y, al posponer, la nueva. */
   from: Date | null;
   to: Date | null;

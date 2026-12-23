@@ -1515,6 +1515,7 @@ describe('Agenda: «No contestó», Posponer y Descartar', () => {
     leadId: 'luis-1',
     name: 'Cliente · Empresa',
     channel: 'call',
+    body: '',
     from: due,
     to: later,
     by,
@@ -1562,6 +1563,22 @@ describe('Agenda: «No contestó», Posponer y Descartar', () => {
     await assertFails(setDoc(doc(fs, 'agendaLog/e'), log(LUIS, { leadId: 'pedro-1', followupId: 'f-pedro' })));
     await assertFails(setDoc(doc(fs, 'agendaLog/f'), log(LUIS, { followupId: 'nada' })));
     await assertFails(setDoc(doc(db(STRANGER), 'agendaLog/g'), log(STRANGER)));
+  });
+
+  it('lo registrado en la ficha sin tarea: en el mismo lote que el historial, sin follow-up y con un tipo válido', async () => {
+    const fs = db(LUIS);
+    const logged = (extra: Record<string, unknown> = {}) =>
+      log(LUIS, { action: 'logged', followupId: '', channel: 'note', body: 'Prefiere por la tarde', from: serverTimestamp(), to: null, ...extra });
+    const batch = writeBatch(fs);
+    batch.set(doc(fs, 'leads/luis-1/activities/n1'), { type: 'note', body: 'Prefiere por la tarde', createdBy: LUIS, createdAt: serverTimestamp() });
+    batch.set(doc(fs, 'agendaLog/l1'), logged());
+    await assertSucceeds(batch.commit());
+    await assertSucceeds(setDoc(doc(fs, 'agendaLog/l2'), logged({ channel: 'whatsapp' })));
+    await assertFails(setDoc(doc(fs, 'agendaLog/l3'), logged({ channel: 'task' })));
+    await assertFails(setDoc(doc(fs, 'agendaLog/l4'), logged({ followupId: 'f-luis' })));
+    await assertFails(setDoc(doc(fs, 'agendaLog/l5'), logged({ body: 'x'.repeat(301) })));
+    await assertFails(setDoc(doc(fs, 'agendaLog/l6'), logged({ leadId: 'pedro-1' })));
+    await assertFails(setDoc(doc(fs, 'agendaLog/l7'), log(LUIS, { channel: 'note' })));
   });
 
   it('no se edita; su autor la borra al deshacer (10 min), nadie más y nunca después', async () => {

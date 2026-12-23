@@ -61,6 +61,7 @@ describe('work-log', () => {
       byChannel: [{ channel: 'call', count: 1, missed: 0 }],
       snoozed: 0,
       dropped: 0,
+      notes: 0,
       deals: 1,
       interested: 1,
       noAnswer: 1,
@@ -81,7 +82,7 @@ describe('work-log', () => {
   describe('la agenda: sin contestar, pospuestos y descartados', () => {
     const agenda = (p: Partial<AgendaEntry>): AgendaEntry => ({
       id: 'g', action: 'snoozed', followupId: 'f', leadId: 'l', name: 'Dany · Food Giant', channel: 'call',
-      from: day(22, 11), to: day(22, 13), by: 'u1', at: day(22, 11), ...p,
+      body: '', from: day(22, 11), to: day(22, 13), by: 'u1', at: day(22, 11), ...p,
     });
     const day22 = {
       followups: [
@@ -123,6 +124,25 @@ describe('work-log', () => {
       expect(s.dropped).toBe(1);
       expect(s.contacted).toBe(2);
       expect(s.total).toBe(8);
+    });
+
+    it('lo registrado en la ficha sin tarea cuenta como contactado (o como nota), con lo que se escribió', () => {
+      const items = workItems(
+        {
+          ...day22,
+          agenda: [
+            agenda({ id: 'c', action: 'logged', followupId: '', channel: 'whatsapp', body: 'Le mandé precios', to: null }),
+            agenda({ id: 'n', action: 'logged', followupId: '', channel: 'note', body: 'Prefiere por la tarde', to: null }),
+          ],
+        },
+        range,
+      );
+      expect(items.find((x) => x.id === 'a-c')).toMatchObject({ kind: 'followup', channel: 'whatsapp', note: 'Le mandé precios' });
+      expect(items.find((x) => x.id === 'a-n')).toMatchObject({ kind: 'note', channel: undefined });
+      const s = workSummary(items);
+      expect(s.contacted).toBe(3);
+      expect(s.notes).toBe(1);
+      expect(s.byChannel.find((c) => c.channel === 'whatsapp')!.count).toBe(2);
     });
   });
 });

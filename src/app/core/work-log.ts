@@ -8,11 +8,13 @@ import { Range, inRange } from './reports';
  *   desde la agenda (`result`, «No contestó»), que cuentan como llamada y como "no contesta",
  * - negocios que creó (`createdBy`, sin el spam); con origen `list` son los "le interesa" de Por llamar,
  * - el registro de las colas del listado (`prospecting`): completados, no contesta, no me sirve,
- * - el registro de la agenda (`agendaLog`): pospuestos y descartados.
+ * - el registro de la agenda (`agendaLog`): pospuestos y descartados, y lo registrado a mano en la ficha sin
+ *   tarea previa (una llamada o un mensaje cuenta como contactado; una nota, como nota). Lo registrado que
+ *   completa una tarea ya va como follow-up hecho, así que no se cuenta dos veces.
  */
 
-/** `missed`: llamada de la agenda sin contestar. `dropped`: tarea de la agenda descartada. */
-export type WorkKind = 'followup' | 'missed' | 'snoozed' | 'dropped' | 'deal' | 'interested' | ProspectAction;
+/** `missed`: llamada de la agenda sin contestar. `dropped`: tarea de la agenda descartada. `note`: nota en la ficha. */
+export type WorkKind = 'followup' | 'missed' | 'snoozed' | 'dropped' | 'note' | 'deal' | 'interested' | ProspectAction;
 
 export interface WorkItem {
   id: string;
@@ -43,6 +45,7 @@ export interface WorkSummary {
   byChannel: { channel: ContactChannel; count: number; missed: number }[];
   snoozed: number;
   dropped: number;
+  notes: number;
   /** Negocios nuevos, sin los "le interesa" (que van aparte). */
   deals: number;
   interested: number;
@@ -94,13 +97,26 @@ export function workItems(
   }
   for (const a of src.agenda ?? []) {
     if (!inRange(a.at, range)) continue;
+    if (a.action === 'logged') {
+      items.push({
+        id: `a-${a.id}`,
+        kind: a.channel === 'note' ? 'note' : 'followup',
+        at: a.at!,
+        by: a.by,
+        name: a.name,
+        channel: a.channel === 'note' ? undefined : a.channel,
+        note: a.body || undefined,
+        leadId: a.leadId,
+      });
+      continue;
+    }
     items.push({
       id: `a-${a.id}`,
       kind: a.action === 'snoozed' ? 'snoozed' : 'dropped',
       at: a.at!,
       by: a.by,
       name: a.name,
-      channel: a.channel,
+      channel: a.channel === 'note' ? undefined : a.channel,
       to: a.to,
       leadId: a.leadId,
     });
@@ -123,6 +139,7 @@ export function workSummary(items: WorkItem[]): WorkSummary {
     byChannel,
     snoozed: count('snoozed'),
     dropped: count('dropped'),
+    notes: count('note'),
     deals: count('deal'),
     interested: count('interested'),
     noAnswer: count('no-answer') + missed,

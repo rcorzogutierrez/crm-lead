@@ -8,6 +8,7 @@ import {
   LucideDynamicIcon,
   LucidePhoneMissed,
   LucideSparkles,
+  LucideStickyNote,
   LucideThumbsUp,
 } from '@lucide/angular';
 import { dayDiff, dueLabel, startOfDay, timeLabel } from '../../core/dates';
@@ -29,6 +30,7 @@ const KINDS: readonly { id: FilterKind; filter: I18nKey; row: I18nKey }[] = [
   { id: 'followup', filter: 'work.f.contacted', row: 'work.k.followup' },
   { id: 'no-answer', filter: 'work.f.noAnswer', row: 'work.k.noAnswer' },
   { id: 'snoozed', filter: 'work.f.snoozed', row: 'work.k.snoozed' },
+  { id: 'note', filter: 'work.f.note', row: 'work.k.note' },
   { id: 'deal', filter: 'work.f.deal', row: 'work.k.deal' },
   { id: 'interested', filter: 'work.f.interested', row: 'work.k.interested' },
   { id: 'discarded', filter: 'work.f.discarded', row: 'work.k.discarded' },
@@ -40,6 +42,7 @@ const ICONS = {
   missed: LucidePhoneMissed,
   snoozed: LucideCalendarClock,
   dropped: LucideCalendarX,
+  note: LucideStickyNote,
   deal: LucideSparkles,
   interested: LucideThumbsUp,
   'no-answer': LucidePhoneMissed,
@@ -60,6 +63,8 @@ function countOf(s: WorkSummary, k: Filter): number {
       return s.snoozed;
     case 'dropped':
       return s.dropped;
+    case 'note':
+      return s.notes;
     case 'deal':
       return s.deals;
     case 'interested':
