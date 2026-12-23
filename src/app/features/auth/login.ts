@@ -1,4 +1,4 @@
-import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideCheck, LucideClock } from '@lucide/angular';
@@ -45,7 +45,7 @@ import { LoginBrand } from './login-brand';
 
       <app-login-sheet class="login-in mx-auto mt-7 block w-full max-w-[25.5rem] sm:mt-8" style="--d: 220ms" />
 
-      @if (mode() !== 'signup' && mode() !== 'request') {
+      @if (mode() !== 'signup' && mode() !== 'request' && !entering()) {
         <div class="login-in mt-5 grid gap-1.5 text-sm leading-6 text-rail-muted" style="--d: 320ms">
           <p>
             {{ t('login.firstTime') }}
@@ -93,10 +93,26 @@ export class Login {
   protected readonly word = signal(0);
   protected readonly prev = signal(-1);
 
+  /** Ya tiene sesión y se está comprobando su acceso (la hoja muestra "Entrando…"). */
+  protected readonly entering = computed(() => {
+    const s = this.auth.status();
+    return !!this.auth.user() && s !== 'signedOut' && s !== 'unverified';
+  });
+
   constructor() {
     effect(() => {
       const home = statusHome(this.auth.status());
       if (home && home !== '/login') void this.router.navigateByUrl(home);
+    });
+
+    // Mientras se comprueba el acceso, se baja ya el código de la app y de Hoy (casi siempre el
+    // destino): al terminar la comprobación, la navegación no espera además a la descarga.
+    let preloaded = false;
+    effect(() => {
+      if (!this.entering() || preloaded) return;
+      preloaded = true;
+      void import('../shell/shell').catch(() => undefined);
+      void import('../today/today').catch(() => undefined);
     });
 
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {

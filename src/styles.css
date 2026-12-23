@@ -490,6 +490,39 @@ dialog.drawer[open]::backdrop {
   background: oklch(0.55 0.2 25 / 0.45);
   pointer-events: none;
 }
+/* "Entrando…": renglón de la hoja que se va llenando mientras se comprueba el acceso */
+.login-progress {
+  position: relative;
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--color-pen-soft);
+}
+.login-progress::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--color-pen);
+  animation: login-progress 1.1s var(--ease-out-quart) infinite;
+}
+@keyframes login-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Sin movimiento: el renglón queda lleno a medias y lo dice el texto de al lado */
+  .login-progress::after {
+    animation: none;
+  }
+}
 /* "o con tu email": renglón a cada lado */
 .login-or {
   display: flex;
