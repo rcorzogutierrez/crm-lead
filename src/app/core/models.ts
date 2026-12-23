@@ -278,7 +278,17 @@ export interface FollowUp {
   completedAt: Date | null;
   /** Qué pasó, apuntado al hacerlo (solo en los `done`). */
   outcome?: string;
+  /** Resultado de una llamada sin hablar con nadie (solo en los `done` marcados con «No contestó»). */
+  result?: CallResult;
+  /** Intentos seguidos sin contestar antes de este follow-up (0 o sin campo = ninguno). */
+  attempt?: number;
 }
+
+/**
+ * Resultado de una llamada en la que no se habló con el cliente, como los "call outcomes" de los CRM
+ * (No answer / Left voicemail). Una llamada con conversación se registra con «Hecho».
+ */
+export type CallResult = 'no-answer' | 'voicemail';
 
 export interface Activity {
   id: string;
@@ -403,6 +413,28 @@ export function activityLabel(type: ActivityType): string {
 export type ProspectAction = 'completed' | 'no-answer' | 'discarded';
 
 /** Una entrada del registro `prospecting/{id}`: no se edita ni se borra. */
+/** Lo que se hace con una tarea de la agenda sin hacerla: posponerla o descartarla. */
+export type AgendaAction = 'snoozed' | 'discarded';
+
+/**
+ * Una entrada del registro `agendaLog/{id}`: Posponer y Descartar no dejan otro rastro, y sin él
+ * Mi actividad no podría contarlos. No se edita; su autor solo la borra al deshacer (unos minutos).
+ */
+export interface AgendaEntry {
+  id: string;
+  action: AgendaAction;
+  followupId: string;
+  leadId: string;
+  /** Nombre del negocio cuando se hizo. */
+  name: string;
+  channel: ContactChannel;
+  /** Fecha que tenía y, al posponer, la nueva. */
+  from: Date | null;
+  to: Date | null;
+  by: string;
+  at: Date | null;
+}
+
 export interface ProspectEntry {
   id: string;
   contactId: string;

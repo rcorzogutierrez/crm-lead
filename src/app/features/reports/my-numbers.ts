@@ -129,17 +129,18 @@ export class MyNumbersView {
   private readonly work = resource({
     params: () => ({ uid: this.auth.uid(), start: this.range().start, end: this.range().end }),
     loader: async ({ params: p }) => {
-      const [followups, prospecting] = await Promise.all([
+      const [followups, prospecting, agenda] = await Promise.all([
         this.followUps.completedBetween(p.uid, p.start, p.end),
         this.prospecting.between(p.uid, p.start, p.end),
+        this.followUps.agendaBetween(p.uid, p.start, p.end),
       ]);
-      return { followups, prospecting };
+      return { followups, prospecting, agenda };
     },
   });
   protected readonly workLoading = computed(() => this.work.isLoading() || this.leads.loading());
   protected readonly workError = computed(() => (this.work.error() ? firestoreErrorMessage(this.work.error()) : ''));
   protected readonly workItems = computed(() => {
-    const w = this.work.hasValue() ? this.work.value() : { followups: [], prospecting: [] };
+    const w = this.work.hasValue() ? this.work.value() : { followups: [], prospecting: [], agenda: [] };
     return workItems({ ...w, leads: this.leads.leads() }, this.range(), this.auth.uid());
   });
 

@@ -1505,3 +1505,83 @@ describe('Registro de las colas del listado (prospecting)', () => {
     await assertFails(deleteDoc(doc(db(ANA), 'prospecting/l')));
   });
 });
+
+describe('Agenda: «No contestó», Posponer y Descartar', () => {
+  const due = Timestamp.fromDate(new Date('2026-11-01T10:00:00Z'));
+  const later = Timestamp.fromDate(new Date('2026-11-01T12:00:00Z'));
+  const log = (by: string, extra: Record<string, unknown> = {}) => ({
+    action: 'snoozed',
+    followupId: 'f-luis',
+    leadId: 'luis-1',
+    name: 'Cliente · Empresa',
+    channel: 'call',
+    from: due,
+    to: later,
+    by,
+    at: serverTimestamp(),
+    ...extra,
+  });
+
+  it('«No contestó»: el vendedor cierra su llamada con el resultado, la anota y programa el siguiente intento; y lo deshace', async () => {
+    const fs = db(LUIS);
+    const batch = writeBatch(fs);
+    batch.update(doc(fs, 'followups/f-luis'), {
+      status: 'done', outcome: 'No contestó (intento 1).', result: 'no-answer', completedAt: serverTimestamp(), completedBy: LUIS,
+    });
+    batch.set(doc(fs, 'leads/luis-1/activities/na'), { type: 'call', body: 'No contestó (intento 1).', result: 'no-answer', createdBy: LUIS, createdAt: serverTimestamp() });
+    batch.set(doc(fs, 'followups/f-next'), { ...followUp('luis-1', LUIS), dueAt: later, attempt: 1, createdAt: serverTimestamp() });
+    batch.update(doc(fs, 'leads/luis-1'), { nextFollowUpAt: later, updatedAt: serverTimestamp() });
+    await assertSucceeds(batch.commit());
+
+    const undo = writeBatch(fs);
+    undo.update(doc(fs, 'followups/f-luis'), {
+      status: 'pending', dueAt: due, outcome: deleteField(), result: deleteField(), completedAt: deleteField(), completedBy: deleteField(),
+    });
+    undo.delete(doc(fs, 'leads/luis-1/activities/na'));
+    undo.delete(doc(fs, 'followups/f-next'));
+    undo.update(doc(fs, 'leads/luis-1'), { nextFollowUpAt: due, updatedAt: serverTimestamp() });
+    await assertSucceeds(undo.commit());
+  });
+
+  it('Posponer y Descartar dejan su entrada en el mismo lote', async () => {
+    const fs = db(LUIS);
+    const batch = writeBatch(fs);
+    batch.update(doc(fs, 'followups/f-luis'), { dueAt: later });
+    batch.update(doc(fs, 'leads/luis-1'), { nextFollowUpAt: later, updatedAt: serverTimestamp() });
+    batch.set(doc(fs, 'agendaLog/s1'), log(LUIS));
+    await assertSucceeds(batch.commit());
+    await assertSucceeds(setDoc(doc(fs, 'agendaLog/d1'), log(LUIS, { action: 'discarded', to: null })));
+  });
+
+  it('nada más que eso: ni otra acción, ni campos de más, ni de otro, ni de un negocio ajeno o un follow-up inexistente', async () => {
+    const fs = db(LUIS);
+    await assertFails(setDoc(doc(fs, 'agendaLog/a'), log(LUIS, { action: 'done' })));
+    await assertFails(setDoc(doc(fs, 'agendaLog/b'), log(LUIS, { extra: 1 })));
+    await assertFails(setDoc(doc(fs, 'agendaLog/c'), log(PEDRO)));
+    await assertFails(setDoc(doc(fs, 'agendaLog/d'), log(LUIS, { at: Timestamp.now() })));
+    await assertFails(setDoc(doc(fs, 'agendaLog/e'), log(LUIS, { leadId: 'pedro-1', followupId: 'f-pedro' })));
+    await assertFails(setDoc(doc(fs, 'agendaLog/f'), log(LUIS, { followupId: 'nada' })));
+    await assertFails(setDoc(doc(db(STRANGER), 'agendaLog/g'), log(STRANGER)));
+  });
+
+  it('no se edita; su autor la borra al deshacer (10 min), nadie más y nunca después', async () => {
+    await seed({
+      'agendaLog/reciente': { ...log(LUIS), at: Timestamp.now() },
+      'agendaLog/vieja': { ...log(LUIS), at: Timestamp.fromDate(new Date(Date.now() - 11 * 60_000)) },
+    });
+    await assertFails(updateDoc(doc(db(LUIS), 'agendaLog/reciente'), { to: due }));
+    await assertFails(deleteDoc(doc(db(ANA), 'agendaLog/reciente')));
+    await assertFails(deleteDoc(doc(db(LUIS), 'agendaLog/vieja')));
+    await assertSucceeds(deleteDoc(doc(db(LUIS), 'agendaLog/reciente')));
+  });
+
+  it('el vendedor lee solo lo suyo; el admin, todo', async () => {
+    await seed({
+      'agendaLog/l': { ...log(LUIS), at: Timestamp.now() },
+      'agendaLog/p': { ...log(PEDRO, { leadId: 'pedro-1', followupId: 'f-pedro' }), at: Timestamp.now() },
+    });
+    await assertSucceeds(getDocs(query(collection(db(LUIS), 'agendaLog'), where('by', '==', LUIS))));
+    await assertFails(getDoc(doc(db(LUIS), 'agendaLog/p')));
+    await assertSucceeds(getDocs(query(collection(db(ANA), 'agendaLog'))));
+  });
+});

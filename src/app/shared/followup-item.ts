@@ -7,6 +7,7 @@ import {
   LucideInfo,
   LucideMessageCircle,
   LucidePhone,
+  LucidePhoneMissed,
   LucideShieldBan,
   LucideX,
 } from '@lucide/angular';
@@ -29,7 +30,7 @@ import { UnsavedChanges } from '../core/unsaved-changes';
 import { PhonePipe } from './phone-pipe';
 import { SpamConfirm } from './spam-confirm';
 
-type Mode = 'idle' | 'complete' | 'snooze' | 'details' | 'spam';
+type Mode = 'idle' | 'complete' | 'snooze' | 'details' | 'spam' | 'noAnswer';
 /** Atajos de "Posponer": en minutos u horas desde ahora, o a un día (a las 9). */
 type SnoozePreset = 'in15m' | 'in1h' | 'in2h' | 'tomorrow' | 'in3' | 'nextWeek';
 
@@ -39,7 +40,7 @@ type SnoozePreset = 'in15m' | 'in1h' | 'in2h' | 'tomorrow' | 'in3' | 'nextWeek';
  */
 @Component({
   selector: 'app-followup-item',
-  imports: [PhonePipe, SpamConfirm, RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideCheck, LucideInfo, LucideCalendarClock, LucidePhone, LucideMessageCircle, LucideShieldBan, LucideX],
+  imports: [PhonePipe, SpamConfirm, RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideCheck, LucideInfo, LucideCalendarClock, LucidePhone, LucidePhoneMissed, LucideMessageCircle, LucideShieldBan, LucideX],
   templateUrl: './followup-item.html',
   host: { class: 'block' },
 })
@@ -70,6 +71,16 @@ export class FollowUpItem {
     { id: 'in3', label: 'when.in3' },
     { id: 'nextWeek', label: 'when.nextWeek' },
   ];
+  /** Cuándo volver a llamar tras «No contestó»: los mismos atajos que Posponer, sin los 15 minutos. */
+  protected readonly retryPresets = this.snoozePresets.filter((p) => p.id !== 'in15m');
+  /** «No contestó» con «Le dejé un mensaje de voz» marcado (el resultado pasa a buzón de voz). */
+  protected readonly voicemail = signal(false);
+  /** "Otra hora" abierto en «No contestó». */
+  protected readonly retryExact = signal<string | null>(null);
+  /** «No contestó» solo en las tareas de llamada. */
+  protected readonly canNoAnswer = computed(() => this.fu().channel === 'call');
+  /** Número de este intento si no contesta (1.º, 2.º…). */
+  protected readonly nextAttempt = computed(() => (this.fu().attempt ?? 0) + 1);
   /** "Otra hora" abierto: fecha y hora exactas para posponer (valor de datetime-local). */
   protected readonly snoozeExact = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -107,6 +118,10 @@ export class FollowUpItem {
   protected open(mode: Mode): void {
     this.mode.set(this.mode() === mode ? 'idle' : mode);
     if (mode === 'snooze') this.snoozeExact.set(null);
+    if (mode === 'noAnswer') {
+      this.voicemail.set(false);
+      this.retryExact.set(null);
+    }
     if (mode === 'complete') {
       this.outcome.set('');
       this.nextChannel.set(this.fu().channel);
@@ -162,19 +177,13 @@ export class FollowUpItem {
 
   protected async snooze(preset: SnoozePreset | Date): Promise<void> {
     const now = new Date();
-    const at =
-      preset instanceof Date ? preset
-      : preset === 'in15m' ? inMinutes(15, now)
-      : preset === 'in1h' ? inMinutes(60, now)
-      : preset === 'in2h' ? inMinutes(120, now)
-      : presetDate(preset, now);
+    const at = this.presetAt(preset, now);
     this.busy.set(true);
     try {
       const fu = this.fu();
-      const original = fu.dueAt;
-      await this.followUps.reschedule(fu, at);
+      const entry = await this.followUps.reschedule(fu, at, true);
       this.toast.show(t('fu.rescheduled', { day: dueLabel(at, now), time: timeLabel(at) }), {
-        action: { label: t('common.undo'), run: () => this.toast.follow(this.followUps.reschedule(fu, original), t('common.undone')) },
+        action: { label: t('common.undo'), run: () => this.toast.follow(this.followUps.undoReschedule(fu, entry), t('common.undone')) },
       });
       this.mode.set('idle');
     } catch (err) {
@@ -182,6 +191,58 @@ export class FollowUpItem {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  protected closeNoAnswer(): void {
+    this.mode.set('idle');
+    this.focus(`#no-answer-btn-${this.fu().id}`);
+  }
+
+  /** Abre "Otra hora" de «No contestó» con la hora de ahora + 30 min. */
+  protected openRetryExact(): void {
+    this.retryExact.set(toLocalInput(inMinutes(30, new Date())));
+    this.focus(`#retry-at-${this.fu().id}`);
+  }
+
+  protected retryExactAt(): Date | null {
+    const v = this.retryExact();
+    const d = v ? new Date(v) : null;
+    return d && !Number.isNaN(d.getTime()) ? d : null;
+  }
+
+  /**
+   * «No contestó»: un toque en la hora guarda el intento en el historial (cuenta como llamada) y mueve la
+   * llamada a esa hora, con Deshacer en el aviso. Como el resultado de llamada de los CRM, sin escribir nada.
+   */
+  protected async noAnswer(preset: SnoozePreset | Date): Promise<void> {
+    if (this.busy()) return;
+    const now = new Date();
+    const at = this.presetAt(preset, now);
+    const fu = this.fu();
+    const result = this.voicemail() ? 'voicemail' : 'no-answer';
+    const when = { day: dueLabel(at, now), time: timeLabel(at) };
+    const n = this.nextAttempt();
+    const body = t(result === 'voicemail' ? 'fu.noAnswerVoicemailBody' : 'fu.noAnswerBody', { n, ...when });
+    this.busy.set(true);
+    try {
+      const undo = await this.followUps.noAnswer(fu, { dueAt: at, result, body });
+      this.toast.show(t('fu.noAnswerDone', { name: fu.leadName, ...when }), {
+        action: { label: t('common.undo'), run: () => this.toast.follow(this.followUps.undoNoAnswer(fu, undo), t('common.undone')) },
+      });
+      this.mode.set('idle');
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private presetAt(preset: SnoozePreset | Date, now: Date): Date {
+    return preset instanceof Date ? preset
+      : preset === 'in15m' ? inMinutes(15, now)
+      : preset === 'in1h' ? inMinutes(60, now)
+      : preset === 'in2h' ? inMinutes(120, now)
+      : presetDate(preset, now);
   }
 
   protected async cancel(): Promise<void> {

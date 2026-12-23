@@ -1,4 +1,4 @@
-import { FollowUp, Lead, ProspectEntry } from './models';
+import { AgendaEntry, FollowUp, Lead, ProspectEntry } from './models';
 import { customRange } from './reports';
 import { workByMember, workItems, workSummary } from './work-log';
 
@@ -56,7 +56,11 @@ describe('work-log', () => {
     const s = workSummary(workItems(src, range, 'u1'));
     expect(s).toEqual({
       followups: 1,
-      byChannel: [{ channel: 'call', count: 1 }],
+      contacted: 1,
+      missed: 0,
+      byChannel: [{ channel: 'call', count: 1, missed: 0 }],
+      snoozed: 0,
+      dropped: 0,
       deals: 1,
       interested: 1,
       noAnswer: 1,
@@ -72,5 +76,53 @@ describe('work-log', () => {
       ['u1', 5],
       ['u2', 2],
     ]);
+  });
+
+  describe('la agenda: sin contestar, pospuestos y descartados', () => {
+    const agenda = (p: Partial<AgendaEntry>): AgendaEntry => ({
+      id: 'g', action: 'snoozed', followupId: 'f', leadId: 'l', name: 'Dany · Food Giant', channel: 'call',
+      from: day(22, 11), to: day(22, 13), by: 'u1', at: day(22, 11), ...p,
+    });
+    const day22 = {
+      followups: [
+        fu({ id: 'a', completedAt: day(22, 9), outcome: 'Quiere precio' }),
+        fu({ id: 'm', completedAt: day(22, 11), result: 'no-answer', outcome: 'No contestó (intento 1)…' }),
+        fu({ id: 'v', completedAt: day(22, 12), result: 'voicemail' }),
+        fu({ id: 'w', completedAt: day(22, 13), channel: 'whatsapp' }),
+      ],
+      leads: [],
+      prospecting: [entry({ id: '1', at: day(22, 14) })],
+      agenda: [
+        agenda({ id: 's1' }),
+        agenda({ id: 's2', at: day(22, 15) }),
+        agenda({ id: 'd1', action: 'discarded', to: null, at: day(22, 16) }),
+        agenda({ id: 'x', at: day(21) }), // otro día
+      ],
+    };
+
+    it('una llamada sin contestar cuenta como llamada y como «no contesta», sin su texto automático', () => {
+      const items = workItems(day22, range);
+      expect(items.find((x) => x.id === 'f-m')).toMatchObject({ kind: 'missed', result: 'no-answer', note: undefined });
+      expect(items.find((x) => x.id === 'f-v')!.result).toBe('voicemail');
+      const s = workSummary(items);
+      expect(s.followups).toBe(4);
+      expect(s.contacted).toBe(2);
+      expect(s.missed).toBe(2);
+      expect(s.noAnswer).toBe(3); // 2 de la agenda + 1 de Por llamar
+      expect(s.byChannel).toEqual([
+        { channel: 'call', count: 3, missed: 2 },
+        { channel: 'whatsapp', count: 1, missed: 0 },
+      ]);
+    });
+
+    it('cuenta lo pospuesto y lo descartado del rango, sin contarlo como contacto', () => {
+      const items = workItems(day22, range);
+      expect(items.find((x) => x.id === 'a-s1')).toMatchObject({ kind: 'snoozed', to: day(22, 13), leadId: 'l' });
+      const s = workSummary(items);
+      expect(s.snoozed).toBe(2);
+      expect(s.dropped).toBe(1);
+      expect(s.contacted).toBe(2);
+      expect(s.total).toBe(8);
+    });
   });
 });
