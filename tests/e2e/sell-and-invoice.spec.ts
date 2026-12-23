@@ -49,7 +49,8 @@ test('crear un negocio, ganarlo y facturarlo', async ({ page }) => {
     .getByRole('button', { name: text('stage.won') })
     .click();
   await page.getByRole('button', { name: text('close.markWon') }).click();
-  await expect(page.getByRole('button', { name: text('stage.won') })).toHaveAttribute(
+  // `exact`: mientras se cierra el panel, «Marcar ganado» también contiene «Ganado».
+  await expect(page.getByRole('button', { name: text('stage.won'), exact: true })).toHaveAttribute(
     'aria-current',
     'step',
   );

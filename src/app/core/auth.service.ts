@@ -358,8 +358,12 @@ export class AuthService {
     for (let attempt = 0; ; attempt++) {
       try {
         await this.verifiedToken(user, attempt > 0);
-        await this.checkPlatformAdmin(user);
-        await this.ensureMembership(user);
+        // Las lecturas no dependen unas de otras: van a la vez (cada espera a la red se nota al entrar).
+        // El estado se fija al final, con la marca de super-admin ya leída (la usan los guards).
+        const [, next] = await Promise.all([this.checkPlatformAdmin(user), this.ensureMembership(user)]);
+        if (this._user() !== user) return;
+        if (next === 'pending' || next === 'choose') this.setStatus(next);
+        else if (next) this.watchMember(next.enter, user.uid);
         return;
       } catch (err) {
         if (this._user() !== user) return;
@@ -396,11 +400,18 @@ export class AuthService {
    * Busca en qué empresas está (fichas `tenants/{t}/members/{uid}`) y consume las invitaciones
    * (`tenants/{t}/invites/{email}`) de empresas donde aún no tiene ficha, aunque ya esté en otra.
    * Con una sola empresa entra en ella; con varias, en la última elegida en este navegador o,
-   * si no hay ninguna, pide elegir (`choose`).
+   * si no hay ninguna, pide elegir (`choose`). Devuelve la empresa en la que entrar, `pending`,
+   * `choose` o `null` si entretanto cambió la sesión; no fija el estado.
    */
-  private async ensureMembership(user: User): Promise<void> {
+  private async ensureMembership(user: User): Promise<{ enter: string } | 'pending' | 'choose' | null> {
     const email = (user.email ?? '').toLowerCase();
     const tenantOf = (ref: DocumentReference) => ref.parent.parent?.id ?? null;
+    // Fichas e invitaciones a la vez. El fallo de las invitaciones se decide después, cuando ya se
+    // sabe si tiene alguna empresa (no debe rechazar la espera de las fichas).
+    const invitesRead = getDocs(query(collectionGroup(this.db, 'invites'), where('email', '==', email))).then(
+      (snap) => ({ snap, err: null as unknown }),
+      (err: unknown) => ({ snap: null, err }),
+    );
     const mine = await getDocs(query(collectionGroup(this.db, 'members'), where('uid', '==', user.uid)));
     // Sin red, la consulta responde con la copia guardada en este equipo. Si ahí no hay nada, no
     // sabemos si está en alguna empresa: es un fallo de conexión, no "falta tu invitación".
@@ -413,13 +424,11 @@ export class AuthService {
 
     // Sin ninguna empresa, un fallo al leer no es "sin invitación": que lo reintente checkMembership.
     // Con alguna ya, una invitación que no se pudo consumir espera a la próxima entrada.
-    const invites = await getDocs(query(collectionGroup(this.db, 'invites'), where('email', '==', email))).catch(
-      (err) => {
-        if (!options.length) throw err;
-        console.error(err);
-        return null;
-      },
-    );
+    const { snap: invites, err: invitesErr } = await invitesRead;
+    if (invitesErr) {
+      if (!options.length) throw invitesErr;
+      console.error(invitesErr);
+    }
     for (const invite of invites?.docs ?? []) {
       // Una invitación de una empresa donde ya tiene ficha (sin acceso) no le devuelve el acceso.
       const t = tenantOf(invite.ref);
@@ -454,15 +463,14 @@ export class AuthService {
       }),
     );
     // Si entretanto cerró sesión o entró otra cuenta, esta comprobación ya no vale.
-    if (this._user() !== user) return;
+    if (this._user() !== user) return null;
     const list = found
       .filter((t): t is MyTenant => !!t)
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
     this._tenants.set(list);
     if (!list.length) {
       this._suspended.set(options.length > 0);
-      this.setStatus('pending');
-      return;
+      return 'pending';
     }
     let saved: string | null = null;
     try {
@@ -471,8 +479,7 @@ export class AuthService {
       // Sin localStorage: con varias empresas, se elige al entrar.
     }
     const pick = list.length === 1 ? list[0].id : list.find((t) => t.id === saved)?.id;
-    if (pick) this.watchMember(pick, user.uid);
-    else this.setStatus('choose');
+    return pick ? { enter: pick } : 'choose';
   }
 
   /**
