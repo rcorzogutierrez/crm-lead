@@ -131,17 +131,18 @@ export class WeekReportView {
   private readonly work = resource({
     params: () => ({ start: this.range().start, end: this.range().end }),
     loader: async ({ params: p }) => {
-      const [followups, prospecting] = await Promise.all([
+      const [followups, prospecting, agenda] = await Promise.all([
         this.followUps.completedBetween(null, p.start, p.end),
         this.prospecting.between(null, p.start, p.end),
+        this.followUps.agendaBetween(null, p.start, p.end),
       ]);
-      return { followups, prospecting };
+      return { followups, prospecting, agenda };
     },
   });
   protected readonly workLoading = this.work.isLoading;
   protected readonly workError = computed(() => (this.work.error() ? firestoreErrorMessage(this.work.error()) : ''));
   protected readonly team = computed(() => {
-    const w = this.work.hasValue() ? this.work.value() : { followups: [], prospecting: [] };
+    const w = this.work.hasValue() ? this.work.value() : { followups: [], prospecting: [], agenda: [] };
     return workByMember(workItems({ ...w, leads: this.leads.leads() }, this.range())).map((r) => ({
       ...r,
       name: this.members.name(r.uid),

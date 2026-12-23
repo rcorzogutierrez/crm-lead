@@ -459,7 +459,9 @@ export class LeadDetail {
         await this.followUps.complete(due, { outcome: body, channel: this.logType() as ContactChannel });
         this.toast.show(t('detail.loggedDone'));
       } else {
-        await this.activitiesService.log(this.id(), this.logType(), body);
+        const lead = this.lead();
+        const name = lead ? (lead.company ? `${lead.name} · ${lead.company}` : lead.name) : '';
+        await this.activitiesService.log(this.id(), this.logType(), body, name);
         this.toast.show(t('detail.logged'));
       }
       this.logBody.set('');

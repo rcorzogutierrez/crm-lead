@@ -1,25 +1,48 @@
 import { Component, computed, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideBan, LucideClipboardCheck, LucideDynamicIcon, LucidePhoneMissed, LucideSparkles, LucideThumbsUp } from '@lucide/angular';
-import { dayDiff, startOfDay, timeLabel } from '../../core/dates';
+import {
+  LucideBan,
+  LucideCalendarClock,
+  LucideCalendarX,
+  LucideClipboardCheck,
+  LucideDynamicIcon,
+  LucidePhoneMissed,
+  LucideSparkles,
+  LucideStickyNote,
+  LucideThumbsUp,
+} from '@lucide/angular';
+import { dayDiff, dueLabel, startOfDay, timeLabel } from '../../core/dates';
 import { I18nKey, intlLocale, t } from '../../core/i18n/i18n';
 import { channelLabel } from '../../core/models';
 import { WorkItem, WorkKind, WorkSummary, workSummary } from '../../core/work-log';
 import { ChannelIcon } from '../../shared/channel-icon';
 
-type Filter = 'all' | WorkKind;
+type Filter = 'all' | Exclude<WorkKind, 'missed'>;
 
 /** Etiqueta del filtro (plural) y de cada renglón (singular). */
-const KINDS: readonly { id: WorkKind; filter: I18nKey; row: I18nKey }[] = [
-  { id: 'followup', filter: 'work.f.followup', row: 'work.k.followup' },
+type FilterKind = Exclude<WorkKind, 'missed'>;
+
+/**
+ * Filtros en el orden del trabajo del día. «No contesta» junta las llamadas de la agenda sin contestar
+ * (`missed`) con las de Por llamar, así que no tiene filtro propio.
+ */
+const KINDS: readonly { id: FilterKind; filter: I18nKey; row: I18nKey }[] = [
+  { id: 'followup', filter: 'work.f.contacted', row: 'work.k.followup' },
+  { id: 'no-answer', filter: 'work.f.noAnswer', row: 'work.k.noAnswer' },
+  { id: 'snoozed', filter: 'work.f.snoozed', row: 'work.k.snoozed' },
+  { id: 'note', filter: 'work.f.note', row: 'work.k.note' },
   { id: 'deal', filter: 'work.f.deal', row: 'work.k.deal' },
   { id: 'interested', filter: 'work.f.interested', row: 'work.k.interested' },
-  { id: 'no-answer', filter: 'work.f.noAnswer', row: 'work.k.noAnswer' },
   { id: 'discarded', filter: 'work.f.discarded', row: 'work.k.discarded' },
   { id: 'completed', filter: 'work.f.completed', row: 'work.k.completed' },
+  { id: 'dropped', filter: 'work.f.dropped', row: 'work.k.dropped' },
 ];
 
 const ICONS = {
+  missed: LucidePhoneMissed,
+  snoozed: LucideCalendarClock,
+  dropped: LucideCalendarX,
+  note: LucideStickyNote,
   deal: LucideSparkles,
   interested: LucideThumbsUp,
   'no-answer': LucidePhoneMissed,
@@ -35,7 +58,13 @@ function countOf(s: WorkSummary, k: Filter): number {
     case 'all':
       return s.total;
     case 'followup':
-      return s.followups;
+      return s.contacted;
+    case 'snoozed':
+      return s.snoozed;
+    case 'dropped':
+      return s.dropped;
+    case 'note':
+      return s.notes;
     case 'deal':
       return s.deals;
     case 'interested':
@@ -85,7 +114,9 @@ export class WorkLog {
 
   private readonly filtered = computed(() => {
     const f = this.filter();
-    return f === 'all' ? this.items() : this.items().filter((x) => x.kind === f);
+    if (f === 'all') return this.items();
+    if (f === 'no-answer') return this.items().filter((x) => x.kind === 'no-answer' || x.kind === 'missed');
+    return this.items().filter((x) => x.kind === f);
   });
   protected readonly more = computed(() => Math.max(0, this.filtered().length - this.shown()));
 
@@ -109,13 +140,22 @@ export class WorkLog {
 
   protected readonly channels = computed(() =>
     this.summary()
-      .byChannel.map((c) => `${channelLabel(c.channel)} ${c.count}`)
+      .byChannel.map((c) => `${channelLabel(c.channel)} ${c.count}` + (c.missed ? ` (${t('work.missedN', { n: c.missed })})` : ''))
       .join(' · '),
   );
 
   protected rowLabel(x: WorkItem): string {
     if (x.kind === 'followup') return channelLabel(x.channel ?? 'task');
+    if (x.kind === 'missed') return t('work.k.noAnswer');
     return t(KINDS.find((k) => k.id === x.kind)!.row);
+  }
+
+  /** Lo que se dice al lado del nombre: lo apuntado, o qué tarea era y a cuándo pasó. */
+  protected detail(x: WorkItem): string {
+    if (x.kind === 'missed') return x.result === 'voicemail' ? t('work.missedVoicemail') : t('work.missedCall');
+    if (x.kind === 'snoozed' && x.to) return t('work.snoozedTo', { channel: channelLabel(x.channel ?? 'task'), day: dueLabel(x.to, x.at), time: timeLabel(x.to) });
+    if (x.kind === 'dropped') return channelLabel(x.channel ?? 'task');
+    return x.note ?? '';
   }
 
   protected link(x: WorkItem): string[] | null {

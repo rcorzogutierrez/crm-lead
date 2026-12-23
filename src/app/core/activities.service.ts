@@ -20,6 +20,8 @@ function mapActivity(id: string, d: DocumentData): Activity {
 }
 
 const CONTACT_TYPES: ActivityType[] = ['call', 'whatsapp', 'email', 'meeting'];
+/** Lo que se registra a mano en la ficha y cuenta en Mi actividad. */
+const LOGGED_TYPES: ActivityType[] = [...CONTACT_TYPES, 'note'];
 
 /** Historial de interacciones de un lead. */
 @Service()
@@ -52,7 +54,12 @@ export class ActivitiesService {
   }
 
   /** Registra una interacción. Si es un contacto, actualiza la fecha de último contacto (en el mismo batch). */
-  async log(leadId: string, type: ActivityType, body: string): Promise<void> {
+  /**
+   * Registra en el historial una llamada, mensaje, reunión o nota sin tarea previa, y deja su entrada
+   * en el registro de la agenda (`agendaLog`, acción `logged`) para que cuente en Mi actividad.
+   * `name`: el negocio ("Dany · Food Giant Market"), por si luego cambia.
+   */
+  async log(leadId: string, type: ActivityType, body: string, name: string): Promise<void> {
     const batch = writeBatch(this.db);
     batch.set(doc(this.tenant.col('leads', leadId, 'activities')), {
       type,
@@ -60,6 +67,20 @@ export class ActivitiesService {
       createdBy: this.auth.uid(),
       createdAt: serverTimestamp(),
     });
+    if (LOGGED_TYPES.includes(type)) {
+      batch.set(doc(this.tenant.col('agendaLog')), {
+        action: 'logged',
+        followupId: '',
+        leadId,
+        name: name.slice(0, 300),
+        channel: type,
+        body: body.trim().slice(0, 300),
+        from: serverTimestamp(),
+        to: null,
+        by: this.auth.uid(),
+        at: serverTimestamp(),
+      });
+    }
     const patch: Record<string, unknown> = { updatedAt: serverTimestamp() };
     if (CONTACT_TYPES.includes(type)) patch['lastContactAt'] = serverTimestamp();
     batch.update(this.tenant.doc('leads', leadId), patch);

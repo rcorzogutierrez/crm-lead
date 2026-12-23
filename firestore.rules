@@ -749,6 +749,35 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      // ---- Registro de la agenda (Posponer, Descartar y lo registrado en la ficha) ----
+      // Se escribe en el mismo lote que el cambio del follow-up o la entrada del historial, para que
+      // cuente en Mi actividad. Nadie lo edita; su autor solo lo borra al deshacer, en 10 minutos.
+      match /agendaLog/{entryId} {
+        allow read: if isAdmin() || (isMember() && resource.data.by == request.auth.uid);
+        allow create: if isMember()
+          && request.resource.data.keys().hasOnly(['action', 'followupId', 'leadId', 'name', 'channel', 'body', 'from', 'to', 'by', 'at'])
+          && isString(request.resource.data.leadId, 200)
+          && canSeeLead(request.resource.data.leadId)
+          && isString(request.resource.data.name, 300)
+          && isString(request.resource.data.body, 300)
+          && (
+            (request.resource.data.action in ['snoozed', 'discarded']
+              && isString(request.resource.data.followupId, 200)
+              && exists(/databases/$(database)/documents/tenants/$(t)/followups/$(request.resource.data.followupId))
+              && request.resource.data.channel in followUpChannels())
+            || (request.resource.data.action == 'logged'
+              && request.resource.data.followupId == ''
+              && request.resource.data.channel in ['call', 'whatsapp', 'email', 'meeting', 'note'])
+          )
+          && request.resource.data.from is timestamp
+          && (request.resource.data.to == null || request.resource.data.to is timestamp)
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.at == request.time;
+        allow update: if false;
+        allow delete: if isMember() && resource.data.by == request.auth.uid
+          && request.time < resource.data.at + duration.value(10, 'm');
+      }
+
       // ---- Sitios web (entrada de leads) ----
       // Una clave por sitio. El admin la crea con el hash SHA-256 del secreto (el secreto nunca se
       // guarda) y cambia nombre, dominio, responsable o la desactiva. La función `intake` (Admin
