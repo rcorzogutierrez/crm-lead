@@ -132,6 +132,7 @@ export class LeadDetail {
 
   protected readonly lead = computed(() => this.leadsService.byId().get(this.id()));
   protected readonly loading = this.leadsService.loading;
+  protected readonly loadError = this.leadsService.error;
   protected readonly pending = computed(() => this.followUps.pending().filter((f) => f.leadId === this.id()));
   /** Venta ganada y quien mira no es admin: no se reabre ni se borra. */
   protected readonly locked = computed(() => {
@@ -261,6 +262,7 @@ export class LeadDetail {
   private readonly activitiesQuery = signal<LiveQuery<Activity> | null>(null);
   protected readonly activities = computed(() => this.activitiesQuery()?.data() ?? []);
   protected readonly activitiesLoading = computed(() => this.activitiesQuery()?.loading() ?? true);
+  protected readonly activitiesError = computed(() => this.activitiesQuery()?.error() ?? null);
 
   // Registro de actividad
   protected readonly logType = signal<ActivityType>('note');

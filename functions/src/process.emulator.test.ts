@@ -2,7 +2,7 @@ import { deleteApp, initializeApp } from 'firebase-admin/app';
 import { Firestore, Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { RATE_LIMIT, sha256Hex, validatePayload } from './intake-core';
-import { processIntake } from './process';
+import { processIntake, recordRejection } from './process';
 
 // Prueba `processIntake` contra el emulador de Firestore (`npm run test:emulator`).
 // Empresa acme: ana (admin), luis y pedro (vendedores), inés (desactivada).
@@ -147,5 +147,26 @@ describe('processIntake', () => {
   it('corta con 429 al pasar el límite por minuto', async () => {
     await base().collection('intakeKeys').doc('web').update({ windowStart: Timestamp.now(), windowCount: RATE_LIMIT });
     await expect(processIntake(db, T, 'web', SECRET, form())).rejects.toMatchObject({ status: 429 });
+  });
+});
+
+describe('recordRejection', () => {
+  const key = () => base().collection('intakeKeys').doc('web');
+
+  it('anota el rechazo en la clave, para que el admin lo vea en Sitios web', async () => {
+    expect(await recordRejection(db, T, 'web', SECRET, 'invalid:contact')).toBe(true);
+    expect(await recordRejection(db, T, 'web', SECRET, 'invalid:email')).toBe(true);
+    const d = (await key().get()).data()!;
+    expect(d['rejectedCount']).toBe(2);
+    expect(d['lastRejectedError']).toBe('invalid:email');
+    expect(d['lastRejectedAt']).toBeInstanceOf(Timestamp);
+  });
+
+  it('no anota nada con secreto incorrecto, clave desactivada o inexistente', async () => {
+    expect(await recordRejection(db, T, 'web', 'otro-'.repeat(9), 'invalid:name')).toBe(false);
+    expect(await recordRejection(db, T, 'nada', SECRET, 'invalid:name')).toBe(false);
+    await key().update({ active: false });
+    expect(await recordRejection(db, T, 'web', SECRET, 'invalid:name')).toBe(false);
+    expect((await key().get()).data()!['rejectedCount']).toBeUndefined();
   });
 });

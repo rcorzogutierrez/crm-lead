@@ -370,7 +370,7 @@ export class AuthService {
           continue;
         }
         console.error(err);
-        this._error.set('auth.err.verify');
+        this._error.set((err as { code?: string })?.code === 'unavailable' ? 'auth.err.network' : 'auth.err.verify');
         this.setStatus('pending');
         return;
       }
@@ -402,6 +402,9 @@ export class AuthService {
     const email = (user.email ?? '').toLowerCase();
     const tenantOf = (ref: DocumentReference) => ref.parent.parent?.id ?? null;
     const mine = await getDocs(query(collectionGroup(this.db, 'members'), where('uid', '==', user.uid)));
+    // Sin red, la consulta responde con la copia guardada en este equipo. Si ahí no hay nada, no
+    // sabemos si está en alguna empresa: es un fallo de conexión, no "falta tu invitación".
+    if (mine.empty && mine.metadata.fromCache) throw offlineError();
     const known = mine.docs.map((d) => tenantOf(d.ref)).filter((t): t is string => !!t);
     const options = mine.docs
       .filter((d) => d.data()['active'] === true)
@@ -441,11 +444,12 @@ export class AuthService {
       options.push(t);
     }
 
-    // Nombre de cada empresa; las suspendidas no se ofrecen.
+    // Nombre de cada empresa; las suspendidas no se ofrecen. Sus miembros siempre pueden leerla
+    // (también suspendida): si la lectura falla es la red, y no debe parecer una empresa suspendida.
     const found = await Promise.all(
       options.map(async (id) => {
-        const snap = await getDoc(doc(this.db, 'tenants', id)).catch(() => null);
-        const data = snap?.data();
+        const snap = await getDoc(doc(this.db, 'tenants', id));
+        const data = snap.data();
         return data?.['active'] === true ? { id, name: String(data['name'] ?? '') } : null;
       }),
     );
@@ -554,6 +558,19 @@ export class AuthService {
       this.tenant.set(null);
       this.setStatus('pending');
     };
+    // Las reglas niegan la lectura cuando su ficha ya no existe: perdió el acceso. Cualquier otro
+    // fallo (red, servidor) no dice nada de su acceso: se avisa en vez de mandarlo a "falta tu invitación".
+    const listenError = (err: unknown) => {
+      console.error(err);
+      if ((err as { code?: string })?.code === 'permission-denied') {
+        lost();
+        return;
+      }
+      this._member.set(null);
+      this.tenant.set(null);
+      this._error.set('auth.err.network');
+      this.setStatus('pending');
+    };
     const stopMember = onSnapshot(
       doc(this.db, 'tenants', tenantId, 'members', uid),
       (snap) => {
@@ -573,7 +590,7 @@ export class AuthService {
         };
         apply();
       },
-      () => lost(),
+      (err) => listenError(err),
     );
     const stopTenant = onSnapshot(
       doc(this.db, 'tenants', tenantId),
@@ -582,11 +599,16 @@ export class AuthService {
         tenant = { name: data?.['name'] ?? '', active: data?.['active'] === true };
         apply();
       },
-      () => lost(),
+      (err) => listenError(err),
     );
     this.stopMember = () => {
       stopMember();
       stopTenant();
     };
   }
+}
+
+/** Error con el mismo código que da Firestore sin conexión (`unavailable`). */
+function offlineError(): Error & { code: string } {
+  return Object.assign(new Error('Sin conexión: no se pudo comprobar el acceso'), { code: 'unavailable' });
 }

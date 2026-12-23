@@ -197,6 +197,13 @@
                 @if (assigneeGone(s)) {
                   <p class="mt-0.5 text-xs font-medium text-ribbon">{{ t('sites.assigneeGone', { name: assigneeName(s) }) }}</p>
                 }
+                <!-- Un envío rechazado es un lead que no entró: el formulario del sitio puede haber cambiado -->
+                @if (rejected(s); as rej) {
+                  <p class="mt-0.5 flex min-w-0 items-start gap-1 text-xs font-medium text-ribbon">
+                    <svg lucideTriangleAlert [size]="12" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
+                    <span>{{ rej }}</span>
+                  </p>
+                }
               </div>
               <div class="flex w-full flex-wrap items-center gap-2 pl-11 sm:w-auto sm:pl-0">
                 <label class="sr-only" [for]="'site-who-' + s.id">{{ t('sites.assigneeOf', { site: s.name }) }}</label>

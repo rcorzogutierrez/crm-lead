@@ -12,7 +12,11 @@ import { LangSwitch } from '../../shared/lang-switch';
     <div class="relative flex min-h-dvh items-center justify-center px-6 py-16">
       <app-lang-switch class="absolute top-4 right-4" />
       <div class="w-full max-w-md">
-        @if (auth.suspended()) {
+        @if (auth.error(); as err) {
+          <!-- No se pudo comprobar el acceso (red o servidor): no es "falta tu invitación" ni "suspendida" -->
+          <h1 class="page-title">{{ t('pending.errorTitle') }}</h1>
+          <p class="mt-3 text-ink-2" role="alert">{{ t(err) }} {{ t('pending.errorBody') }}</p>
+        } @else if (auth.suspended()) {
           <h1 class="page-title">{{ t('pending.suspendedTitle') }}</h1>
           <p class="mt-3 text-ink-2">{{ t('pending.suspendedBody') }}</p>
         } @else {
@@ -23,7 +27,9 @@ import { LangSwitch } from '../../shared/lang-switch';
           </p>
         }
         <div class="mt-8 flex flex-wrap gap-2">
-          @if (!auth.suspended()) {
+          @if (auth.error()) {
+            <button type="button" class="btn-primary" [disabled]="checking()" (click)="recheck()">{{ checking() ? t('pending.checking') : t('pending.retry') }}</button>
+          } @else if (!auth.suspended()) {
             <button type="button" class="btn-primary" [disabled]="checking()" (click)="recheck()">{{ checking() ? t('pending.checking') : t('pending.recheck') }}</button>
           }
           @if (auth.platformAdmin()) {

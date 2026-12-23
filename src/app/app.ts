@@ -1,15 +1,16 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { LucideRefreshCw, LucideX } from '@lucide/angular';
+import { LucideRefreshCw, LucideWifiOff, LucideX } from '@lucide/angular';
 import { AppVersionService } from './core/app-version';
 import { t } from './core/i18n/i18n';
 import { IdleService } from './core/idle.service';
+import { NetworkService } from './core/network';
 import { ToastService } from './core/toast.service';
 import { UnsavedChanges } from './core/unsaved-changes';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, LucideRefreshCw, LucideX],
+  imports: [RouterOutlet, LucideRefreshCw, LucideWifiOff, LucideX],
   template: `
     <router-outlet />
     <div
@@ -17,6 +18,17 @@ import { UnsavedChanges } from './core/unsaved-changes';
       aria-live="polite"
       role="status"
     >
+      <!-- Sin red: lo que se ve es la copia guardada en este equipo y lo que se guarde espera a la conexión.
+           Se queda mientras dure; no se cierra, porque cerrarlo no devuelve la red. -->
+      @if (!network.online()) {
+        <div class="toast pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-lg bg-ink py-3 pr-4 pl-4 text-sm text-white shadow-lift">
+          <svg lucideWifiOff [size]="18" class="mt-0.5 shrink-0 text-highlight" aria-hidden="true"></svg>
+          <p class="flex-1">
+            <span class="block font-bold">{{ t('network.offlineTitle') }}</span>
+            <span class="block text-white/75">{{ t('network.offlineBody') }}</span>
+          </p>
+        </div>
+      }
       <!-- Versión nueva publicada: se queda hasta que se actualiza o se pospone (no compite con el aviso de inactividad) -->
       @if (version.available() && idle.remaining() === null) {
         <div class="toast pointer-events-auto flex w-full max-w-md flex-wrap items-start gap-x-3 gap-y-2 rounded-lg bg-ink py-3 pr-2.5 pl-4 text-sm text-white shadow-lift">
@@ -64,6 +76,7 @@ export class App {
   protected readonly version = inject(AppVersionService);
   protected readonly unsaved = inject(UnsavedChanges).any;
   protected readonly idle = inject(IdleService);
+  protected readonly network = inject(NetworkService);
   protected readonly t = t;
 
   constructor() {

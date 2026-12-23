@@ -397,6 +397,10 @@
                 }
               </div>
             } @else {
+              <!-- Si no se pudo leer, se dice: un historial vacío haría creer que no hubo nada -->
+              @if (activitiesError(); as err) {
+                <p class="px-4 py-3 text-sm text-ribbon" role="alert">{{ err }}</p>
+              }
               <ol class="journal">
                 @for (a of activities(); track a.id) {
                   <li class="flex border-b border-rule last:border-b-0">
@@ -437,7 +441,9 @@
                     </div>
                   </li>
                 } @empty {
-                  <li><app-empty-state [title]="t('detail.noHistory')">{{ t('detail.noHistoryBody') }}</app-empty-state></li>
+                  @if (!activitiesError()) {
+                    <li><app-empty-state [title]="t('detail.noHistory')">{{ t('detail.noHistoryBody') }}</app-empty-state></li>
+                  }
                 }
               </ol>
             }
@@ -545,6 +551,9 @@
         }
       </aside>
     </div>
+  } @else if (loadError(); as err) {
+    <!-- Falló la carga: no es lo mismo que "no existe" (podría parecer que lo borraron) -->
+    <p class="alert-error mt-6" role="alert">{{ err }}</p>
   } @else if (loading()) {
     <div class="mt-6 space-y-3" aria-hidden="true">
       <div class="h-10 w-72 animate-pulse rounded bg-sheet-2"></div>

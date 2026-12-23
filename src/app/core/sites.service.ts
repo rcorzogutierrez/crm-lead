@@ -26,6 +26,11 @@ export interface SiteKey {
   notifyEmails: string[];
   receivedCount: number;
   lastReceivedAt: Date | null;
+  /** Envíos rechazados (con la clave buena): esos leads no entraron. Los anota la función. */
+  rejectedCount: number;
+  lastRejectedAt: Date | null;
+  /** Código del último rechazo (`invalid:email`, `rate-limit`…). */
+  lastRejectedError: string;
   createdAt: Date | null;
 }
 
@@ -46,8 +51,41 @@ export function mapSite(id: string, d: DocumentData): SiteKey {
     notifyEmails: Array.isArray(d['notifyEmails']) ? d['notifyEmails'].filter((e: unknown) => typeof e === 'string') : [],
     receivedCount: typeof d['receivedCount'] === 'number' ? d['receivedCount'] : 0,
     lastReceivedAt: toDate(d['lastReceivedAt']),
+    rejectedCount: typeof d['rejectedCount'] === 'number' ? d['rejectedCount'] : 0,
+    lastRejectedAt: toDate(d['lastRejectedAt']),
+    lastRejectedError: typeof d['lastRejectedError'] === 'string' ? d['lastRejectedError'] : '',
     createdAt: toDate(d['createdAt']),
   };
+}
+
+/** Por qué se rechazó un envío, en palabras (los códigos son los de `functions/src/intake-core.ts`). */
+export function rejectionReason(code: string): string {
+  switch (code) {
+    case 'invalid:name':
+      return t('sites.rej.name');
+    case 'invalid:email':
+      return t('sites.rej.email');
+    case 'invalid:phone':
+      return t('sites.rej.phone');
+    case 'invalid:contact':
+      return t('sites.rej.contact');
+    case 'rate-limit':
+      return t('sites.rej.rate');
+    case 'no-assignee':
+      return t('sites.rej.assignee');
+    default:
+      return t('sites.rej.other', { code });
+  }
+}
+
+/**
+ * Aviso del sitio cuyo último envío se rechazó (después del último que entró): ese lead se
+ * perdió y el formulario puede haber cambiado. `null` si lo último que llegó entró bien.
+ */
+export function rejectionNotice(s: SiteKey, ago: (d: Date) => string): string | null {
+  const at = s.lastRejectedAt;
+  if (!at || (s.lastReceivedAt && s.lastReceivedAt >= at)) return null;
+  return t('sites.rejected', { when: ago(at), reason: rejectionReason(s.lastRejectedError) });
 }
 
 /** Correos adicionales que puede tener el aviso de un sitio (igual que en `firestore.rules`). */

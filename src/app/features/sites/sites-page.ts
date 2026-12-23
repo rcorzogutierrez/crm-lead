@@ -1,13 +1,13 @@
 import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
-import { LucideCopy, LucideGlobe, LucideKeyRound, LucideMail } from '@lucide/angular';
+import { LucideCopy, LucideGlobe, LucideKeyRound, LucideMail, LucideTriangleAlert } from '@lucide/angular';
 import { Clock } from '../../core/clock.service';
 import { agoLabel, fullLabel } from '../../core/dates';
 import { firestoreErrorMessage } from '../../core/firestore-utils';
 import { t } from '../../core/i18n/i18n';
 import { MembersService } from '../../core/members.service';
-import { MAX_NOTIFY_EMAILS, NewSite, SiteKey, SitesService, parseEmails } from '../../core/sites.service';
+import { MAX_NOTIFY_EMAILS, NewSite, SiteKey, SitesService, parseEmails, rejectionNotice } from '../../core/sites.service';
 import { ToastService } from '../../core/toast.service';
 import { EmptyState } from '../../shared/empty-state';
 import { SETTINGS_TABS, SectionTabs } from '../../shared/section-tabs';
@@ -25,7 +25,7 @@ interface Revealed {
  */
 @Component({
   selector: 'app-sites-page',
-  imports: [RouterLink, FormField, EmptyState, SectionTabs, LucideCopy, LucideGlobe, LucideKeyRound, LucideMail],
+  imports: [RouterLink, FormField, EmptyState, SectionTabs, LucideCopy, LucideGlobe, LucideKeyRound, LucideMail, LucideTriangleAlert],
   templateUrl: './sites-page.html',
 })
 export class SitesPage {
@@ -86,6 +86,11 @@ export class SitesPage {
         this.toast.error(firestoreErrorMessage(err));
       }
     });
+  }
+
+  /** El último envío del sitio se rechazó (ese lead no entró), o null. */
+  protected rejected(s: SiteKey): string | null {
+    return rejectionNotice(s, (d) => agoLabel(d, this.clock.now()));
   }
 
   protected async copy(): Promise<void> {
