@@ -7,7 +7,7 @@ follow-up programado, no del registro.
 - Idioma del código de dominio (comentarios): **español**. La interfaz es **bilingüe español/inglés** (español por defecto).
 - **i18n en tiempo de ejecución** (`src/app/core/i18n/`), sin librerías y sin recargar: `t('clave', { param })` lee la signal `lang`, así que plantillas y `computed` se actualizan solas. Ningún texto visible va escrito directo en plantillas o servicios: se añade la clave en `es.ts` **y** en `en.ts` (el tipo de `en.ts` obliga a traducirlas todas). Las etiquetas de `STAGES`/`SOURCES`/`CHANNELS` son getters traducidos; fechas y montos usan `intlLocale()`; los `title` de las rutas son claves (`I18nTitleStrategy`). Selector: `shared/lang-switch.ts` (riel, barra móvil, login); la elección se guarda en `localStorage`. No se usa `@angular/localize` porque compila un bundle por idioma y no permite cambiar en caliente.
 - **URLs en inglés** (`/today`, `/leads`, `/contacts`, `/pipeline`, `/reports`, `/services`, `/team`, `/login`, `/verify`, `/auth/action`, `/pending`, `/select-company`, `/platform`, `/privacy`, `/terms`), igual que los parámetros de filtro (`?search=`, `?stage=open`, `?filter=no-action`…). Las rutas y parámetros antiguos en español redirigen desde `core/legacy-urls.ts`; una ruta nueva va en inglés.
-- Skills en `.claude/skills/` (ver `.claude/skills/README.md`): oficiales de Angular y Firebase, y tres de Emil Kowalski (`review-animations`, `mobile-native`, `break-ui`); donde difieran, mandan las convenciones de este archivo y la skill impeccable para diseño.
+- Skills en `.claude/skills/` (ver `.claude/skills/README.md`): oficiales de Angular y Firebase, tres de Emil Kowalski (`review-animations`, `mobile-native`, `break-ui`) y `e2e-testing` de ECC (Playwright contra los emuladores); donde difieran, mandan las convenciones de este archivo y la skill impeccable para diseño.
 - Contexto de producto: `PRODUCT.md`. Sistema visual: `DESIGN.md`. Contrato de dirección de diseño: `.impeccable/surfaces/src-app.md`.
 
 ## Stack (fijado, no cambiar sin pedirlo)
@@ -30,6 +30,7 @@ npm run build             # build de producción → dist/crm-lead/browser
 npm test                  # Vitest
 npm run lint              # ESLint (angular-eslint), también plantillas y accesibilidad
 npm run test:rules        # pruebas de firestore.rules contra el emulador (necesita Java)
+npm run e2e               # pruebas de punta a punta (Playwright, tests/e2e/) contra los emuladores (necesita Java)
 npm run deploy:rules      # publica firestore.rules + firestore.indexes.json
 npm --prefix functions test               # lógica pura de /api/intake (Vitest)
 npm --prefix functions run test:emulator  # la transacción de /api/intake contra el emulador (necesita Java)
@@ -37,7 +38,9 @@ npm run deploy            # build + Firebase Hosting (app y landing) + reglas
 npm run site              # landing pública (site/, Astro) en modo desarrollo
 ```
 
-CI/CD: `.github/workflows/deploy.yml` publica en cada push a `main` que no sea solo documentación (`paths-ignore`: `*.md`, `docs/`, `LICENSE`, `.claude/`, `.impeccable/`, `.vscode/`) (lint + tests + pruebas de reglas y de la función + build, y luego `firebase deploy --only hosting,firestore,functions --force`; `--force` deja puesta la limpieza de imágenes viejas de las funciones) con el secreto `FIREBASE_SERVICE_ACCOUNT`; en los PR hace lo mismo sin publicar. Las pruebas de reglas viven en `tests/rules/`: un cambio en `firestore.rules` va con su caso.
+CI/CD: `.github/workflows/deploy.yml` publica en cada push a `main` que no sea solo documentación (`paths-ignore`: `*.md`, `docs/`, `LICENSE`, `.claude/`, `.impeccable/`, `.vscode/`) (lint + tests + pruebas de reglas y de la función + pruebas e2e + build, y luego `firebase deploy --only hosting,firestore,functions --force`; `--force` deja puesta la limpieza de imágenes viejas de las funciones) con el secreto `FIREBASE_SERVICE_ACCOUNT`; en los PR hace lo mismo sin publicar. Las pruebas de reglas viven en `tests/rules/`: un cambio en `firestore.rules` va con su caso.
+
+Pruebas e2e (`tests/e2e/`, `playwright.config.ts`, skill `e2e-testing`): `seed.ts` siembra en el emulador una empresa con una invitación de admin, un servicio y los datos de facturación; la prueba entra con `__emulatorSignIn` y recorre los flujos como una persona. Pocas y de los recorridos que más importan (hoy: crear un negocio, ganarlo y facturarlo); los textos se toman de `es.ts`. Si un cambio de pantalla rompe una, se ajusta en el mismo PR. Para usar un Chromium ya instalado: `PLAYWRIGHT_CHROMIUM_PATH=/ruta/chrome`.
 
 Con emuladores, `window.__emulatorSignIn(email, nombre)` hace login sin popup (solo existe en la configuración `emulator`).
 

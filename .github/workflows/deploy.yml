@@ -1,7 +1,7 @@
 # Compila, prueba y publica en Firebase (Hosting, reglas e índices de Firestore y Cloud Functions).
 # Hosting tiene dos sitios: la app (target "app", app.crmlead.app) y la landing en Astro (target "landing",
 # site/, crmlead.app).
-# - push a main: lint + tests + pruebas de reglas + build, y luego deploy (como `npm run deploy`).
+# - push a main: lint + tests + pruebas de reglas + pruebas e2e + build, y luego deploy (como `npm run deploy`).
 #   Si el push solo toca documentación (paths-ignore), no corre: no hay nada nuevo que publicar.
 # - pull request: lo mismo sin deploy, para ver si el cambio rompe algo antes de fusionarlo.
 # - Actions → "Deploy" → Run workflow: vuelve a publicar main a mano.
@@ -103,8 +103,46 @@ jobs:
       - run: npm --prefix functions run build
       - run: npm --prefix functions run test:emulator
 
+  # Pruebas de punta a punta (tests/e2e/, Playwright): la app en Chromium contra los emuladores de
+  # Auth y Firestore (proyecto demo-crm-lead, nada toca la nube). Recorre crear, ganar y facturar un negocio.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      # firebase-tools exige Java 25 o más desde diciembre de 2026.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-v1
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+
+      # Si falla: informe con captura y traza del paso que falló (datos de prueba, sin nada real).
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
   deploy:
-    needs: [build, rules]
+    needs: [build, rules, e2e]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -13,7 +13,8 @@
     "deploy": "ng build && npm --prefix site ci && npm --prefix site run build && npx -y firebase-tools@latest deploy",
     "site": "npm --prefix site run dev",
     "lint": "ng lint",
-    "test:rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project demo-crm-lead \"vitest run --config tests/rules/vitest.config.mts\""
+    "test:rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project demo-crm-lead \"vitest run --config tests/rules/vitest.config.mts\"",
+    "e2e": "npx -y firebase-tools@latest emulators:exec --only auth,firestore --project demo-crm-lead \"playwright test\""
   },
   "private": true,
   "packageManager": "npm@10.9.4",
@@ -37,6 +38,7 @@
     "@angular/compiler-cli": "^22.2.0",
     "@eslint/js": "^10.0.1",
     "@firebase/rules-unit-testing": "^6.0.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.1.12",
     "angular-eslint": "22.6.0",
     "eslint": "^10.12.0",

@@ -50,3 +50,7 @@ Thumbs.db
 # Firebase
 *-debug.log
 .firebase/
+
+# Playwright (pruebas e2e)
+/test-results
+/playwright-report
