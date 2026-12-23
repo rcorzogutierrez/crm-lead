@@ -29,7 +29,7 @@ export interface SectionTab {
             class="segment"
             >{{ t(tab.label) }}
             @if (tab.count?.(); as n) {
-              <span class="ml-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-pen px-1.5 text-[0.6875rem] font-bold text-white tabular" aria-hidden="true">{{ n }}</span>
+              <span class="ml-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-pen px-1.5 text-micro font-bold text-white tabular" aria-hidden="true">{{ n }}</span>
               <span class="sr-only">({{ t('shell.inboxUnread', { n }) }})</span>
             }</a
           >

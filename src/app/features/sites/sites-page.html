@@ -69,7 +69,7 @@
               <span class="text-xs text-ink-2" aria-hidden="true">{{ t('sites.goesTo') }}</span>
               <select
                 [id]="'site-who-' + s.id"
-                class="input h-8 w-auto max-w-48 text-[0.8125rem]"
+                class="input h-8 w-auto max-w-48 text-label"
                 (change)="pickAssignee(s, $any($event.target).value)"
               >
                 <!-- [selected] en cada opción: con [value] en el select, las opciones aún no existen al fijarlo. -->
@@ -179,7 +179,7 @@
           <label class="sr-only" for="site-token">{{ t('sites.tokenLabel') }}</label>
           <input
             id="site-token"
-            class="input min-w-0 flex-1 basis-64 font-mono text-[0.8125rem]"
+            class="input min-w-0 flex-1 basis-64 font-mono text-label"
             readonly
             [value]="r.token"
             (focus)="$any($event.target).select()"

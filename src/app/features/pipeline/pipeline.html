@@ -79,7 +79,7 @@
               <p class="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-ink-3">
                 <span class="truncate">{{ lead.serviceName ? lead.name : lead.company }}@if (lead.serviceName && lead.company) { · {{ lead.company }}}</span>
                 @if (isRepeat(lead)) {
-                  <span class="shrink-0 rounded-full bg-ok-soft px-1.5 text-[0.6875rem] leading-[1.125rem] font-bold text-ok">{{ t('contacts.customer') }}</span>
+                  <span class="shrink-0 rounded-full bg-ok-soft px-1.5 text-micro leading-[1.125rem] font-bold text-ok">{{ t('contacts.customer') }}</span>
                 }
               </p>
               <div class="mt-2.5 flex items-center justify-between gap-2">

@@ -13,7 +13,7 @@ import { Component, computed, input, linkedSignal } from '@angular/core';
   host: {
     class:
       'inline-grid shrink-0 place-items-center rounded-full bg-pen-soft font-semibold text-pen-strong ring-1 ring-sheet select-none',
-    '[class]': 'size() === "sm" ? "size-6 text-[0.625rem]" : "size-8 text-xs"',
+    '[class]': 'size() === "sm" ? "size-6 text-2xs" : "size-8 text-xs"',
     '[attr.title]': 'name()',
     role: 'img',
     '[attr.aria-label]': 'name()',

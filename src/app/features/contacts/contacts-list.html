@@ -25,14 +25,14 @@
       <p class="min-w-60 flex-1 text-sm">
         {{ t('contacts.listBanner', { complete: toCompleteCount(), call: toCallCount() }) }}
       </p>
-      <a [routerLink]="toCompleteCount() ? '/contacts/complete' : '/contacts/call'" class="btn-primary btn-sm">{{ t('contacts.listContinue') }}</a>
+      <a [routerLink]="toCompleteCount() ? '/contacts/complete' : '/contacts/call'" class="btn-secondary btn-sm">{{ t('contacts.listContinue') }}</a>
     </div>
   }
 
   @if (auth.isAdmin() && contacts.unlinkedLeads().length && !contacts.loading()) {
     <div class="mt-6 flex flex-wrap items-center gap-3 rounded-lg border border-pen/30 bg-pen-soft px-4 py-3" role="status">
       <p class="min-w-60 flex-1 text-sm">{{ t('contacts.migrateBody', { n: contacts.unlinkedLeads().length }) }}</p>
-      <button type="button" class="btn-primary btn-sm" [disabled]="migrating()" (click)="migrate()">
+      <button type="button" class="btn-secondary btn-sm" [disabled]="migrating()" (click)="migrate()">
         {{ migrating() ? t('common.saving') : t('contacts.migrate') }}
       </button>
     </div>

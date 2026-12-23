@@ -12,12 +12,12 @@
   <div class="relative flex items-center gap-2.5 px-5 pt-6 pb-4">
     <app-logo [size]="32" />
     <div class="min-w-0 flex-1">
-      <a routerLink="/today" class="home-link date-face block text-[1.0625rem] leading-tight font-bold tracking-tight" [attr.aria-label]="t('shell.homeLink')" [title]="t('shell.homeLink')">CRM Lead</a>
+      <a routerLink="/today" class="home-link date-face block text-lead leading-tight font-bold tracking-tight" [attr.aria-label]="t('shell.homeLink')" [title]="t('shell.homeLink')">CRM Lead</a>
       @if (tenant.name(); as company) {
         @if (auth.canSwitch()) {
           <a
             routerLink="/select-company"
-            class="relative z-10 -mx-1.5 flex min-h-8 items-center gap-1 rounded-md px-1.5 text-[0.8125rem] font-medium text-rail-muted hover:bg-rail-ink/8 hover:text-rail-ink"
+            class="relative z-10 -mx-1.5 flex min-h-8 items-center gap-1 rounded-md px-1.5 text-label font-medium text-rail-muted hover:bg-rail-ink/8 hover:text-rail-ink"
             [attr.aria-label]="t('shell.switchCompany', { name: company })"
             [title]="t('shell.switchCompany', { name: company })"
           >
@@ -25,7 +25,7 @@
             <svg lucideChevronsUpDown [size]="14" class="shrink-0" aria-hidden="true"></svg>
           </a>
         } @else {
-          <span class="block truncate text-[0.8125rem] font-medium text-rail-muted" [title]="company">{{ company }}</span>
+          <span class="block truncate text-label font-medium text-rail-muted" [title]="company">{{ company }}</span>
         }
       }
     </div>
@@ -35,7 +35,7 @@
     <button type="button" class="btn w-full justify-start bg-rail-ink text-rail-deep hover:bg-white" (click)="ui.openCapture()">
       <svg lucidePlus [size]="18"></svg>
       {{ t('shell.newLead') }}
-      <kbd class="ml-auto rounded border border-rail-deep/20 px-1.5 text-[0.6875rem] font-semibold text-rail-deep/70">N</kbd>
+      <kbd class="ml-auto rounded border border-rail-deep/20 px-1.5 text-micro font-semibold text-rail-deep/70">N</kbd>
     </button>
   </div>
 
@@ -45,7 +45,7 @@
         [routerLink]="item.path"
         [class.rail-active]="isActive(item)"
         [attr.aria-current]="isActive(item) ? 'page' : null"
-        class="rail-link group relative flex h-10 items-center gap-3 rounded-md px-3 text-[0.9375rem] font-medium text-rail-muted transition-colors duration-150 hover:bg-rail-ink/8 hover:text-rail-ink"
+        class="rail-link group relative flex h-10 items-center gap-3 rounded-md px-3 text-body font-medium text-rail-muted transition-colors duration-150 hover:bg-rail-ink/8 hover:text-rail-ink"
       >
         @switch (item.icon) {
           @case ('today') { <svg lucideCalendarDays [size]="18" [strokeWidth]="1.75"></svg> }
@@ -57,7 +57,7 @@
         {{ t(item.label) }}
         @if (item.icon === 'today' && dueCount() > 0) {
           <span
-            class="ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.6875rem] font-bold tabular"
+            class="ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-micro font-bold tabular"
             [class]="hasOverdue() ? 'bg-ribbon text-white' : 'bg-highlight text-ink'"
             [attr.aria-label]="t('shell.dueToday', { n: dueCount() })"
             >{{ dueCount() }}</span
@@ -72,13 +72,13 @@
     <div class="px-3 pb-3">
       <a
         routerLink="/platform/inbox"
-        class="flex h-10 items-center gap-3 rounded-md px-3 text-[0.9375rem] font-medium text-rail-muted transition-colors duration-150 hover:bg-rail-ink/8 hover:text-rail-ink"
+        class="flex h-10 items-center gap-3 rounded-md px-3 text-body font-medium text-rail-muted transition-colors duration-150 hover:bg-rail-ink/8 hover:text-rail-ink"
         [title]="t('shell.inboxTitle')"
       >
         <svg lucideBell [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
         {{ t('shell.inbox') }}
         @if (inbox.unread(); as n) {
-          <span class="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-pen px-1.5 text-[0.6875rem] font-bold text-white tabular" aria-hidden="true">{{ n }}</span>
+          <span class="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-pen px-1.5 text-micro font-bold text-white tabular" aria-hidden="true">{{ n }}</span>
           <span class="sr-only">({{ t('shell.inboxUnread', { n }) }})</span>
         }
       </a>
@@ -132,7 +132,7 @@
     >
       <svg lucideBell [size]="20" [strokeWidth]="1.75" aria-hidden="true"></svg>
       @if (inbox.unread(); as n) {
-        <span class="absolute top-1.5 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-pen px-1 text-[0.625rem] font-bold text-white tabular ring-2 ring-rail" aria-hidden="true">{{ n }}</span>
+        <span class="absolute top-1.5 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-pen px-1 text-2xs font-bold text-white tabular ring-2 ring-rail" aria-hidden="true">{{ n }}</span>
       }
     </a>
   }
@@ -193,11 +193,11 @@
   [attr.aria-label]="t('shell.mainNav')"
 >
   @for (item of mobileMain().slice(0, 2); track item.icon) {
-    <a [routerLink]="item.path" [class.text-pen]="isActive(item)" [attr.aria-current]="isActive(item) ? 'page' : null" class="relative flex h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold text-ink-3" (click)="moreOpen.set(false)">
+    <a [routerLink]="item.path" [class.text-pen]="isActive(item)" [attr.aria-current]="isActive(item) ? 'page' : null" class="relative flex h-16 flex-col items-center justify-center gap-1 text-micro font-semibold text-ink-3" (click)="moreOpen.set(false)">
       @if (item.icon === 'today') { <svg lucideCalendarDays [size]="20" [strokeWidth]="1.75"></svg> } @else { <svg lucideBookUser [size]="20" [strokeWidth]="1.75"></svg> }
       {{ t(item.label) }}
       @if (item.icon === 'today' && dueCount() > 0) {
-        <span class="absolute top-2 left-[calc(50%+6px)] grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.625rem] font-bold text-white tabular" [class]="hasOverdue() ? 'bg-ribbon' : 'bg-pen'">{{ dueCount() }}</span>
+        <span class="absolute top-2 left-[calc(50%+6px)] grid h-4 min-w-4 place-items-center rounded-full px-1 text-2xs font-bold text-white tabular" [class]="hasOverdue() ? 'bg-ribbon' : 'bg-pen'">{{ dueCount() }}</span>
       }
     </a>
   }
@@ -207,13 +207,13 @@
     </button>
   </div>
   @if (mobileMain()[2]; as deals) {
-    <a [routerLink]="deals.path" [class.text-pen]="isActive(deals)" [attr.aria-current]="isActive(deals) ? 'page' : null" class="flex h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold text-ink-3" (click)="moreOpen.set(false)">
+    <a [routerLink]="deals.path" [class.text-pen]="isActive(deals)" [attr.aria-current]="isActive(deals) ? 'page' : null" class="flex h-16 flex-col items-center justify-center gap-1 text-micro font-semibold text-ink-3" (click)="moreOpen.set(false)">
       <svg lucideHandshake [size]="20" [strokeWidth]="1.75"></svg>
       {{ t(deals.label) }}
     </a>
   }
   <div class="relative">
-    <button type="button" class="flex h-16 w-full flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold" [class]="moreOpen() ? 'text-pen' : 'text-ink-3'" [attr.aria-expanded]="moreOpen()" aria-controls="more-menu" (click)="accountOpen.set(false); moreOpen.set(!moreOpen())">
+    <button type="button" class="flex h-16 w-full flex-col items-center justify-center gap-1 text-micro font-semibold" [class]="moreOpen() ? 'text-pen' : 'text-ink-3'" [attr.aria-expanded]="moreOpen()" aria-controls="more-menu" (click)="accountOpen.set(false); moreOpen.set(!moreOpen())">
       <svg lucideEllipsis [size]="20" [strokeWidth]="1.75"></svg>
       {{ t('nav.more') }}
     </button>

@@ -46,7 +46,7 @@ import { Avatar } from '../../shared/avatar';
                 <span class="shrink-0 font-normal text-ink-3">{{ t('today.team.you') }}</span>
               }
             </button>
-            <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-8 text-[0.8125rem] text-ink-2 tabular">
+            <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-8 text-label text-ink-2 tabular">
               <span>{{ r.planned ? t('today.team.doneOfN', { done: r.done, n: r.planned }) : t('today.team.nothing') }}</span>
               @if (r.overdue) {
                 <span class="rounded bg-ribbon px-1.5 py-0.5 text-xs font-bold text-white">{{

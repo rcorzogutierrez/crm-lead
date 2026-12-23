@@ -50,7 +50,7 @@
           >
             <svg lucideFileSpreadsheet [size]="28" class="text-ink-3"></svg>
             <span class="btn-secondary pointer-events-none">{{ reading() ? t('import.reading') : t('import.choose') }}</span>
-            <span class="text-[0.8125rem] text-ink-3">{{ t('import.dropHint') }}</span>
+            <span class="text-label text-ink-3">{{ t('import.dropHint') }}</span>
             <input type="file" class="sr-only" accept=".xlsx,.csv,.tsv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" [disabled]="reading()" (change)="pickFile($event)" />
           </label>
           <details class="mt-4 group">
@@ -130,7 +130,7 @@
             </tbody>
           </table>
         </div>
-        <p class="mt-2 text-[0.8125rem] text-ink-3">{{ t('import.addressHint') }}</p>
+        <p class="mt-2 text-label text-ink-3">{{ t('import.addressHint') }}</p>
         @if (!hasName()) {
           <p class="mt-2 text-sm font-medium text-ribbon" role="alert">{{ t('import.needName') }}</p>
         }
@@ -198,7 +198,7 @@
                   {{ t('import.showDuplicates') }} ({{ duplicates().length }})
                 </button>
                 @if (showDuplicates()) {
-                  <ul class="mt-2 space-y-1 text-[0.8125rem] text-ink-2">
+                  <ul class="mt-2 space-y-1 text-label text-ink-2">
                     @for (p of duplicates(); track p.row.line) {
                       <li>
                         {{ p.row.business }} →
@@ -223,7 +223,7 @@
                 </div>
               }
               @if (counts().ready) {
-                <p class="text-[0.8125rem] text-ink-2">{{ t('import.readyNote') }}</p>
+                <p class="text-label text-ink-2">{{ t('import.readyNote') }}</p>
               }
               @if (saveError()) {
                 <p class="text-sm text-ribbon" role="alert">{{ saveError() }}</p>

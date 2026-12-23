@@ -150,7 +150,7 @@
                 role="radio"
                 [attr.aria-checked]="e.def.type === ty.id"
                 (click)="patch({ type: ty.id })"
-                class="inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[0.8125rem] font-semibold transition-colors"
+                class="inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-label font-semibold transition-colors"
                 [class]="e.def.type === ty.id ? 'border-pen bg-pen-soft text-pen-strong' : 'border-rule-strong bg-sheet text-ink-2 hover:text-ink'"
               >
                 <app-field-type-icon [type]="ty.id" [size]="14" />

@@ -29,7 +29,7 @@ import { PriceTier, SaleTier, TIERS } from '../core/models';
             <span class="text-sm font-bold">{{ o.label }}</span>
             <span class="text-xs font-semibold whitespace-nowrap text-ink-2 tabular">+{{ o.pct }} %</span>
           </span>
-          <span class="text-[0.8125rem] text-ink-2 tabular">{{ o.price }}</span>
+          <span class="text-label text-ink-2 tabular">{{ o.price }}</span>
         </button>
       }
     </div>

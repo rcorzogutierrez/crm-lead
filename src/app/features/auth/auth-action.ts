@@ -52,11 +52,11 @@ type View = 'loading' | 'verified' | 'reset' | 'error';
               >
                 <svg lucideMailCheck [size]="26" [strokeWidth]="1.75"></svg>
               </span>
-              <h1 id="action-title" class="date-face text-[1.75rem] leading-tight font-bold">
+              <h1 id="action-title" class="date-face text-heading leading-tight font-bold">
                 {{ t('action.verified') }}
               </h1>
               <p class="text-ink-2">{{ t('action.verifiedBody') }}</p>
-              <a routerLink="/login" class="btn-primary h-11 w-full text-[0.9375rem]">{{
+              <a routerLink="/login" class="btn-primary h-11 w-full text-body">{{
                 t('login.enter')
               }}</a>
             </div>
@@ -66,7 +66,7 @@ type View = 'loading' | 'verified' | 'reset' | 'error';
               <h1 id="action-title" class="date-face text-xl font-bold">{{ t('action.newPw') }}</h1>
             </header>
             <form class="grid gap-3.5 py-5 pr-5 pl-[2.375rem]" novalidate (submit)="save($event)">
-              <p class="-mt-1 text-[0.8125rem] text-ink-2">
+              <p class="-mt-1 text-label text-ink-2">
                 {{ t('action.for') }}
                 <strong class="font-semibold [overflow-wrap:anywhere] text-ink">{{ email() }}</strong>
               </p>
@@ -113,7 +113,7 @@ type View = 'loading' | 'verified' | 'reset' | 'error';
               </div>
               @if (formError(); as err) {
                 <p
-                  class="rounded-lg bg-ribbon-soft px-3 py-2 text-[0.8125rem] font-medium text-ribbon"
+                  class="rounded-lg bg-ribbon-soft px-3 py-2 text-label font-medium text-ribbon"
                   role="alert"
                 >
                   {{ t(err) }}
@@ -121,7 +121,7 @@ type View = 'loading' | 'verified' | 'reset' | 'error';
               }
               <button
                 type="submit"
-                class="btn-primary h-11 w-full text-[0.9375rem]"
+                class="btn-primary h-11 w-full text-body"
                 [disabled]="pwForm().submitting()"
               >
                 {{ pwForm().submitting() ? t('action.saving') : t('action.save') }}
@@ -130,7 +130,7 @@ type View = 'loading' | 'verified' | 'reset' | 'error';
           }
           @case ('error') {
             <div class="grid gap-4 py-6 pr-5 pl-[2.375rem]">
-              <h1 id="action-title" class="date-face text-[1.75rem] leading-tight font-bold">
+              <h1 id="action-title" class="date-face text-heading leading-tight font-bold">
                 {{ t('action.badTitle') }}
               </h1>
               <p class="text-ink-2" role="alert">{{ t(error()) }}</p>
@@ -138,7 +138,7 @@ type View = 'loading' | 'verified' | 'reset' | 'error';
                 <a
                   routerLink="/login"
                   [queryParams]="resetLink() ? { mode: 'reset' } : {}"
-                  class="btn-primary h-11 w-full text-[0.9375rem]"
+                  class="btn-primary h-11 w-full text-body"
                 >
                   {{ resetLink() ? t('action.newLink') : t('reset.back') }}
                 </a>

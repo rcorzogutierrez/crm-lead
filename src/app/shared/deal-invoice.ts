@@ -31,7 +31,7 @@ import { UnsavedChanges } from '../core/unsaved-changes';
               <svg lucideFileText [size]="20" class="shrink-0 text-ink-3" aria-hidden="true"></svg>
               <div class="min-w-0 flex-1">
                 <p class="font-semibold tabular">{{ label(inv) }}</p>
-                <p class="text-[0.8125rem] text-ink-2 tabular">
+                <p class="text-label text-ink-2 tabular">
                   {{ t('invoice.issuedOn', { date: date(inv.issuedAt) }) }}
                 </p>
               </div>

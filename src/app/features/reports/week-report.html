@@ -45,7 +45,7 @@
     </div>
   } @else {
     @let r = report();
-    <p class="px-4 py-5 text-[1.0625rem] leading-7 sm:py-6 sm:pr-7 sm:pl-[12.75rem] sm:text-[1.1875rem] sm:leading-[1.875rem]" aria-live="polite">
+    <p class="px-4 py-5 text-lead leading-7 sm:py-6 sm:pr-7 sm:pl-[12.75rem] sm:text-lead-lg sm:leading-[1.875rem]" aria-live="polite">
       {{ summary() }}
       @if (showNow()) {
         @if (r.overdue.length) {
@@ -98,7 +98,7 @@
           <p class="mt-2 text-sm text-ink-2">{{ t('report.more', { n: r.won.length - listLimit }) }}</p>
         }
         @if (wonByKind().length) {
-          <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-rule-strong pt-2 text-[0.8125rem] text-ink-2 tabular">
+          <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-rule-strong pt-2 text-label text-ink-2 tabular">
             <span>{{ t('report.byKind') }}</span>
             @for (x of wonByKind(); track x.kind) {
               <span>{{ x.label }} <b class="text-ink">{{ money(x.total) }}</b></span>
@@ -151,7 +151,7 @@
           <table class="w-full min-w-[36rem] text-sm tabular">
             <caption class="sr-only">{{ t('work.team') }}</caption>
             <thead>
-              <tr class="border-b border-rule-strong text-left text-[0.8125rem] text-ink-2">
+              <tr class="border-b border-rule-strong text-left text-label text-ink-2">
                 <th scope="col" class="py-2 pr-3 font-semibold">{{ t('work.col.member') }}</th>
                 <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.f.followup') }}</th>
                 <th scope="col" class="px-2 py-2 text-right font-semibold">{{ t('work.col.deals') }}</th>
@@ -178,7 +178,7 @@
             </tbody>
           </table>
         </div>
-        <p class="mt-2 text-[0.8125rem] text-ink-2">{{ t('work.teamNote') }}</p>
+        <p class="mt-2 text-label text-ink-2">{{ t('work.teamNote') }}</p>
       } @else {
         <p class="text-sm text-ink-2">{{ t('work.teamEmpty') }}</p>
       }
@@ -279,7 +279,7 @@
           @for (d of upcoming(); track d.label) {
             <li class="flex flex-col items-stretch gap-1 text-center">
               <span class="flex h-24 flex-col justify-end" aria-hidden="true">
-                <span class="mb-1 text-[0.8125rem] font-bold tabular">{{ d.count }}</span>
+                <span class="mb-1 text-label font-bold tabular">{{ d.count }}</span>
                 <span class="rounded-t-[4px] rounded-b-[2px]" [class]="$first ? 'bg-pen' : 'bg-pen/55'" [style.height.%]="d.pct * 0.72"></span>
               </span>
               <span class="text-xs text-ink-2 tabular first-letter:uppercase" [class.font-bold]="$first" [class.text-ink]="$first">{{ d.label }}</span>

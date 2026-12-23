@@ -44,7 +44,7 @@ type Mode = 'signin' | 'signup' | 'reset' | 'request';
           {{ t(heading()) }}
         </h2>
         @if (mode() === 'signin') {
-          <span class="date-face shrink-0 text-[0.8125rem] font-semibold text-ink-3">{{
+          <span class="date-face shrink-0 text-label font-semibold text-ink-3">{{
             today()
           }}</span>
         }
@@ -55,7 +55,7 @@ type Mode = 'signin' | 'signup' | 'reset' | 'request';
           @case ('signin') {
             <button
               type="button"
-              class="btn-secondary h-11 w-full text-[0.9375rem]"
+              class="btn-secondary h-11 w-full text-body"
               [disabled]="googleBusy()"
               (click)="google()"
             >
@@ -72,14 +72,14 @@ type Mode = 'signin' | 'signup' | 'reset' | 'request';
             </button>
             @if (auth.error(); as err) {
               <p
-                class="rounded-lg bg-ribbon-soft px-3 py-2 text-[0.8125rem] font-medium text-ribbon"
+                class="rounded-lg bg-ribbon-soft px-3 py-2 text-label font-medium text-ribbon"
                 role="alert"
               >
                 {{ t(err) }}
               </p>
             }
 
-            <p class="login-or text-[0.8125rem] text-ink-3">{{ t('login.or') }}</p>
+            <p class="login-or text-label text-ink-3">{{ t('login.or') }}</p>
 
             <form class="grid gap-3.5" novalidate (submit)="signIn($event)">
               <div>
@@ -101,7 +101,7 @@ type Mode = 'signin' | 'signup' | 'reset' | 'request';
                   <a
                     routerLink="/login"
                     [queryParams]="{ mode: 'reset' }"
-                    class="text-[0.8125rem] font-semibold text-pen hover:underline"
+                    class="text-label font-semibold text-pen hover:underline"
                     >{{ t('login.forgot') }}</a
                   >
                 </div>
@@ -135,7 +135,7 @@ type Mode = 'signin' | 'signup' | 'reset' | 'request';
               </div>
               @if (formError(); as err) {
                 <p
-                  class="rounded-lg bg-ribbon-soft px-3 py-2 text-[0.8125rem] font-medium text-ribbon"
+                  class="rounded-lg bg-ribbon-soft px-3 py-2 text-label font-medium text-ribbon"
                   role="alert"
                 >
                   {{ t(err) }}
@@ -151,7 +151,7 @@ type Mode = 'signin' | 'signup' | 'reset' | 'request';
               }
               <button
                 type="submit"
-                class="btn-primary h-11 w-full text-[0.9375rem]"
+                class="btn-primary h-11 w-full text-body"
                 [disabled]="signinForm().submitting()"
               >
                 {{ signinForm().submitting() ? t('login.entering') : t('login.enter') }}
@@ -160,7 +160,7 @@ type Mode = 'signin' | 'signup' | 'reset' | 'request';
           }
 
           @case ('signup') {
-            <p class="-mt-1 text-[0.8125rem] text-ink-2">{{ t('signup.hint') }}</p>
+            <p class="-mt-1 text-label text-ink-2">{{ t('signup.hint') }}</p>
             <form class="grid gap-3.5" novalidate (submit)="signUp($event)">
               <div>
                 <label class="field-label" for="su-name">{{ t('signup.name') }}</label>
@@ -220,7 +220,7 @@ type Mode = 'signin' | 'signup' | 'reset' | 'request';
               </div>
               @if (formError(); as err) {
                 <p
-                  class="rounded-lg bg-ribbon-soft px-3 py-2 text-[0.8125rem] font-medium text-ribbon"
+                  class="rounded-lg bg-ribbon-soft px-3 py-2 text-label font-medium text-ribbon"
                   role="alert"
                 >
                   {{ t(err) }}
@@ -233,13 +233,13 @@ type Mode = 'signin' | 'signup' | 'reset' | 'request';
               }
               <button
                 type="submit"
-                class="btn-primary h-11 w-full text-[0.9375rem]"
+                class="btn-primary h-11 w-full text-body"
                 [disabled]="signupForm().submitting()"
               >
                 {{ signupForm().submitting() ? t('signup.creating') : t('signup.submit') }}
               </button>
             </form>
-            <p class="text-center text-[0.8125rem] text-ink-2">
+            <p class="text-center text-label text-ink-2">
               {{ t('signup.haveOne') }}
               <a routerLink="/login" class="font-semibold text-pen hover:underline">{{
                 t('login.enter')
@@ -250,7 +250,7 @@ type Mode = 'signin' | 'signup' | 'reset' | 'request';
           @case ('reset') {
             @if (resetSent()) {
               <p
-                class="flex items-start gap-2.5 rounded-lg bg-ok-soft px-3 py-2.5 text-[0.875rem] text-ink"
+                class="flex items-start gap-2.5 rounded-lg bg-ok-soft px-3 py-2.5 text-sm leading-6 text-ink"
                 role="status"
               >
                 <svg
@@ -261,12 +261,12 @@ type Mode = 'signin' | 'signup' | 'reset' | 'request';
                 ></svg>
                 {{ t('reset.sent', { email: model().email.trim() }) }}
               </p>
-              <p class="text-[0.8125rem] text-ink-3">{{ t('verify.spam') }}</p>
-              <a routerLink="/login" class="btn-secondary h-11 w-full text-[0.9375rem]">{{
+              <p class="text-label text-ink-3">{{ t('verify.spam') }}</p>
+              <a routerLink="/login" class="btn-secondary h-11 w-full text-body">{{
                 t('reset.back')
               }}</a>
             } @else {
-              <p class="-mt-1 text-[0.8125rem] text-ink-2">{{ t('reset.hint') }}</p>
+              <p class="-mt-1 text-label text-ink-2">{{ t('reset.hint') }}</p>
               <form class="grid gap-3.5" novalidate (submit)="reset($event)">
                 <div>
                   <label class="field-label" for="rs-email">{{ t('login.email') }}</label>
@@ -283,7 +283,7 @@ type Mode = 'signin' | 'signup' | 'reset' | 'request';
                 </div>
                 @if (formError(); as err) {
                   <p
-                    class="rounded-lg bg-ribbon-soft px-3 py-2 text-[0.8125rem] font-medium text-ribbon"
+                    class="rounded-lg bg-ribbon-soft px-3 py-2 text-label font-medium text-ribbon"
                     role="alert"
                   >
                     {{ t(err) }}
@@ -291,13 +291,13 @@ type Mode = 'signin' | 'signup' | 'reset' | 'request';
                 }
                 <button
                   type="submit"
-                  class="btn-primary h-11 w-full text-[0.9375rem]"
+                  class="btn-primary h-11 w-full text-body"
                   [disabled]="resetForm().submitting()"
                 >
                   {{ resetForm().submitting() ? t('reset.sending') : t('reset.submit') }}
                 </button>
               </form>
-              <p class="text-center text-[0.8125rem]">
+              <p class="text-center text-label">
                 <a routerLink="/login" class="font-semibold text-pen hover:underline">{{
                   t('reset.back')
                 }}</a>

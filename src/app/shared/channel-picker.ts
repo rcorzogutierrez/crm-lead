@@ -16,7 +16,7 @@ import { ChannelIcon } from './channel-icon';
           role="radio"
           [attr.aria-checked]="value() === c.id"
           (click)="value.set(c.id)"
-          class="inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[0.8125rem] font-semibold transition-colors duration-150"
+          class="inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-label font-semibold transition-colors duration-150"
           [class]="
             value() === c.id
               ? 'border-pen bg-pen-soft text-pen-strong'

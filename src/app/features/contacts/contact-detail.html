@@ -15,12 +15,12 @@
             <span class="max-sm:hidden" aria-hidden="true">·</span>
           }
           @if (summary().wonCount) {
-            <span class="inline-flex h-6 items-center gap-1 rounded-md bg-ok-soft px-2 text-[0.8125rem] font-semibold text-ok">
+            <span class="inline-flex h-6 items-center gap-1 rounded-md bg-ok-soft px-2 text-label font-semibold text-ok">
               <svg lucideCheck [size]="14" [strokeWidth]="2.5"></svg>
               {{ t('contacts.customerSince', { date: since() }) }}
             </span>
           } @else {
-            <span class="inline-flex h-6 items-center rounded-md bg-sheet-2 px-2 text-[0.8125rem] font-semibold">{{ t('contacts.prospect') }}</span>
+            <span class="inline-flex h-6 items-center rounded-md bg-sheet-2 px-2 text-label font-semibold">{{ t('contacts.prospect') }}</span>
           }
           <span class="max-sm:hidden" aria-hidden="true">·</span>
           <span>{{ t('contact.owner') }}: {{ members.name(c.assigneeId) }}</span>
@@ -60,13 +60,13 @@
       <div class="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-pen/30 bg-pen-soft px-4 py-3" role="status">
         <svg lucideListChecks [size]="16" class="shrink-0 text-pen-strong"></svg>
         <p class="min-w-60 flex-1 text-sm">{{ t('complete.banner', { missing: missingLabel(c) }) }}</p>
-        <a routerLink="/contacts/complete" [queryParams]="{ id: c.id }" class="btn-primary btn-sm">{{ t('complete.title') }}</a>
+        <a routerLink="/contacts/complete" [queryParams]="{ id: c.id }" class="btn-secondary btn-sm">{{ t('complete.title') }}</a>
       </div>
     } @else if (c.toCall && !c.archived) {
       <div class="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-pen/30 bg-pen-soft px-4 py-3" role="status">
         <svg lucidePhone [size]="16" class="shrink-0 text-pen-strong"></svg>
         <p class="min-w-60 flex-1 text-sm">{{ t('call.banner') }}</p>
-        <a routerLink="/contacts/call" [queryParams]="{ id: c.id }" class="btn-primary btn-sm">{{ t('call.go') }}</a>
+        <a routerLink="/contacts/call" [queryParams]="{ id: c.id }" class="btn-secondary btn-sm">{{ t('call.go') }}</a>
       </div>
     }
 
@@ -79,11 +79,11 @@
               {{ t('contact.openTitle') }} <span class="font-medium text-ink-3 tabular">{{ summary().open.length }}</span>
             </h2>
             @if (openValue()) {
-              <p class="text-[0.8125rem] text-ink-2">{{ t('contact.atStake') }} <strong class="text-ink tabular">{{ money(openValue()) }}</strong></p>
+              <p class="text-label text-ink-2">{{ t('contact.atStake') }} <strong class="text-ink tabular">{{ money(openValue()) }}</strong></p>
             }
           </div>
           @if (summary().othersOpen.length) {
-            <p class="mt-2 flex items-start gap-2 rounded-lg border border-rule bg-paper px-3 py-2 text-[0.8125rem] text-ink-2" role="note">
+            <p class="mt-2 flex items-start gap-2 rounded-lg border border-rule bg-paper px-3 py-2 text-label text-ink-2" role="note">
               <svg lucideUsers [size]="16" class="mt-0.5 shrink-0"></svg>
               {{ t('contact.othersOpen', { names: othersNames() }) }}
             </p>
@@ -94,7 +94,7 @@
                 <div class="flex flex-wrap items-start justify-between gap-3">
                   <div class="min-w-0">
                     <h3 class="font-bold"><a [routerLink]="['/leads', l.id]" class="hover:text-pen hover:underline">{{ dealTitle(l) }}</a></h3>
-                    <p class="text-[0.8125rem] text-ink-2">
+                    <p class="text-label text-ink-2">
                       @if (l.detail) { {{ l.detail }} · }
                       {{ t('contact.opened', { ago: ago(l.createdAt) }) }}
                     </p>
@@ -136,11 +136,11 @@
               {{ t('contact.boughtTitle') }} <span class="font-medium text-ink-3 tabular">{{ summary().wonCount }}</span>
             </h2>
             @if (summary().totalWon) {
-              <p class="text-[0.8125rem] text-ink-2">{{ t('contact.totalSold') }} <strong class="text-ink tabular">{{ money(summary().totalWon) }}</strong></p>
+              <p class="text-label text-ink-2">{{ t('contact.totalSold') }} <strong class="text-ink tabular">{{ money(summary().totalWon) }}</strong></p>
             }
           </div>
           @if (summary().wonCount > summary().won.length) {
-            <p class="mt-1 text-[0.8125rem] text-ink-2">{{ t(summary().wonCount - summary().won.length === 1 ? 'contact.wonByOthers1' : 'contact.wonByOthersN', { n: summary().wonCount - summary().won.length }) }}</p>
+            <p class="mt-1 text-label text-ink-2">{{ t(summary().wonCount - summary().won.length === 1 ? 'contact.wonByOthers1' : 'contact.wonByOthersN', { n: summary().wonCount - summary().won.length }) }}</p>
           }
           <div class="sheet mt-2 overflow-hidden" [class.hidden]="!summary().won.length && summary().wonCount">
             @if (summary().won.length) {
@@ -343,7 +343,7 @@
                       <span class="font-semibold text-ink-2">{{ activityLabel(a) }}</span>
                       · {{ ago(a.createdAt) }} · {{ members.name(a.createdBy) }}
                     </p>
-                    <p class="mt-0.5 text-[0.8125rem] font-semibold text-pen-strong">
+                    <p class="mt-0.5 text-label font-semibold text-pen-strong">
                       <a [routerLink]="['/leads', a.lead.id]" class="hover:underline">{{ dealTitle(a.lead) }}</a>
                     </p>
                     @if (activityBody(a)) {

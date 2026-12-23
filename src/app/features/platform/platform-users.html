@@ -123,7 +123,7 @@
                         <span class="text-xs text-ink-2">{{ t('platform.inviteManagedHint') }}</span>
                       } @else {
                         <select
-                          class="input h-8 w-auto text-[0.8125rem]"
+                          class="input h-8 w-auto text-label"
                           [attr.aria-label]="t('platform.roleIn', { name: p.name || p.email, company: companyName(m.tenantId) })"
                           [value]="isPending(p, m)?.role ?? m.role"
                           [disabled]="lastAdmin(m)"

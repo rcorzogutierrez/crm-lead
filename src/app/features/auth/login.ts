@@ -46,7 +46,7 @@ import { LoginBrand } from './login-brand';
       <app-login-sheet class="login-in mx-auto mt-7 block w-full max-w-[25.5rem] sm:mt-8" style="--d: 220ms" />
 
       @if (mode() !== 'signup' && mode() !== 'request') {
-        <div class="login-in mt-5 grid gap-1.5 text-[0.875rem] text-rail-muted" style="--d: 320ms">
+        <div class="login-in mt-5 grid gap-1.5 text-sm leading-6 text-rail-muted" style="--d: 320ms">
           <p>
             {{ t('login.firstTime') }}
             <a routerLink="/login" [queryParams]="{ mode: 'signup' }" class="login-link font-semibold text-rail-ink">{{ t('login.createPw') }}</a>
@@ -59,7 +59,7 @@ import { LoginBrand } from './login-brand';
       }
 
       <!-- Las garantías solo caben con altura de sobra: en un portátil bajo mandan la hoja y el enlace -->
-      <ul class="mt-5 hidden flex-wrap justify-center gap-x-5 gap-y-2 text-[0.8125rem] text-rail-muted sm:[@media(min-height:760px)]:flex">
+      <ul class="mt-5 hidden flex-wrap justify-center gap-x-5 gap-y-2 text-label text-rail-muted sm:[@media(min-height:760px)]:flex">
         @for (k of trust; track k; let i = $index) {
           <li class="login-in inline-flex items-center gap-1.5" [style.--d.ms]="420 + i * 90">
             <svg lucideCheck [size]="14" [strokeWidth]="2.5" class="login-check"></svg>{{ t(k) }}
@@ -68,7 +68,7 @@ import { LoginBrand } from './login-brand';
       </ul>
 
       <!-- Privacidad y términos: siempre a la vista, también para la pantalla de consentimiento de Google -->
-      <nav class="login-in mt-6 flex justify-center gap-x-5 text-[0.8125rem] text-rail-muted" style="--d: 420ms" [attr.aria-label]="t('login.legal')">
+      <nav class="login-in mt-6 flex justify-center gap-x-5 text-label text-rail-muted" style="--d: 420ms" [attr.aria-label]="t('login.legal')">
         <a routerLink="/privacy" class="login-link inline-flex min-h-8 items-center">{{ t('legal.privacy') }}</a>
         <a routerLink="/terms" class="login-link inline-flex min-h-8 items-center">{{ t('legal.terms') }}</a>
       </nav>

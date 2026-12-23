@@ -67,7 +67,7 @@
               role="radio"
               [attr.aria-checked]="model().kind === k.id"
               (click)="setKind(k.id)"
-              class="inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[0.8125rem] font-semibold transition-colors"
+              class="inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-label font-semibold transition-colors"
               [class]="model().kind === k.id ? 'border-pen bg-pen-soft text-pen-strong' : 'border-rule-strong bg-sheet text-ink-2 hover:text-ink'"
             >
               <ng-container [ngTemplateOutlet]="kindIcon" [ngTemplateOutletContext]="{ $implicit: k.id }" />
@@ -166,7 +166,7 @@
                       }
                     </p>
                     @if (s.description) {
-                      <p class="mt-0.5 text-[0.8125rem] text-ink-2">{{ s.description }}</p>
+                      <p class="mt-0.5 text-label text-ink-2">{{ s.description }}</p>
                     }
                     <p class="mt-1 flex items-center gap-1.5 text-xs text-ink-2 tabular">
                       <ng-container [ngTemplateOutlet]="kindIcon" [ngTemplateOutletContext]="{ $implicit: s.kind }" />
@@ -303,7 +303,7 @@
           }
         </div>
         @if (mode() !== catalog.mode()) {
-          <p class="text-[0.8125rem] text-ink-2">{{ t('tier.modeChangeNote') }}</p>
+          <p class="text-label text-ink-2">{{ t('tier.modeChangeNote') }}</p>
         }
       </form>
     } @else if (catalog.finalPrices()) {

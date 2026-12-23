@@ -20,7 +20,7 @@ type Preset = 'in1h' | 'in2h' | 'tomorrow' | 'in3' | 'nextWeek' | 'custom';
           role="radio"
           [attr.aria-checked]="active() === p.id"
           (click)="pick(p.id)"
-          class="h-8 rounded-md border px-2.5 text-[0.8125rem] font-semibold transition-colors duration-150"
+          class="h-8 rounded-md border px-2.5 text-label font-semibold transition-colors duration-150"
           [class]="
             active() === p.id
               ? 'border-pen bg-pen text-white'
@@ -32,7 +32,7 @@ type Preset = 'in1h' | 'in2h' | 'tomorrow' | 'in3' | 'nextWeek' | 'custom';
       }
     </div>
     @if (active() !== 'custom') {
-      <p class="mt-1.5 text-[0.8125rem] text-ink-2" aria-live="polite">{{ t('when.at', { day: dayText(), time: timeText() }) }}</p>
+      <p class="mt-1.5 text-label text-ink-2" aria-live="polite">{{ t('when.at', { day: dayText(), time: timeText() }) }}</p>
     } @else {
       <input
         type="datetime-local"

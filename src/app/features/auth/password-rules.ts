@@ -8,7 +8,7 @@ import { I18nKey, t } from '../../core/i18n/i18n';
   selector: 'app-password-rules',
   imports: [LucideCheck, LucideCircle],
   template: `
-    <ul class="mt-2 grid gap-1 text-[0.8125rem]">
+    <ul class="mt-2 grid gap-1 text-label">
       @for (r of rules(); track r.key) {
         <li
           class="flex items-center gap-1.5"
