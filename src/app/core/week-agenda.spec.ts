@@ -1,5 +1,14 @@
 import { FollowUp } from './models';
-import { weekAgenda, weekOf } from './week-agenda';
+import {
+  crowded,
+  quarterOf,
+  shiftDue,
+  slotAt,
+  slotOpen,
+  spreadHour,
+  weekAgenda,
+  weekOf,
+} from './week-agenda';
 
 function fu(dueAt: Date, p: Partial<FollowUp> = {}): FollowUp {
   return {
@@ -75,5 +84,60 @@ describe('agenda de la semana', () => {
     );
     expect(w.hours[0]).toBe(7);
     expect(w.hours.at(-1)).toBe(21);
+  });
+});
+
+describe('mover en la semana', () => {
+  const day = new Date(2026, 11, 24);
+  const item = (d: Date, p: Partial<FollowUp> = {}, done = false) => ({
+    fu: fu(d, p),
+    done,
+    late: false,
+  });
+
+  it('reparte en tramos de 15 minutos', () => {
+    expect(slotAt(day, 10, 2)).toEqual(new Date(2026, 11, 24, 10, 30));
+    expect(quarterOf(0, 52)).toBe(0);
+    expect(quarterOf(26, 52)).toBe(2);
+    expect(quarterOf(60, 52)).toBe(3);
+    expect(quarterOf(-4, 52)).toBe(0);
+  });
+
+  it('no deja soltar en un tramo que ya pasó, sí en el que está en curso', () => {
+    const at = new Date(2026, 11, 23, 10, 20);
+    expect(slotOpen(new Date(2026, 11, 23, 10, 15), at)).toBe(true);
+    expect(slotOpen(new Date(2026, 11, 23, 10, 0), at)).toBe(false);
+    expect(slotOpen(new Date(2026, 11, 22, 18, 0), at)).toBe(false);
+  });
+
+  it('mueve por tramos y por días conservando la hora', () => {
+    const d = new Date(2026, 11, 24, 10, 0);
+    expect(shiftDue(d, 15)).toEqual(new Date(2026, 11, 24, 10, 15));
+    expect(shiftDue(d, -15)).toEqual(new Date(2026, 11, 24, 9, 45));
+    expect(shiftDue(d, 0, 1)).toEqual(new Date(2026, 11, 25, 10, 0));
+  });
+
+  it('reparte las de una hora cada 15 minutos y solo devuelve las que cambian', () => {
+    const at10 = new Date(2026, 11, 24, 10, 0);
+    const items = [
+      item(at10, { id: 'a' }),
+      item(at10, { id: 'b' }),
+      item(at10, { id: 'c' }),
+      item(new Date(2026, 11, 24, 10, 0), { id: 'hecha' }, true),
+    ];
+    expect(crowded(items)).toBe(true);
+    const moves = spreadHour(items, day, 10);
+    expect(moves.map((m) => [m.fu.id, m.dueAt.getMinutes()])).toEqual([
+      ['b', 15],
+      ['c', 30],
+    ]);
+    expect(crowded([items[0], items[3]])).toBe(false);
+  });
+
+  it('con más de cuatro acorta el paso para que quepan en la hora', () => {
+    const at = new Date(2026, 11, 24, 9, 0);
+    const items = Array.from({ length: 6 }, (_, i) => item(at, { id: `x${i}` }));
+    const moves = spreadHour(items, day, 9);
+    expect(moves.map((m) => m.dueAt.getMinutes())).toEqual([10, 20, 30, 40, 50]);
   });
 });

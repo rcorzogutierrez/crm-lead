@@ -317,24 +317,51 @@ export class FollowUpsService {
    * para que cuente en Mi actividad y devuelve su id (para borrarla al deshacer).
    */
   async reschedule(fu: FollowUp, dueAt: Date, log = false): Promise<string | null> {
+    const [entry] = await this.rescheduleMany([{ fu, dueAt }], log);
+    return entry ?? null;
+  }
+
+  /**
+   * Mueve varias a la vez en un solo lote (arrastrar en la semana, repartir una hora): cada negocio
+   * tocado recalcula su `nextFollowUpAt` con todas las fechas nuevas. Con `log`, una entrada por cada
+   * una en el registro de la agenda; devuelve sus ids en el mismo orden.
+   */
+  async rescheduleMany(moves: readonly { fu: FollowUp; dueAt: Date }[], log = false): Promise<string[]> {
+    if (!moves.length) return [];
     const batch = writeBatch(this.db);
-    batch.update(this.tenant.doc('followups', fu.id), { dueAt: Timestamp.fromDate(dueAt) });
-    const next = this.nextDate(fu.leadId, dueAt, fu.id);
-    batch.update(this.tenant.doc('leads', fu.leadId), {
-      nextFollowUpAt: next ? Timestamp.fromDate(next) : null,
-      updatedAt: serverTimestamp(),
-    });
-    const entry = log ? this.logAgenda(batch, fu, 'snoozed', dueAt) : null;
+    const moved = new Map(moves.map((m) => [m.fu.id, m.dueAt]));
+    for (const { fu, dueAt } of moves) {
+      batch.update(this.tenant.doc('followups', fu.id), { dueAt: Timestamp.fromDate(dueAt) });
+    }
+    for (const leadId of new Set(moves.map((m) => m.fu.leadId))) {
+      // Los demás pendientes del negocio con su fecha, y los movidos con la nueva.
+      const dates = [
+        ...this.pending()
+          .filter((f) => f.leadId === leadId && !moved.has(f.id))
+          .map((f) => f.dueAt.getTime()),
+        ...moves.filter((m) => m.fu.leadId === leadId).map((m) => m.dueAt.getTime()),
+      ];
+      batch.update(this.tenant.doc('leads', leadId), {
+        nextFollowUpAt: dates.length ? Timestamp.fromDate(new Date(Math.min(...dates))) : null,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    const entries = log ? moves.map((m) => this.logAgenda(batch, m.fu, 'snoozed', m.dueAt)) : [];
     await batch.commit();
-    return entry;
+    return entries;
   }
 
   /** Deshace un Posponer: vuelve a su fecha y quita la entrada del registro. */
   async undoReschedule(fu: FollowUp, entryId: string | null): Promise<void> {
-    await this.reschedule(fu, fu.dueAt);
-    if (entryId) {
+    await this.undoRescheduleMany([fu], entryId ? [entryId] : []);
+  }
+
+  /** Deshace un movimiento de varias (`rescheduleMany`): cada una vuelve a su fecha y se van sus entradas. */
+  async undoRescheduleMany(original: readonly FollowUp[], entryIds: readonly string[]): Promise<void> {
+    await this.rescheduleMany(original.map((fu) => ({ fu, dueAt: fu.dueAt })));
+    if (entryIds.length) {
       const batch = writeBatch(this.db);
-      batch.delete(this.tenant.doc('agendaLog', entryId));
+      for (const id of entryIds) batch.delete(this.tenant.doc('agendaLog', id));
       await batch.commit();
     }
   }
