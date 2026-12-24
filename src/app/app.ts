@@ -58,6 +58,11 @@ import { UnsavedChanges } from './core/unsaved-changes';
           [class]="toast.tone === 'error' ? 'bg-ribbon text-white' : 'bg-ink text-white'"
         >
           <span class="flex-1">{{ toast.text }}</span>
+          @if (toast.extra) {
+            <button type="button" class="shrink-0 rounded-md px-2 py-1 font-bold whitespace-nowrap text-white hover:bg-white/10" (click)="toast.extra.run(); toasts.dismiss(toast.id)">
+              {{ toast.extra.label }}
+            </button>
+          }
           @if (toast.action) {
             <button type="button" class="rounded-md px-2 py-1 font-bold text-highlight hover:bg-white/10" (click)="toast.action.run(); toasts.dismiss(toast.id)">
               {{ toast.action.label }}

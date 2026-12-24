@@ -28,6 +28,8 @@ import { ChannelPicker } from './channel-picker';
 import { mapHref, telHref, whatsappHref } from './contact-links';
 import { ContactsService } from '../core/contacts.service';
 import { WhenPicker } from './when-picker';
+import { ClashNotice } from './clash-notice';
+import { clashesAt } from '../core/time-clash';
 import { UnsavedChanges } from '../core/unsaved-changes';
 import { PhonePipe } from './phone-pipe';
 import { SpamConfirm } from './spam-confirm';
@@ -42,7 +44,7 @@ type SnoozePreset = 'in15m' | 'in1h' | 'in2h' | 'tomorrow' | 'in3' | 'nextWeek';
  */
 @Component({
   selector: 'app-followup-item',
-  imports: [PhonePipe, SpamConfirm, RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideCheck, LucideInfo, LucideMapPin, LucideCalendarClock, LucidePhone, LucidePhoneMissed, LucideMessageCircle, LucideShieldBan, LucideX],
+  imports: [ClashNotice, PhonePipe, SpamConfirm, RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideCheck, LucideInfo, LucideMapPin, LucideCalendarClock, LucidePhone, LucidePhoneMissed, LucideMessageCircle, LucideShieldBan, LucideX],
   templateUrl: './followup-item.html',
   host: { class: 'block' },
 })
@@ -87,6 +89,11 @@ export class FollowUpItem {
   /** "Otra hora" abierto: fecha y hora exactas para posponer (valor de datetime-local). */
   protected readonly snoozeExact = signal<string | null>(null);
   protected readonly busy = signal(false);
+  /**
+   * Hora de un atajo de un toque (Posponer, «No contestó») que cae en una hora ocupada: en vez de guardar,
+   * se avisa debajo con «Usar 10:30» o «Dejar a las 10:15».
+   */
+  protected readonly held = signal<Date | null>(null);
   protected readonly outcome = signal('');
   protected readonly scheduleNext = signal(true);
   protected readonly nextChannel = signal<ContactChannel>('call');
@@ -126,6 +133,7 @@ export class FollowUpItem {
 
   protected open(mode: Mode): void {
     this.mode.set(this.mode() === mode ? 'idle' : mode);
+    this.held.set(null);
     if (mode === 'snooze') this.snoozeExact.set(null);
     if (mode === 'noAnswer') {
       this.voicemail.set(false);
@@ -174,8 +182,31 @@ export class FollowUpItem {
 
   /** Abre "Otra hora" con la hora de ahora + 30 min, lista para cambiarla. */
   protected openSnoozeExact(): void {
+    this.held.set(null);
     this.snoozeExact.set(toLocalInput(inMinutes(30, new Date())));
     this.focus(`#snooze-at-${this.fu().id}`);
+  }
+
+  /** ¿Ya tiene el responsable otra acción a esa hora? */
+  private clashes(at: Date): boolean {
+    const fu = this.fu();
+    return clashesAt(at, this.followUps.pending(), fu.assigneeId, fu.id).length > 0;
+  }
+
+  /**
+   * Un atajo de un toque guarda al momento, salvo que la hora esté ocupada: entonces se queda esperando
+   * («Usar 10:30» / «Dejar a las 10:15»). Una hora exacta ya muestra el aviso junto al campo y no espera.
+   */
+  private hold(preset: SnoozePreset | Date, at: Date, force: boolean): boolean {
+    if (force || preset instanceof Date || !this.clashes(at)) return false;
+    this.held.set(at);
+    this.focus(`#held-${this.fu().id} button`);
+    return true;
+  }
+
+  /** «Usar 10:30» en la hora exacta: el campo pasa al hueco libre (no guarda todavía). */
+  protected exactTo(target: 'snooze' | 'retry', d: Date): void {
+    (target === 'snooze' ? this.snoozeExact : this.retryExact).set(toLocalInput(d));
   }
 
   protected snoozeExactAt(): Date | null {
@@ -184,9 +215,11 @@ export class FollowUpItem {
     return d && !Number.isNaN(d.getTime()) ? d : null;
   }
 
-  protected async snooze(preset: SnoozePreset | Date): Promise<void> {
+  protected async snooze(preset: SnoozePreset | Date, force = false): Promise<void> {
     const now = new Date();
     const at = this.presetAt(preset, now);
+    if (this.hold(preset, at, force)) return;
+    this.held.set(null);
     this.busy.set(true);
     try {
       const fu = this.fu();
@@ -209,6 +242,7 @@ export class FollowUpItem {
 
   /** Abre "Otra hora" de «No contestó» con la hora de ahora + 30 min. */
   protected openRetryExact(): void {
+    this.held.set(null);
     this.retryExact.set(toLocalInput(inMinutes(30, new Date())));
     this.focus(`#retry-at-${this.fu().id}`);
   }
@@ -223,10 +257,12 @@ export class FollowUpItem {
    * «No contestó»: un toque en la hora guarda el intento en el historial (cuenta como llamada) y mueve la
    * llamada a esa hora, con Deshacer en el aviso. Como el resultado de llamada de los CRM, sin escribir nada.
    */
-  protected async noAnswer(preset: SnoozePreset | Date): Promise<void> {
+  protected async noAnswer(preset: SnoozePreset | Date, force = false): Promise<void> {
     if (this.busy()) return;
     const now = new Date();
     const at = this.presetAt(preset, now);
+    if (this.hold(preset, at, force)) return;
+    this.held.set(null);
     const fu = this.fu();
     const result = this.voicemail() ? 'voicemail' : 'no-answer';
     const when = { day: dueLabel(at, now), time: timeLabel(at) };

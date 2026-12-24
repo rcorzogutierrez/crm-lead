@@ -33,6 +33,7 @@ import {
   weekOf,
 } from '../../core/week-agenda';
 import { ToastService } from '../../core/toast.service';
+import { Clash, clashOf } from '../../core/time-clash';
 import { UiService } from '../../core/ui.service';
 import { ChannelIcon } from '../../shared/channel-icon';
 
@@ -49,6 +50,8 @@ interface DropTarget {
   quarter: number;
   at: Date;
   open: boolean;
+  /** Con quién coincide en ese tramo (sin ella misma). */
+  clash: Clash | null;
 }
 
 /**
@@ -282,7 +285,7 @@ export class AgendaWeek {
     }
     const cur = this.over();
     if (cur?.key !== d.key || cur.hour !== hour || cur.quarter !== quarter) {
-      this.over.set({ key: d.key, hour, quarter, at, open });
+      this.over.set({ key: d.key, hour, quarter, at, open, clash: this.clashFor(this.dragging()!, at) });
     }
   }
 
@@ -306,10 +309,28 @@ export class AgendaWeek {
     return !!o && o.key === d.key && o.hour === hour;
   }
 
-  /** Etiqueta del tramo bajo el puntero: "jue 24 · 10:30". */
+  /** Etiqueta del tramo bajo el puntero: "jue 24 · 10:30", y "· con Dany" si ya hay otra a esa hora. */
   protected overLabel(): string {
     const o = this.over();
-    return o ? `${this.weekday(o.at)} ${o.at.getDate()} · ${this.hhmm(o.at)}` : '';
+    if (!o) return '';
+    const base = `${this.weekday(o.at)} ${o.at.getDate()} · ${this.hhmm(o.at)}`;
+    return o.clash ? `${base} · ${this.clashShort(o.clash)}` : base;
+  }
+
+  /** Con quién coincidiría la acción `id` a la hora `at` (las de su mismo responsable, a menos de 15 min). */
+  private clashFor(id: string, at: Date): Clash | null {
+    const fu = this.followUps.pending().find((f) => f.id === id);
+    return fu ? clashOf(at, this.withMoved(this.followUps.pending()), fu.assigneeId, fu.id) : null;
+  }
+
+  private clashShort(c: Clash): string {
+    const name = c.with[0]!.leadName;
+    return c.with.length === 1 ? t('clash.pill1', { name }) : t('clash.pillN', { name, n: c.with.length - 1 });
+  }
+
+  private clashLine(c: Clash): string {
+    const name = c.with[0]!.leadName;
+    return c.with.length === 1 ? t('clash.with1', { name }) : t('clash.withN', { name, n: c.with.length - 1 });
   }
 
   /** Alt + ↑/↓ mueve 15 min y Alt + ←/→ un día; se guarda al soltar las flechas. */
@@ -334,7 +355,10 @@ export class AgendaWeek {
     if (this.keyMove) clearTimeout(this.keyMove.timer);
     this.keyMove = { fu, at, timer: setTimeout(() => this.commitKeyMove(), KEY_COMMIT_MS) };
     this.setMoved(fu.id, at);
-    this.announce.set(t('week.move.at', { day: this.dayName(at), time: timeLabel(at) }));
+    const clash = this.clashFor(fu.id, at);
+    this.announce.set(
+      t('week.move.at', { day: this.dayName(at), time: timeLabel(at) }) + (clash ? ` ${this.clashLine(clash)}` : ''),
+    );
     afterNextRender(() => document.getElementById(`wk-${fu.id}`)?.focus(), {
       injector: this.injector,
     });
@@ -380,7 +404,12 @@ export class AgendaWeek {
       const entries = await this.followUps.rescheduleMany(moves, true);
       const now = this.clock.now();
       const first = moves[0]!;
-      const text =
+      // Movida a una hora ocupada: se guarda igual (decide quien la mueve) y el aviso lo dice, con el hueco libre.
+      const clash =
+        kind === 'moved'
+          ? clashOf(first.dueAt, this.followUps.pending(), first.fu.assigneeId, first.fu.id)
+          : null;
+      let text =
         kind === 'moved'
           ? t('week.moved', {
               name: first.fu.leadName,
@@ -388,8 +417,16 @@ export class AgendaWeek {
               time: timeLabel(first.dueAt),
             })
           : t('week.spread', { time: this.hourLabel(hour) });
+      if (clash) text += ` ${this.clashLine(clash)}`;
       const original = moves.map((m) => m.fu);
+      const next = clash?.next;
       this.toast.show(text, {
+        extra: next
+          ? {
+              label: t('clash.use', { time: timeLabel(next) }),
+              run: () => void this.save([{ fu: this.original({ fu: first.fu, done: false, late: false }), dueAt: next }], 'moved'),
+            }
+          : undefined,
         action: {
           label: t('common.undo'),
           run: () =>

@@ -16,7 +16,7 @@ import { UnsavedChanges } from '../core/unsaved-changes';
   template: `
     <form class="space-y-3" (submit)="save($event)">
       <app-channel-picker [(value)]="channel" />
-      <app-when-picker [(value)]="when" />
+      <app-when-picker [(value)]="when" [assigneeId]="lead().assigneeId" />
       <input
         class="input"
         [attr.aria-label]="t('next.what')"

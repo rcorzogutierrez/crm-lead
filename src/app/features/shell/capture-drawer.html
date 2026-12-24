@@ -281,7 +281,7 @@
           @if (scheduleNext()) {
             <div class="mt-3 space-y-3">
               <app-channel-picker [(value)]="nextChannel" />
-              <app-when-picker [(value)]="nextAt" />
+              <app-when-picker [(value)]="nextAt" [assigneeId]="model().assigneeId" />
               <input
                 class="input"
                 [attr.aria-label]="t('next.noteLabel')"
