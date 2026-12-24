@@ -1334,6 +1334,7 @@ export const es = {
   'week.grid': 'Semana por horas',
   'week.hour': 'Hora',
   'week.late': 'Vencida',
+  'week.less': 'Ver menos',
   'week.more': '+{n} más',
   'week.sum.pending1': '{n} pendiente en la semana',
   'week.sum.pendingN': '{n} pendientes en la semana',

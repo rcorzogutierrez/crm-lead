@@ -133,6 +133,28 @@ export class AgendaWeek {
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
 
+  /** Horas desplegadas con "+N más" (día + hora): muestran todas sus acciones en la casilla. */
+  private readonly opened = signal<ReadonlySet<string>>(new Set());
+
+  protected isOpen(d: WeekDay, hour: number): boolean {
+    return this.opened().has(`${d.key}-${hour}`);
+  }
+
+  protected toggle(d: WeekDay, hour: number): void {
+    const k = `${d.key}-${hour}`;
+    this.opened.update((s) => {
+      const n = new Set(s);
+      if (!n.delete(k)) n.add(k);
+      return n;
+    });
+  }
+
+  /** Lo que se ve en una casilla: las primeras o, desplegada, todas. */
+  protected shown(d: WeekDay, hour: number): WeekItem[] {
+    const all = this.slot(d, hour);
+    return this.isOpen(d, hour) ? all : all.slice(0, this.perSlot);
+  }
+
   protected slot(d: WeekDay, hour: number): WeekItem[] {
     return d.byHour.get(hour) ?? [];
   }

@@ -118,8 +118,27 @@ export class AgendaMonth {
 
   protected readonly over = signal<string | null>(null);
 
-  /** Acciones que se ven en un día (pantalla ancha); el resto, "+N más", abriendo el día. */
+  /** Acciones que se ven en un día (pantalla ancha); el resto, con "+N más", que despliega la casilla. */
   protected readonly perCell = 3;
+
+  /** Días desplegados con "+N más": muestran todas sus acciones. */
+  private readonly opened = signal<ReadonlySet<string>>(new Set());
+
+  protected isOpen(d: MonthDay): boolean {
+    return this.opened().has(d.key);
+  }
+
+  protected toggle(d: MonthDay): void {
+    this.opened.update((s) => {
+      const n = new Set(s);
+      if (!n.delete(d.key)) n.add(d.key);
+      return n;
+    });
+  }
+
+  protected shown(d: MonthDay): MonthDay['items'] {
+    return this.isOpen(d) ? d.items : d.items.slice(0, this.perCell);
+  }
 
   protected canMove(it: { fu: FollowUp; done: boolean }): boolean {
     return this.mover.pointerDrag && this.mover.canMove(it.fu, it.done);
