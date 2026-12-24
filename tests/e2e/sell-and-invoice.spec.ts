@@ -40,9 +40,9 @@ test('crear un negocio, ganarlo y facturarlo', async ({ page }) => {
 
   // Se abre la ficha del negocio.
   await expect(page).toHaveURL(/\/leads\/[^/]+$/);
-  // El título del negocio es lo que compra; el contacto va debajo.
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(SERVICE.name);
-  await expect(page.getByText(contact).first()).toBeVisible();
+  // El título es el cliente; lo que compra va debajo, como etiqueta.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(contact);
+  await expect(page.getByText(SERVICE.name).first()).toBeVisible();
   // La dirección del contacto, para visitarlo o llevarle el pedido, con su enlace al mapa.
   await expect(page.getByText('6767 Pembroke Rd, Pembroke Pines, FL 33023')).toBeVisible();
   await expect(page.getByRole('link', { name: text('address.mapOf', { name: contact }) })).toHaveAttribute('href', /google\.com\/maps/);

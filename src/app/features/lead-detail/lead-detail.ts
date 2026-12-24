@@ -14,14 +14,13 @@ import {
   LucideCircleX,
   LucideLock,
   LucideMail,
-  LucideMapPin,
   LucideMessageCircle,
+  LucidePackage,
   LucidePhone,
   LucideShieldBan,
   LucideTrash2,
   LucideTriangleAlert,
   LucideTrophy,
-  LucideUserRound,
 } from '@lucide/angular';
 import { CatalogService } from '../../core/catalog.service';
 import { ContactsService } from '../../core/contacts.service';
@@ -59,7 +58,7 @@ import {
 import { ToastService } from '../../core/toast.service';
 import { UiService } from '../../core/ui.service';
 import { ChannelIcon } from '../../shared/channel-icon';
-import { mailHref, mapHref, telHref, whatsappHref } from '../../shared/contact-links';
+import { mailHref, telHref, whatsappHref } from '../../shared/contact-links';
 import { EmptyState } from '../../shared/empty-state';
 import { FollowUpItem } from '../../shared/followup-item';
 import { ScheduleForm } from '../../shared/schedule-form';
@@ -68,10 +67,10 @@ import { TierPicker } from '../../shared/tier-picker';
 import { DealInvoice } from '../../shared/deal-invoice';
 import { CloseDeal } from '../../shared/close-deal';
 import { UnsavedChanges } from '../../core/unsaved-changes';
-import { PhonePipe } from '../../shared/phone-pipe';
-import { ContactPhones } from '../../shared/contact-phones';
 import { PhoneInput } from '../../shared/phone-input';
 import { formatPhone } from '../../core/phone';
+import { DealClient } from '../../shared/deal-client';
+import { PhonePipe } from '../../shared/phone-pipe';
 
 const LOG_TYPES: { id: ActivityType; label: I18nKey }[] = [
   { id: 'note', label: 'act.note' },
@@ -85,7 +84,7 @@ const LOG_TYPES: { id: ActivityType; label: I18nKey }[] = [
 /** Ficha del lead: próxima acción, historial tipo diario y datos editables. */
 @Component({
   selector: 'app-lead-detail',
-  imports: [LucideCircleX, LucideTrophy, ContactPhones, PhonePipe, PhoneInput, LucideMapPin,
+  imports: [DealClient, LucidePackage, LucideCircleX, LucideTrophy, PhonePipe, PhoneInput,
     CustomFieldsForm,
     CustomValuesList,
     RouterLink,
@@ -102,7 +101,6 @@ const LOG_TYPES: { id: ActivityType; label: I18nKey }[] = [
     LucideArrowLeft,
     LucideBuilding2,
     LucideTriangleAlert,
-    LucideUserRound,
     LucidePhone,
     LucideMessageCircle,
     LucideLock,
@@ -161,7 +159,6 @@ export class LeadDetail {
     const id = this.lead()?.contactId;
     return id ? (this.contacts.byId().get(id) ?? null) : null;
   });
-  protected readonly map = computed(() => mapHref(this.contact()?.address ?? '', this.contact()?.company || this.contact()?.name));
   /** Servicios del negocio con su precio pactado. */
   /** Campos de la venta (Ajustes → Campos) que tocan a los servicios de este negocio. */
   protected readonly saleFields = computed(() => {
