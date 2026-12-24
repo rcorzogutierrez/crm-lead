@@ -1,8 +1,11 @@
 import { escapeHtml, type NoticeEmail } from './notify-core.js';
+import { formatPhone, normalizePhone } from './phone.js';
 
 /**
- * Solicitudes de acceso desde el login ("Solicitar acceso"): alguien que encontró la app y aún
- * no tiene invitación deja su nombre, empresa y email, y le llega un aviso al super-admin.
+ * Solicitudes de contacto de CRM Lead: «Hablemos» de la landing (crmlead.app) y «Solicitar acceso»
+ * del login. Es un solo formulario corto: nombre y un email o un teléfono; empresa y mensaje,
+ * opcionales. Si la plataforma tiene elegida su empresa de ventas (`platformMeta/sales`), cada
+ * solicitud entra allí como negocio (`index.ts`); si no, le llega el aviso al super-admin.
  * Lógica pura (validar, filtrar spam, limitar, armar el email), probada en `access-core.spec.ts`;
  * `index.ts` la usa en la función `accessRequest` (`POST /api/access-request`).
  */
@@ -21,13 +24,18 @@ export const REPEAT_QUIET_MS = 24 * 60 * 60_000;
 
 export const LIMITS = { name: 120, company: 160, email: 160, phone: 40, message: 1000 } as const;
 
+/** Desde dónde se mandó: la sección «Hablemos» de la landing o «Solicitar acceso» del login. */
+export type AccessFrom = 'landing' | 'login';
+
 export interface AccessRequest {
   name: string;
   company: string;
+  /** Email o teléfono: al menos uno de los dos. */
   email: string;
   phone: string;
   message: string;
   lang: 'es' | 'en';
+  from: AccessFrom;
 }
 
 export type AccessCheck =
@@ -45,8 +53,8 @@ function text(raw: unknown, max: number, multiline = false): string | null {
 }
 
 /**
- * Valida el cuerpo. Los campos obligatorios son nombre, empresa y email; teléfono y mensaje son
- * opcionales. `website` es una trampa invisible para bots (una persona la deja vacía) y
+ * Valida el cuerpo. Obligatorios: el nombre y un email o un teléfono (lo que prefiera la persona);
+ * empresa y mensaje son opcionales. `website` es una trampa invisible para bots (una persona la deja vacía) y
  * `elapsedMs` el tiempo que tardó en rellenarlo.
  */
 export function validateAccessRequest(body: unknown): AccessCheck {
@@ -60,12 +68,15 @@ export function validateAccessRequest(body: unknown): AccessCheck {
   const name = text(b['name'], LIMITS.name);
   const company = text(b['company'], LIMITS.company);
   const email = text(b['email'], LIMITS.email)?.toLowerCase() ?? null;
-  const phone = text(b['phone'], LIMITS.phone);
+  const rawPhone = text(b['phone'], LIMITS.phone);
   const message = text(b['message'], LIMITS.message, true);
   if (name === null || !name) return { ok: false, error: 'name' };
-  if (company === null || !company) return { ok: false, error: 'company' };
-  if (email === null || !EMAIL.test(email)) return { ok: false, error: 'email' };
-  if (phone === null || (phone && !/^[\d\s()+.\-]{6,}$/.test(phone))) return { ok: false, error: 'phone' };
+  if (company === null) return { ok: false, error: 'company' };
+  if (email === null || (email && !EMAIL.test(email))) return { ok: false, error: 'email' };
+  if (rawPhone === null || (rawPhone && !/^[\d\s()+.\-]{6,}$/.test(rawPhone))) return { ok: false, error: 'phone' };
+  // En E.164, como lo guarda la app: así se reconoce a quien vuelve a escribir con el mismo número.
+  const phone = rawPhone ? normalizePhone(rawPhone) : '';
+  if (!email && !phone) return { ok: false, error: 'contact' };
   if (message === null) return { ok: false, error: 'message' };
 
   // Enlaces en el nombre o la empresa, o un mensaje lleno de ellos: publicidad.
@@ -73,7 +84,8 @@ export function validateAccessRequest(body: unknown): AccessCheck {
   if ((message.match(URLS) ?? []).length > 2) return { ok: true, spam: true };
 
   const lang = b['lang'] === 'en' ? 'en' : 'es';
-  return { ok: true, data: { name, company, email, phone, message, lang } };
+  const from: AccessFrom = b['from'] === 'landing' ? 'landing' : 'login';
+  return { ok: true, data: { name, company, email, phone, message, lang, from } };
 }
 
 /** Ventana fija para toda la plataforma: si se acepta y cómo queda el contador. */
@@ -98,19 +110,21 @@ export function shouldNotify(prev: { status?: unknown; lastAt?: number | null } 
 
 /** El aviso por email al super-admin, con un enlace a sus Avisos. Responder le escribe a quien pidió. */
 export function accessEmail(r: AccessRequest, count: number, inboxUrl: string): NoticeEmail {
-  const subject = `Solicitud de acceso: ${r.name} · ${r.company}`.replace(/\s+/g, ' ').slice(0, 150);
+  const subject = `Solicitud de contacto: ${[r.name, r.company].filter(Boolean).join(' · ')}`.replace(/\s+/g, ' ').slice(0, 150);
+  const where = r.from === 'landing' ? 'desde la landing' : 'desde la página de entrar';
   const lead =
     count > 1
-      ? `Volvió a pedir acceso a CRM Lead desde la página de entrar (${count} veces).`
-      : 'Pidió acceso a CRM Lead desde la página de entrar.';
-  const rows: { label: string; value: string; href?: string }[] = [
-    { label: 'Empresa', value: r.company },
-    { label: 'Email', value: r.email, href: `mailto:${r.email}` },
-  ];
-  if (r.phone) rows.push({ label: 'Teléfono', value: r.phone, href: `tel:${r.phone.replace(/[^\d+]/g, '')}` });
+      ? `Volvió a escribir a CRM Lead ${where} (${count} veces).`
+      : `Escribió a CRM Lead ${where}.`;
+  const rows: { label: string; value: string; href?: string }[] = [];
+  if (r.company) rows.push({ label: 'Empresa', value: r.company });
+  if (r.email) rows.push({ label: 'Email', value: r.email, href: `mailto:${r.email}` });
+  if (r.phone) rows.push({ label: 'Teléfono', value: formatPhone(r.phone), href: `tel:${r.phone.replace(/[^\d+]/g, '')}` });
   if (r.message) rows.push({ label: 'Para qué', value: r.message });
   rows.push({ label: 'Idioma', value: r.lang === 'en' ? 'Inglés' : 'Español' });
-  const foot = `Si respondes a este correo, le escribes a ${r.name}. Para darle acceso, crea su empresa en Plataforma con su email como admin.`;
+  const foot = r.email
+    ? `Si respondes a este correo, le escribes a ${r.name}. Para darle acceso, crea su empresa en Plataforma con su email como admin.`
+    : `${r.name} no dejó email: llámale al teléfono de arriba. Para darle acceso, crea su empresa en Plataforma con su email como admin.`;
 
   const textBody = [r.name, lead, '', ...rows.map((x) => `${x.label}: ${x.value}`), '', `Ver solicitudes: ${inboxUrl}`, '', foot].join(
     '\n',
@@ -146,5 +160,33 @@ export function accessEmail(r: AccessRequest, count: number, inboxUrl: string): 
     `</td></tr></table>` +
     `</body></html>`;
 
-  return { subject, text: textBody, html, replyTo: r.email };
+  return { subject, text: textBody, html, replyTo: r.email || null };
+}
+
+/** Página que se anota como origen del negocio, según desde dónde escribió. */
+export function requestPage(from: AccessFrom, appUrl: string): string {
+  return from === 'landing' ? 'https://crmlead.app/' : `${appUrl.replace(/\/+$/, '')}/login`;
+}
+
+/**
+ * El formulario que entra como negocio en la empresa de ventas (mismo formato que `/api/intake`).
+ * `uses` son las empresas donde ya tiene cuenta con ese email: puede ser soporte o querer más
+ * usuarios, y conviene saberlo antes de llamar. `submissionId` hace idempotente el reintento.
+ */
+export function salesPayload(r: AccessRequest, submissionId: string, page: string, uses: readonly string[]): Record<string, unknown> {
+  const fields: Record<string, string> = {
+    Origen: r.from === 'landing' ? 'Landing' : 'Login',
+    Idioma: r.lang === 'en' ? 'Inglés' : 'Español',
+  };
+  if (uses.length) fields['Ya usa CRM Lead'] = uses.slice(0, 5).join(', ');
+  return {
+    submissionId,
+    name: r.name,
+    email: r.email,
+    phone: r.phone,
+    company: r.company,
+    message: r.message,
+    page,
+    fields,
+  };
 }

@@ -2,7 +2,7 @@ import { deleteApp, initializeApp } from 'firebase-admin/app';
 import { Firestore, Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { RATE_LIMIT, sha256Hex, validatePayload } from './intake-core';
-import { processIntake, recordRejection } from './process';
+import { processIntake, processSalesRequest, recordRejection } from './process';
 
 // Prueba `processIntake` contra el emulador de Firestore (`npm run test:emulator`).
 // Empresa acme: ana (admin), luis y pedro (vendedores), inés (desactivada).
@@ -40,6 +40,18 @@ beforeEach(async () => {
     assigneeId: 'luis',
     active: true,
     secretHash: sha256Hex(SECRET),
+  });
+});
+
+describe('processSalesRequest', () => {
+  it('entra sin secreto por el sitio elegido; sin teléfono, la tarea es escribir', async () => {
+    const out = await processSalesRequest(db, T, 'web', form({ phone: '', submissionId: 'req-a-1', fields: { Origen: 'Landing' } }));
+    const lead = (await base().collection('leads').doc(out.leadId).get()).data()!;
+    expect(lead).toMatchObject({ source: 'web', assigneeId: 'luis', origin: { site: 'Web Acme', fields: [{ label: 'Origen', value: 'Landing' }] } });
+    expect((await all('followups'))[0]).toMatchObject({ channel: 'email', status: 'pending' });
+    // Un sitio desactivado no recibe nada, aunque la llamada sea interna.
+    await base().collection('intakeKeys').doc('web').update({ active: false });
+    await expect(processSalesRequest(db, T, 'web', form({ submissionId: 'req-a-2' }))).rejects.toMatchObject({ status: 401 });
   });
 });
 

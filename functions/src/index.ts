@@ -4,12 +4,12 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import { onRequest } from 'firebase-functions/v2/https';
-import { accessEmail, validateAccessRequest } from './access-core.js';
-import { saveAccessRequest } from './access.js';
+import { AccessRequest, accessEmail, requestPage, salesPayload, validateAccessRequest } from './access-core.js';
+import { markRequestInSales, saveAccessRequest, salesTarget, tenantsUsing } from './access.js';
 import { IntakeForm, parseToken, validatePayload } from './intake-core.js';
 import { noticeAddresses, noticeEmail, noticeRecipients } from './notify-core.js';
 import { sendWithResend } from './notify.js';
-import { HttpError, NoticeContext, processIntake, recordRejection } from './process.js';
+import { HttpError, NoticeContext, processIntake, processSalesRequest, recordRejection } from './process.js';
 
 initializeApp();
 
@@ -119,24 +119,31 @@ async function notify(tenantId: string, entryId: string, leadId: string, n: Noti
   }
 }
 
-/** Orígenes desde los que se acepta una solicitud de acceso (la app en sus dominios y `ng serve`). */
+/** Orígenes desde los que se acepta una solicitud: la landing, la app en sus dominios y `ng serve`. */
 function allowedOrigin(origin: string | undefined): boolean {
   if (!origin) return true;
   const app = appUrl.value().replace(/\/+$/, '');
   return (
     origin === app ||
     origin === 'https://app.crmlead.app' ||
+    origin === 'https://crmlead.app' ||
+    origin === 'https://www.crmlead.app' ||
+    /^https:\/\/crmlead-site\.(web\.app|firebaseapp\.com)$/.test(origin) ||
     /^https:\/\/crm-lead-follow-up\.(web\.app|firebaseapp\.com)$/.test(origin) ||
     /^http:\/\/localhost(:\d+)?$/.test(origin)
   );
 }
 
 /**
- * "Solicitar acceso" del login: `POST /api/access-request` (ruta de Hosting) con nombre, empresa,
- * email y, si quiere, teléfono y para qué lo usaría. Sin cuenta. Contra el spam: trampa invisible
- * y tiempo mínimo de rellenado (a un bot se le responde "ok" sin guardar), cuerpo pequeño, solo
- * desde la app, 20 por hora en toda la plataforma y un solo aviso al día por email. Guarda la
- * solicitud en `accessRequests` (la ve el super-admin en Plataforma → Avisos) y le avisa por email.
+ * Solicitud de contacto de CRM Lead: «Hablemos» de la landing y «Solicitar acceso» del login
+ * (`POST /api/access-request`, ruta de Hosting en los dos sitios). Nombre y un email o teléfono;
+ * empresa y mensaje, opcionales. Sin cuenta. Contra el spam: trampa invisible y tiempo mínimo
+ * de rellenado (a un bot se le responde "ok" sin guardar), cuerpo pequeño, solo desde la landing
+ * o la app, 20 por hora en toda la plataforma. Queda en `accessRequests` y, si el super-admin
+ * eligió su empresa de ventas (`platformMeta/sales`), entra allí como un negocio más (contacto,
+ * negocio, llamada o email para ahora) con el aviso de siempre de los formularios web. Si no hay
+ * empresa de ventas, o falla al crear el negocio, sigue como antes: pendiente en Avisos y un email
+ * a los super-admins (como mucho uno al día por persona).
  */
 export const accessRequest = onRequest(
   { region: 'us-central1', memory: '256MiB', maxInstances: 2, timeoutSeconds: 20, secrets: [resendKey] },
@@ -155,6 +162,10 @@ export const accessRequest = onRequest(
         return;
       }
       const out = await saveAccessRequest(getFirestore(), valid.data);
+      if (await toSales(valid.data, out.id, out.count)) {
+        res.status(201).json({ ok: true });
+        return;
+      }
       if (out.notify) {
         try {
           const apiKey = resendKey.value();
@@ -179,3 +190,32 @@ export const accessRequest = onRequest(
     }
   },
 );
+
+/**
+ * Mete la solicitud como negocio en la empresa de ventas, con la misma transacción que los
+ * formularios web (sin secreto: la llamada es interna). Devuelve si entró; nunca lanza, así un
+ * fallo deja la solicitud pendiente en Avisos y el email de siempre.
+ */
+async function toSales(r: AccessRequest, requestId: string, count: number): Promise<boolean> {
+  const db = getFirestore();
+  try {
+    const target = await salesTarget(db);
+    if (!target) return false;
+    const uses = await tenantsUsing(db, r.email, target.tenantId).catch((e) => {
+      logger.warn('no se pudo ver si ya usa CRM Lead', { error: String(e) });
+      return [] as string[];
+    });
+    const valid = validatePayload(salesPayload(r, `req-${requestId}-${count}`, requestPage(r.from, appUrl.value()), uses));
+    if (!valid.ok) {
+      logger.error('solicitud no válida como negocio', { error: valid.error });
+      return false;
+    }
+    const { notice, ...out } = await processSalesRequest(db, target.tenantId, target.keyId, valid.data);
+    await markRequestInSales(db, requestId, target.tenantId, out.leadId);
+    if (notice) await notify(target.tenantId, out.id, out.leadId, notice, valid.data);
+    return true;
+  } catch (e) {
+    logger.error('la solicitud no entró como negocio', { error: e instanceof Error ? e.stack ?? e.message : String(e) });
+    return false;
+  }
+}

@@ -1,18 +1,22 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormField, email, form, maxLength, required, submit, validate } from '@angular/forms/signals';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideMailCheck } from '@lucide/angular';
+import { LucideCircleCheck } from '@lucide/angular';
+import { NgTemplateOutlet } from '@angular/common';
 import { AccessRequestError, sendAccessRequest } from '../../core/access-request';
+import { formatPhone } from '../../core/phone';
+import { PhoneInput } from '../../shared/phone-input';
 import { I18nKey, lang, t } from '../../core/i18n/i18n';
 
 /**
- * "Solicitar acceso" (`/login?mode=request`), dentro de la hoja de entrar: quien encontró la app
- * y no tiene invitación deja nombre, empresa y email (y, si quiere, teléfono y para qué la usaría).
- * Lo recibe el super-admin en Plataforma → Avisos y por email.
+ * "Solicitar acceso" (`/login?mode=request`), dentro de la hoja de entrar: el mismo formulario
+ * corto que «Hablemos» de la landing. Nombre y un teléfono o un email, lo que prefiera; empresa,
+ * el otro dato y para qué la usaría, opcionales. Entra como negocio en la empresa de ventas de
+ * la plataforma (o, si no hay, en Plataforma → Avisos), con aviso por email.
  */
 @Component({
   selector: 'app-request-access',
-  imports: [FormField, RouterLink, LucideMailCheck],
+  imports: [FormField, RouterLink, NgTemplateOutlet, PhoneInput, LucideCircleCheck],
   host: { class: 'grid gap-3.5' },
   template: `
     @if (requestSent(); as who) {
@@ -21,14 +25,16 @@ import { I18nKey, lang, t } from '../../core/i18n/i18n';
         role="status"
       >
         <svg
-          lucideMailCheck
+          lucideCircleCheck
           [size]="18"
           class="mt-px shrink-0 text-ok"
           aria-hidden="true"
         ></svg>
-        {{ t('request.sent', who) }}
+        {{ who.phone ? t('request.sentPhone', who) : t('request.sentEmail', who) }}
       </p>
-      <p class="text-label text-ink-3">{{ t('verify.spam') }}</p>
+      @if (!who.phone) {
+        <p class="text-label text-ink-3">{{ t('verify.spam') }}</p>
+      }
       <a routerLink="/login" class="btn-secondary h-11 w-full text-body">{{
         t('reset.back')
       }}</a>
@@ -47,23 +53,44 @@ import { I18nKey, lang, t } from '../../core/i18n/i18n';
             <p class="field-error">{{ t($any(requestForm.name().errors()[0].message)) }}</p>
           }
         </div>
+        <!-- Lo que prefiera: un teléfono o un email; el otro queda opcional, más abajo. -->
+        <div role="radiogroup" aria-labelledby="rq-via-label">
+          <p id="rq-via-label" class="field-label">{{ t('request.via') }}</p>
+          <div class="segmented flex">
+            <button type="button" role="radio" class="segment flex-1 justify-center" [attr.aria-checked]="via() === 'phone'" (click)="setVia('phone')">{{ t('request.phone') }}</button>
+            <button type="button" role="radio" class="segment flex-1 justify-center" [attr.aria-checked]="via() === 'email'" (click)="setVia('email')">{{ t('login.email') }}</button>
+          </div>
+        </div>
+        @if (via() === 'phone') {
+          <ng-container *ngTemplateOutlet="phoneField; context: { optional: false }" />
+        } @else {
+          <ng-container *ngTemplateOutlet="emailField; context: { optional: false }" />
+        }
         <div>
-          <label class="field-label" for="rq-company">{{ t('request.company') }}</label>
+          <label class="field-label" for="rq-company"
+            >{{ t('request.company') }}
+            <span class="font-normal text-ink-3">({{ t('request.optional') }})</span></label
+          >
           <input
             id="rq-company"
             class="input h-11"
             autocomplete="organization"
             [formField]="requestForm.company"
           />
-          @if (requestForm.company().touched() && requestForm.company().invalid()) {
-            <p class="field-error">
-              {{ t($any(requestForm.company().errors()[0].message)) }}
-            </p>
-          }
         </div>
-        <div class="grid gap-3.5">
+        @if (via() === 'phone') {
+          <ng-container *ngTemplateOutlet="emailField; context: { optional: true }" />
+        } @else {
+          <ng-container *ngTemplateOutlet="phoneField; context: { optional: true }" />
+        }
+        <ng-template #emailField let-optional="optional">
           <div>
-            <label class="field-label" for="rq-email">{{ t('login.email') }}</label>
+            <label class="field-label" for="rq-email"
+              >{{ t('login.email') }}
+              @if (optional) {
+                <span class="font-normal text-ink-3">({{ t('request.optional') }})</span>
+              }</label
+            >
             <input
               id="rq-email"
               type="email"
@@ -77,14 +104,19 @@ import { I18nKey, lang, t } from '../../core/i18n/i18n';
               </p>
             }
           </div>
+        </ng-template>
+        <ng-template #phoneField let-optional="optional">
           <div>
             <label class="field-label" for="rq-phone"
               >{{ t('request.phone') }}
-              <span class="font-normal text-ink-3">({{ t('request.optional') }})</span></label
+              @if (optional) {
+                <span class="font-normal text-ink-3">({{ t('request.optional') }})</span>
+              }</label
             >
             <input
               id="rq-phone"
               type="tel"
+              appPhoneInput
               class="input h-11"
               autocomplete="tel"
               [formField]="requestForm.phone"
@@ -95,7 +127,7 @@ import { I18nKey, lang, t } from '../../core/i18n/i18n';
               </p>
             }
           </div>
-        </div>
+        </ng-template>
         <div>
           <label class="field-label" for="rq-message"
             >{{ t('request.message') }}
@@ -166,26 +198,31 @@ export class RequestAccess {
     phone: '',
     message: '',
   });
+  /** Cómo prefiere que le contacten: ese dato es el obligatorio. Con un email de la landing, email. */
+  protected readonly via = signal<'phone' | 'email'>(this.requestModel().email ? 'email' : 'phone');
   protected readonly requestForm = form(this.requestModel, (p) => {
     required(p.name, { message: 'signup.nameRequired' });
     maxLength(p.name, 120, { message: 'request.err.invalid' });
-    required(p.company, { message: 'request.companyRequired' });
     maxLength(p.company, 160, { message: 'request.err.invalid' });
     maxLength(p.email, 160, { message: 'request.err.invalid' });
     maxLength(p.message, 1000, { message: 'request.err.invalid' });
-    required(p.email, { message: 'form.emailRequired' });
+    required(p.email, { message: 'form.emailRequired', when: () => this.via() === 'email' });
     email(p.email, { message: 'form.emailInvalid' });
+    required(p.phone, { message: 'request.phoneRequired', when: () => this.via() === 'phone' });
     validate(p.phone, ({ value }) =>
       !value().trim() || /^[\d\s()+.-]{6,}$/.test(value().trim())
         ? null
         : { kind: 'phone', message: 'request.phoneInvalid' },
     );
   });
+  protected setVia(v: 'phone' | 'email'): void {
+    this.via.set(v);
+  }
   /** Trampa para bots (campo invisible) y cuándo se abrió el formulario. */
   protected readonly trap = signal('');
   private openedAt = Date.now();
   /** Tras enviar: a quién y a qué email se le responderá. */
-  protected readonly requestSent = signal<{ name: string; email: string } | null>(null);
+  protected readonly requestSent = signal<{ name: string; email: string; phone: string } | null>(null);
 
   protected async request(event: Event): Promise<void> {
     event.preventDefault();
@@ -195,11 +232,14 @@ export class RequestAccess {
       try {
         await sendAccessRequest({
           ...r,
+          from: 'login',
           lang: lang(),
           website: this.trap(),
           elapsedMs: Date.now() - this.openedAt,
         });
-        this.requestSent.set({ name: r.name.trim().split(/\s+/)[0], email: r.email.trim().toLowerCase() });
+        // Se le contesta por donde eligió.
+        const phone = this.via() === 'phone' ? formatPhone(r.phone.trim()) : '';
+        this.requestSent.set({ name: r.name.trim().split(/\s+/)[0], email: r.email.trim().toLowerCase(), phone });
       } catch (err) {
         const code = err instanceof AccessRequestError ? err.code : 'send';
         this.formError.set(code === 'rate' ? 'request.err.rate' : code === 'invalid' ? 'request.err.invalid' : 'request.err.send');

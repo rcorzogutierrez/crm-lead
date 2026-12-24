@@ -88,6 +88,15 @@
       "public": "site/dist",
       "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
       "cleanUrls": true,
+      "rewrites": [
+        {
+          "source": "/api/access-request",
+          "function": {
+            "functionId": "accessRequest",
+            "region": "us-central1"
+          }
+        }
+      ],
       "redirects": [
         {
           "source": "/login",

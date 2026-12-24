@@ -1449,6 +1449,26 @@ describe('Solicitudes de acceso (login)', () => {
   });
 });
 
+describe('Empresa de ventas de la plataforma (platformMeta/sales)', () => {
+  const sales = () => ({ tenantId: 'acme', keyId: 'k1', updatedAt: serverTimestamp(), updatedBy: RAFA });
+
+  it('solo el super-admin la elige, con un sitio que exista, y la quita', async () => {
+    await seedRaw({ [`${TENANT}/intakeKeys/k1`]: { name: 'Landing', active: true } });
+    const ref = rawDoc(db(RAFA), 'platformMeta/sales');
+    await assertFails(setDoc(rawDoc(db(ANA), 'platformMeta/sales'), { ...sales(), updatedBy: ANA }));
+    await assertFails(setDoc(ref, { ...sales(), keyId: 'nada' }));
+    await assertFails(setDoc(ref, { ...sales(), updatedBy: ANA }));
+    await assertFails(setDoc(ref, { ...sales(), extra: 1 }));
+    await assertSucceeds(setDoc(ref, sales()));
+    await assertSucceeds(getDoc(ref));
+    await assertFails(getDoc(rawDoc(db(ANA), 'platformMeta/sales')));
+    await assertFails(deleteDoc(rawDoc(db(ANA), 'platformMeta/sales')));
+    await assertSucceeds(deleteDoc(ref));
+    // El contador de las solicitudes sigue sin leerse.
+    await assertFails(getDoc(rawDoc(db(RAFA), 'platformMeta/accessRequests')));
+  });
+});
+
 describe('Registro de las colas del listado (prospecting)', () => {
   const entry = (by: string, extra: Record<string, unknown> = {}) => ({
     contactId: 'c3',

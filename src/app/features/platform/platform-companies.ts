@@ -11,7 +11,10 @@ import { PlatformService, Tenant, TenantAdmins } from '../../core/platform.servi
 import { InboxService } from '../../core/inbox.service';
 import { TenantService } from '../../core/tenant.service';
 import { ToastService } from '../../core/toast.service';
-import { Setup, SetupStep, TenantStats, emptyStats, setupOf, tenantStats } from '../../core/platform-stats';
+import { Setup, SetupStep, TenantStats, emptyStats, setupOf, tenantStats, trialCallAt } from '../../core/platform-stats';
+import { LeadsService } from '../../core/leads.service';
+import { FollowUpsService } from '../../core/followups.service';
+import { STAGES, isClosed } from '../../core/models';
 import { EmptyState } from '../../shared/empty-state';
 import { UnsavedChanges } from '../../core/unsaved-changes';
 
@@ -52,14 +55,24 @@ export class PlatformCompanies {
    * el formulario llega relleno y, al crear la empresa, la solicitud queda atendida.
    */
   protected readonly fromRequest = signal<{ id: string; from: string } | null>(null);
+  /**
+   * Viene de "Crear su empresa" en un negocio de la empresa de ventas (`?lead=&tenant=&name=&email=&from=`):
+   * al crearla, ese negocio pasa a Propuesta con una llamada para cuando acabe la prueba.
+   */
+  protected readonly fromLead = signal<{ id: string; tenant: string; from: string } | null>(null);
+  private readonly leadsSvc = inject(LeadsService);
+  private readonly followUps = inject(FollowUpsService);
 
   constructor() {
     inject(UnsavedChanges).watch(() => this.createForm().dirty());
     const q = inject(ActivatedRoute).snapshot.queryParamMap;
     const request = q.get('request');
-    if (request) {
+    const lead = q.get('lead');
+    if (request || lead) {
       this.createModel.set({ name: q.get('name') ?? '', email: q.get('email') ?? '' });
-      this.fromRequest.set({ id: request, from: q.get('from') || q.get('name') || '' });
+      const from = q.get('from') || q.get('name') || '';
+      if (request) this.fromRequest.set({ id: request, from });
+      else this.fromLead.set({ id: lead!, tenant: q.get('tenant') ?? '', from });
       afterNextRender(() => {
         const el = this.companyName()?.nativeElement;
         el?.scrollIntoView({ block: 'center' });
@@ -157,12 +170,39 @@ export class PlatformCompanies {
           await this.inbox.markHandled(req.id).catch((err) => console.error(err));
           void this.router.navigate([], { queryParams: {}, replaceUrl: true });
         }
+        const fromLead = this.fromLead();
+        if (fromLead) {
+          this.fromLead.set(null);
+          await this.startTrial(fromLead.id, fromLead.tenant, name.trim());
+          void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+        }
         await this.joinIfMe(mail.trim().toLowerCase());
       } catch (err) {
         this.toast.error(firestoreErrorMessage(err));
       }
       return undefined;
     });
+  }
+
+  /**
+   * Su empresa está creada, pero aún no es una venta: el negocio pasa a Propuesta (si iba antes)
+   * con una llamada para cuando acabe la prueba. Solo si sigue en la empresa de ventas.
+   */
+  private async startTrial(leadId: string, tenantId: string, company: string): Promise<void> {
+    const lead = this.tenant.id() === tenantId ? this.leadsSvc.byId().get(leadId) : undefined;
+    if (!lead || isClosed(lead.stage)) {
+      this.toast.show(t('sales.trialNoLead'));
+      return;
+    }
+    try {
+      if (STAGES.findIndex((s) => s.id === lead.stage) < STAGES.findIndex((s) => s.id === 'proposal')) {
+        await this.leadsSvc.moveToStage(lead, 'proposal');
+      }
+      await this.followUps.schedule(lead, trialCallAt(this.clock.now()), 'call', t('sales.trialNote', { company }));
+      this.toast.show(t('sales.trialStarted', { name: lead.name }));
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    }
   }
 
   protected askSuspend(c: Tenant): void {

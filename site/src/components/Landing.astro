@@ -1,8 +1,10 @@
 ---
 /**
  * La landing completa en un idioma. Opción A "El embudo" (elegida el 19 dic 2026):
- * las tres barras del logo (Entra, Sigue, Cierra) son el héroe, y el formulario de acceso va
- * dentro de la barra blanca. Sin JavaScript: el formulario abre la solicitud de acceso de la app.
+ * las tres barras del logo (Entra, Sigue, Cierra) son el héroe, y el email va dentro de la barra
+ * blanca. Todo lleva a «Hablemos» (#hablemos), el único formulario de contacto: nombre y un
+ * teléfono o un email. Lo manda a `/api/access-request` (la misma función que «Solicitar acceso»
+ * del login) y entra como negocio en la empresa de ventas de CRM Lead.
  */
 import '@fontsource-variable/archivo/wdth.css';
 import '../styles/global.css';
@@ -136,6 +138,7 @@ const faq = [
           <a class="nav-link" href="#conecta">{m.navConnect}</a>
           <a class="nav-link" href="#precio">{m.navPrice}</a>
           <a class="nav-link" href="#preguntas">{m.navFaq}</a>
+          <a class="nav-link" href="#hablemos">{m.contact}</a>
           <span class="lang" role="group" aria-label={m.langLabel}>
             <a href="/" hreflang="es" lang="es" aria-current={lang === 'es' ? 'page' : undefined}>ES</a>
             <a href="/en/" hreflang="en" lang="en" aria-current={lang === 'en' ? 'page' : undefined}>EN</a>
@@ -153,8 +156,8 @@ const faq = [
             <p class="sub">{m.sub}</p>
           </div>
           <div class="hero-cta">
-            <form class="ask" action={`${APP}/login`} method="get">
-              <input type="hidden" name="mode" value="request" />
+            <!-- Baja a «Hablemos» con el email puesto (?email=); sin JavaScript, solo baja. -->
+            <form class="ask" action="#hablemos" method="get">
               <label class="sr-only" for="email-hero">{m.emailLabel}</label>
               <input id="email-hero" name="email" type="email" autocomplete="email" inputmode="email" placeholder={m.emailPlaceholder} required maxlength="160" />
               <button class="go" type="submit"><span class="go-dot" aria-hidden="true"></span>{m.request}</button>
@@ -310,11 +313,76 @@ const faq = [
                   <li>{m.priceYear}</li>
                 </ul>
               </div>
-              <a class="go" href={`${APP}/login?mode=request`}><span class="go-dot" aria-hidden="true"></span>{m.request}</a>
+              <a class="go" href="#hablemos"><span class="go-dot" aria-hidden="true"></span>{m.request}</a>
             </div>
             <div class="setup">
               <svg class="i" aria-hidden="true"><use href="#plug"></use></svg>
               <div><h3>{m.setupTitle}</h3><p>{m.setupD}</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band talk" id="hablemos" aria-labelledby="h-talk">
+        <div class="wrap band-grid">
+          <div>
+            <span class="pill pill-dot" aria-hidden="true"></span>
+            <h2 id="h-talk" class="face">{m.talkTitle}</h2>
+            <p class="lede">{m.talkLede}</p>
+            <ul class="talk-list">
+              <li>{m.talk1}</li>
+              <li>{m.talk2}</li>
+              <li>{m.talk3}</li>
+            </ul>
+          </div>
+          <div class="talk-sheet">
+            <form id="talk-form" novalidate data-lang={lang}>
+              <div class="f">
+                <label for="t-name">{m.fName}</label>
+                <input id="t-name" name="name" autocomplete="name" maxlength="120" required aria-describedby="t-name-err" />
+                <p class="f-err" id="t-name-err" hidden>{m.errName}</p>
+              </div>
+              <fieldset class="f">
+                <legend>{m.fVia}</legend>
+                <div class="seg">
+                  <label><input type="radio" name="via" value="phone" checked /><span>{m.fPhone}</span></label>
+                  <label><input type="radio" name="via" value="email" /><span>{m.fEmail}</span></label>
+                </div>
+              </fieldset>
+              <div class="f-pair" data-pair>
+                <div class="f" data-field="phone">
+                  <label for="t-phone">{m.fPhone} <small data-opt hidden>({m.optional})</small></label>
+                  <input id="t-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40" aria-describedby="t-phone-err" />
+                  <p class="f-err" id="t-phone-err" hidden data-empty={m.errPhone} data-bad={m.errPhoneBad}></p>
+                </div>
+                <div class="f" data-field="company">
+                  <label for="t-company">{m.fCompany} <small>({m.optional})</small></label>
+                  <input id="t-company" name="company" autocomplete="organization" maxlength="160" />
+                </div>
+                <div class="f" data-field="email">
+                  <label for="t-email">{m.fEmail} <small data-opt>({m.optional})</small></label>
+                  <input id="t-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="160" aria-describedby="t-email-err" />
+                  <p class="f-err" id="t-email-err" hidden data-empty={m.errEmail} data-bad={m.errEmailBad}></p>
+                </div>
+              </div>
+              <div class="f">
+                <label for="t-msg">{m.fMsg} <small>({m.optional})</small></label>
+                <textarea id="t-msg" name="message" rows="3" maxlength="1000" aria-describedby="t-msg-hint"></textarea>
+                <p class="f-hint" id="t-msg-hint">{m.fMsgHint}</p>
+              </div>
+              <!-- Trampa para bots: fuera de la vista y del orden de tabulación -->
+              <div class="trap" aria-hidden="true">
+                <label for="t-website">{m.fTrap}</label>
+                <input id="t-website" name="website" tabindex="-1" autocomplete="off" />
+              </div>
+              <p class="f-alert" role="alert" hidden data-rate={m.errRate} data-invalid={m.errInvalid} data-send={m.errSend}></p>
+              <button class="go" type="submit" data-sending={m.fSending}><span class="go-dot" aria-hidden="true"></span><span data-label>{m.fSend}</span></button>
+              <p class="f-hint">{m.fPrivacy} <a href={legal('privacy')}>{m.privacy}</a></p>
+              <noscript><p class="f-hint">{m.noscript} <a href={`${APP}/login?mode=request`}>{m.noscriptLink}</a>.</p></noscript>
+            </form>
+            <div class="talk-ok" hidden tabindex="-1" data-title={m.okTitle} data-phone={m.okPhone} data-email={m.okEmail}>
+              <span class="ok-dot" aria-hidden="true"><svg class="i"><use href="#check"></use></svg></span>
+              <div><p class="ok-title"></p><p class="ok-body"></p></div>
             </div>
           </div>
         </div>
@@ -351,7 +419,7 @@ const faq = [
         <nav aria-label={m.footLegal}>
           <a href={legal('privacy')}>{m.privacy}</a>
           <a href={legal('terms')}>{m.terms}</a>
-          <a href="mailto:privacy@crmlead.app">{m.contact}</a>
+          <a href="#hablemos">{m.contact}</a>
         </nav>
       </div>
     </footer>
@@ -388,6 +456,124 @@ const faq = [
         };
         trace();
         new ResizeObserver(trace).observe(web);
+      }
+
+      // «Hablemos»: el dato elegido (teléfono o email) es el obligatorio; el otro, opcional.
+      // Se manda como JSON a la función de solicitudes (ruta de Hosting en este mismo sitio).
+      const talk = document.querySelector<HTMLFormElement>('#talk-form');
+      if (talk) {
+        const openedAt = Date.now();
+        const $ = <T extends Element>(sel: string) => talk.querySelector<T>(sel)!;
+        const phone = $<HTMLInputElement>('#t-phone');
+        const email = $<HTMLInputElement>('#t-email');
+        const pair = $<HTMLElement>('[data-pair]');
+        const alert = $<HTMLElement>('.f-alert');
+        const btn = $<HTMLButtonElement>('button[type=submit]');
+        const label = btn.querySelector<HTMLElement>('[data-label]')!;
+        const ok = document.querySelector<HTMLElement>('.talk-ok')!;
+        // Como lo muestra la app: (305) 558-9114 si es de EE. UU. o Canadá; si no, tal cual.
+        const usPhone = (raw: string) => {
+          const d = raw.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+          return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : raw.trim();
+        };
+        const via = () => (talk.querySelector<HTMLInputElement>('input[name=via]:checked')?.value === 'email' ? 'email' : 'phone');
+        const place = () => {
+          const v = via();
+          // El obligatorio va arriba, debajo del selector; la empresa y el otro dato, después.
+          const first = pair.querySelector<HTMLElement>(`[data-field=${v}]`)!;
+          const other = pair.querySelector<HTMLElement>(`[data-field=${v === 'phone' ? 'email' : 'phone'}]`)!;
+          pair.prepend(first);
+          pair.append(other);
+          first.querySelector('[data-opt]')?.setAttribute('hidden', '');
+          other.querySelector('[data-opt]')?.removeAttribute('hidden');
+          first.querySelector('input')!.required = true;
+          other.querySelector('input')!.required = false;
+          for (const f of [first, other]) setErr(f.querySelector('input')!, '');
+        };
+        const setErr = (input: HTMLInputElement, msg: string) => {
+          const p = document.getElementById(`${input.id}-err`);
+          if (!p) return;
+          p.textContent = msg;
+          p.hidden = !msg;
+          input.toggleAttribute('aria-invalid', !!msg);
+        };
+        for (const r of talk.querySelectorAll<HTMLInputElement>('input[name=via]')) r.addEventListener('change', place);
+        // Desde el email del principio (?email=): se elige Email y queda escrito.
+        const pre = new URLSearchParams(location.search).get('email') ?? '';
+        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pre) && pre.length <= 160) {
+          email.value = pre;
+          talk.querySelector<HTMLInputElement>('input[name=via][value=email]')!.checked = true;
+          if (location.hash === '#hablemos') requestAnimationFrame(() => $<HTMLInputElement>('#t-name').focus({ preventScroll: true }));
+        }
+        place();
+
+        const check = (): HTMLInputElement | null => {
+          const name = $<HTMLInputElement>('#t-name');
+          const nameErr = document.getElementById('t-name-err')!;
+          nameErr.hidden = !!name.value.trim();
+          name.toggleAttribute('aria-invalid', !name.value.trim());
+          let bad: HTMLInputElement | null = name.value.trim() ? null : name;
+          for (const input of [phone, email]) {
+            const p = document.getElementById(`${input.id}-err`)!;
+            const v = input.value.trim();
+            const wrong = input === phone ? v && !/^[\d\s()+.\-]{6,}$/.test(v) : v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+            const msg = input.required && !v ? p.dataset.empty! : wrong ? p.dataset.bad! : '';
+            setErr(input, msg);
+            if (msg && !bad) bad = input;
+          }
+          return bad;
+        };
+        talk.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          alert.hidden = true;
+          const bad = check();
+          if (bad) {
+            bad.focus();
+            return;
+          }
+          const data = new FormData(talk);
+          const body = {
+            name: String(data.get('name') ?? ''),
+            company: String(data.get('company') ?? ''),
+            email: String(data.get('email') ?? ''),
+            phone: String(data.get('phone') ?? ''),
+            message: String(data.get('message') ?? ''),
+            website: String(data.get('website') ?? ''),
+            lang: talk.dataset.lang === 'en' ? 'en' : 'es',
+            from: 'landing',
+            elapsedMs: Date.now() - openedAt,
+          };
+          const idle = label.textContent;
+          btn.disabled = true;
+          label.textContent = btn.dataset.sending!;
+          let code: 'rate' | 'invalid' | 'send' | null = 'send';
+          try {
+            const res = await fetch('/api/access-request', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            });
+            code = res.ok ? null : res.status === 429 ? 'rate' : res.status === 400 ? 'invalid' : 'send';
+          } catch {
+            code = 'send';
+          }
+          btn.disabled = false;
+          label.textContent = idle;
+          if (code) {
+            alert.textContent = alert.dataset[code]!;
+            alert.hidden = false;
+            return;
+          }
+          const first = body.name.trim().split(/\s+/)[0];
+          const v = via();
+          ok.querySelector('.ok-title')!.textContent = ok.dataset.title!.replace('{name}', first);
+          ok.querySelector('.ok-body')!.textContent =
+            v === 'phone' ? ok.dataset.phone!.replace('{phone}', usPhone(body.phone)) : ok.dataset.email!.replace('{email}', body.email.trim().toLowerCase());
+          talk.reset();
+          talk.hidden = true;
+          ok.hidden = false;
+          ok.focus();
+        });
       }
     </script>
   </body>

@@ -70,6 +70,7 @@ function mapOrigin(o: unknown): LeadOrigin | null {
   const r = o as Record<string, unknown>;
   const s = (k: string) => (typeof r[k] === 'string' ? (r[k] as string) : '');
   return {
+    ...(typeof r['keyId'] === 'string' && r['keyId'] ? { keyId: r['keyId'] } : {}),
     site: s('site'),
     page: s('page'),
     ...(typeof r['interest'] === 'string' ? { interest: r['interest'] } : {}),

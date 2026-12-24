@@ -181,6 +181,20 @@
                   </div>
                 }
               </dl>
+              <!-- Solicitud de CRM Lead: quiere probar → se le crea su empresa con estos datos. -->
+              @if (companyFor(); as c) {
+                <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-3">
+                  <p class="min-w-0 flex-1 basis-56 text-sm text-ink-2">{{ t('sales.createHint') }}</p>
+                  <a
+                    class="btn-secondary btn-sm"
+                    routerLink="/platform/companies"
+                    [queryParams]="{ lead: c.lead, tenant: c.tenant, name: c.name, email: c.email, from: c.from }"
+                  >
+                    <svg lucideBuilding2 [size]="14" aria-hidden="true"></svg>
+                    {{ t('access.create') }}
+                  </a>
+                </div>
+              }
             </div>
           </section>
         }

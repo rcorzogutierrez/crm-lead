@@ -80,6 +80,18 @@ service cloud.firestore {
     match /platformMeta/{id} {
       allow read, write: if false;
     }
+    // Empresa y sitio de la plataforma donde entran como negocios las solicitudes de la landing y
+    // del login (los elige el super-admin en Plataforma; la función `accessRequest` lo lee).
+    match /platformMeta/sales {
+      allow read, delete: if isPlatformAdmin();
+      allow create, update: if isPlatformAdmin()
+        && request.resource.data.keys().hasOnly(['tenantId', 'keyId', 'updatedAt', 'updatedBy'])
+        && request.resource.data.tenantId is string && request.resource.data.tenantId.size() > 0
+        && request.resource.data.keyId is string && request.resource.data.keyId.size() > 0
+        && exists(/databases/$(database)/documents/tenants/$(request.resource.data.tenantId)/intakeKeys/$(request.resource.data.keyId))
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+    }
 
     // ---- Empresa (tenant) ----
     match /tenants/{t} {

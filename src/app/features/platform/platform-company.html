@@ -162,6 +162,9 @@
       <h2 id="sites-title" class="section-title">{{ t('nav.sites') }}</h2>
       <p class="mt-1 max-w-prose text-xs text-ink-3">
         {{ t('platform.sitesHow') }}
+        @if (canUseForSales()) {
+          <span id="sales-why" class="block">{{ t('sales.why') }}</span>
+        }
         <a routerLink="/platform/guide" class="inline-block min-h-6 font-semibold text-pen hover:underline">{{ t('sites.guideLink') }}</a>
       </p>
 
@@ -197,6 +200,12 @@
                 @if (assigneeGone(s)) {
                   <p class="mt-0.5 text-xs font-medium text-ribbon">{{ t('sites.assigneeGone', { name: assigneeName(s) }) }}</p>
                 }
+                @if (isSales(s)) {
+                  <p class="mt-0.5 flex min-w-0 items-start gap-1 text-xs font-semibold text-pen">
+                    <svg lucideInbox [size]="12" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
+                    <span>{{ t('sales.receives') }}</span>
+                  </p>
+                }
                 <!-- Un envío rechazado es un lead que no entró: el formulario del sitio puede haber cambiado -->
                 @if (rejected(s); as rej) {
                   <p class="mt-0.5 flex min-w-0 items-start gap-1 text-xs font-medium text-ribbon">
@@ -218,6 +227,11 @@
                   }
                 </select>
                 @if (confirmId() !== s.id && deleteId() !== s.id) {
+                  @if (isSales(s)) {
+                    <button type="button" class="btn-ghost btn-sm" [disabled]="salesBusy()" (click)="stopSales()">{{ t('sales.stop') }}</button>
+                  } @else if (s.active && canUseForSales()) {
+                    <button type="button" class="btn-ghost btn-sm" [disabled]="salesBusy()" aria-describedby="sales-why" (click)="useForSales(s)">{{ t('sales.use') }}</button>
+                  }
                   @if (s.active) {
                     <button type="button" class="btn-ghost btn-sm" [id]="'site-off-' + s.id" (click)="askDisable(s)">{{ t('sites.disable') }}</button>
                   } @else {

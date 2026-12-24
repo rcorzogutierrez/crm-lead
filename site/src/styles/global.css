@@ -1455,3 +1455,211 @@ footer {
     display: none;
   }
 }
+
+/* «Hablemos»: el único formulario de contacto, en una hoja blanca como el precio */
+.talk-list {
+  list-style: none;
+  padding: 0;
+  margin: 28px 0 0;
+  display: grid;
+  gap: 12px;
+  color: var(--rail-muted);
+}
+.talk-list li {
+  position: relative;
+  padding-left: 26px;
+}
+.talk-list li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.55em;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--highlight);
+}
+.talk-sheet {
+  border-radius: 28px;
+  background: var(--sheet);
+  color: var(--ink);
+  padding: clamp(22px, 3vw, 36px);
+  box-shadow:
+    0 2px 4px oklch(0.1 0.02 262 / 0.2),
+    0 24px 48px -16px oklch(0.1 0.02 262 / 0.55);
+}
+#talk-form {
+  display: grid;
+  gap: 18px;
+}
+.f {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.f label,
+.f legend {
+  font-weight: 650;
+  font-size: 0.9375rem;
+  padding: 0;
+}
+.f legend {
+  margin-bottom: 6px;
+}
+.f small {
+  font-weight: 400;
+  font-size: inherit;
+  color: var(--ink-2);
+}
+.f input,
+.f textarea {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--sheet-2);
+}
+.f textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+.f input:focus,
+.f textarea:focus {
+  outline: none;
+  border-color: var(--pen);
+  box-shadow: 0 0 0 3px oklch(0.5 0.2 275 / 0.18);
+  background: #fff;
+}
+.f input[aria-invalid] {
+  border-color: var(--ribbon);
+}
+.f-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+}
+/* El obligatorio ocupa toda la fila; empresa y el otro dato, lado a lado. */
+.f-pair > .f:first-child {
+  grid-column: 1 / -1;
+}
+.seg {
+  display: flex;
+  border: 1px solid var(--rule-strong);
+  border-radius: 12px;
+  padding: 3px;
+  background: var(--sheet-2);
+}
+.seg label {
+  flex: 1;
+  position: relative;
+}
+.seg input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.seg span {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.seg input:checked + span {
+  background: var(--ink);
+  color: #fff;
+}
+.seg input:focus-visible + span {
+  outline: 2px solid var(--pen);
+  outline-offset: 2px;
+}
+.f-err {
+  color: var(--ribbon);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.f-hint {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+.f-hint a {
+  color: var(--pen);
+  font-weight: 600;
+}
+.f-alert {
+  border-radius: 12px;
+  background: oklch(0.95 0.04 25);
+  color: oklch(0.45 0.18 25);
+  padding: 10px 14px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.talk-sheet .go {
+  justify-self: start;
+}
+.talk-sheet .go:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.talk-ok {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  outline: none;
+}
+.ok-dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: oklch(0.94 0.05 150);
+  color: oklch(0.42 0.12 150);
+}
+.ok-dot svg.i {
+  width: 22px;
+  height: 22px;
+}
+.ok-title {
+  font-weight: 750;
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+.ok-body {
+  margin-top: 6px;
+  color: var(--ink-2);
+}
+@media (max-width: 560px) {
+  .f-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .talk-sheet {
+    border-radius: 22px;
+  }
+  .talk-sheet .go {
+    justify-self: stretch;
+  }
+}
+/* `hidden` gana a los display de arriba (formulario enviado, errores, aviso). */
+.talk-sheet [hidden] {
+  display: none !important;
+}

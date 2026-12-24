@@ -161,6 +161,12 @@
         {{ t('access.fromRequest', { name: req.from }) }}
       </p>
     }
+    @if (fromLead(); as fl) {
+      <p class="mt-2 flex items-start gap-2 rounded-lg bg-pen-soft px-3 py-2 text-sm text-ink" role="status">
+        <svg lucideUserPlus [size]="16" class="mt-0.5 shrink-0 text-pen" aria-hidden="true"></svg>
+        {{ t('sales.fromLead', { name: fl.from }) }}
+      </p>
+    }
     <form class="sheet mt-2 flex flex-wrap items-start gap-3 p-4" novalidate (submit)="create($event)">
       <div class="min-w-56 flex-1">
         <label class="field-label" for="company-name">{{ t('platform.companyName') }}</label>

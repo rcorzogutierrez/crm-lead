@@ -1,5 +1,5 @@
 import { Lead } from './models';
-import { PlatformLead, PlatformMember, PlatformSite, directory, setupOf, tenantStats } from './platform-stats';
+import { PlatformLead, PlatformMember, PlatformSite, directory, setupOf, tenantStats, trialCallAt } from './platform-stats';
 
 const NOW = new Date(2026, 11, 5, 12, 0);
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000);
@@ -118,5 +118,12 @@ describe('setupOf', () => {
 
   it('el super-admin que entró cuenta como admin con acceso', () => {
     expect(setupOf('a', [member('a', 'rafa', { role: 'admin', platform: true })], []).next).toBe('site');
+  });
+});
+
+describe('trialCallAt', () => {
+  it('llama a los 30 días a las 10:00', () => {
+    const d = trialCallAt(new Date(2026, 11, 24, 16, 45));
+    expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]).toEqual([2027, 0, 23, 10, 0]);
   });
 });
