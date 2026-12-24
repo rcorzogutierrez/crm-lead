@@ -209,18 +209,7 @@ export class FollowUpsService {
   async complete(fu: FollowUp, input: CompleteInput): Promise<void> {
     const uid = this.auth.uid();
     const batch = writeBatch(this.db);
-    batch.update(this.tenant.doc('followups', fu.id), {
-      status: 'done',
-      outcome: input.outcome.trim(),
-      completedAt: serverTimestamp(),
-      completedBy: uid,
-    });
-    batch.set(doc(this.tenant.col('leads', fu.leadId, 'activities')), {
-      type: activityTypeFor(input.channel ?? fu.channel),
-      body: input.outcome.trim() || fu.note,
-      createdBy: uid,
-      createdAt: serverTimestamp(),
-    });
+    this.markDone(batch, fu, input.outcome, input.channel);
 
     let next = this.nextDate(fu.leadId, null, fu.id);
     if (input.next) {
@@ -244,6 +233,40 @@ export class FollowUpsService {
       updatedAt: serverTimestamp(),
     });
     await batch.commit();
+  }
+
+  /**
+   * Añade al lote el follow-up hecho con su resultado y la actividad del historial (del canal real si se
+   * indica). Devuelve el id de la actividad. No toca el negocio: lo hace quien llama, en el mismo lote.
+   */
+  markDone(batch: WriteBatch, fu: FollowUp, outcome: string, channel?: ContactChannel): string {
+    const uid = this.auth.uid();
+    batch.update(this.tenant.doc('followups', fu.id), {
+      status: 'done',
+      outcome: outcome.trim(),
+      completedAt: serverTimestamp(),
+      completedBy: uid,
+    });
+    const activity = doc(this.tenant.col('leads', fu.leadId, 'activities'));
+    batch.set(activity, {
+      type: activityTypeFor(channel ?? fu.channel),
+      body: outcome.trim() || fu.note,
+      createdBy: uid,
+      createdAt: serverTimestamp(),
+    });
+    return activity.id;
+  }
+
+  /** Añade al lote devolver a pendiente, a su hora, un follow-up hecho o cancelado (deshacer). */
+  reopen(batch: WriteBatch, fu: FollowUp): void {
+    batch.update(this.tenant.doc('followups', fu.id), {
+      status: 'pending',
+      dueAt: Timestamp.fromDate(fu.dueAt),
+      outcome: deleteField(),
+      result: deleteField(),
+      completedAt: deleteField(),
+      completedBy: deleteField(),
+    });
   }
 
   /**
@@ -295,14 +318,7 @@ export class FollowUpsService {
   /** Deshace un «No contestó»: la llamada vuelve a estar pendiente a su hora, sin la entrada ni la llamada nueva. */
   async undoNoAnswer(fu: FollowUp, undo: NoAnswerUndo): Promise<void> {
     const batch = writeBatch(this.db);
-    batch.update(this.tenant.doc('followups', fu.id), {
-      status: 'pending',
-      dueAt: Timestamp.fromDate(fu.dueAt),
-      outcome: deleteField(),
-      result: deleteField(),
-      completedAt: deleteField(),
-      completedBy: deleteField(),
-    });
+    this.reopen(batch, fu);
     batch.delete(this.tenant.doc('leads', fu.leadId, 'activities', undo.activityId));
     batch.delete(this.tenant.doc('followups', undo.nextId));
     batch.update(this.tenant.doc('leads', fu.leadId), {

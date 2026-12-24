@@ -327,11 +327,55 @@
     @if (afterSale()) {
       <p class="text-sm text-ink-2">{{ t('fu.afterSaleHint') }}</p>
     }
-    <label class="inline-flex items-center gap-2 text-sm font-semibold">
-      <input type="checkbox" class="size-4" [checked]="scheduleNext()" (change)="scheduleNext.set(!scheduleNext())" />
-      {{ t('fu.scheduleNext') }}
-    </label>
-    @if (scheduleNext()) {
+    @if (canLose()) {
+      <div>
+        <p class="field-label" [id]="'how-next-' + fu().id">{{ t('fu.howNext') }}</p>
+        <div class="segmented flex w-fit max-w-full max-sm:grid max-sm:w-full max-sm:grid-cols-3" role="radiogroup" [attr.aria-labelledby]="'how-next-' + fu().id">
+          @for (o of howOptions; track o.id) {
+            <button
+              type="button"
+              role="radio"
+              class="segment max-sm:h-auto max-sm:min-h-11 max-sm:justify-center max-sm:px-1.5 max-sm:text-center max-sm:leading-tight max-sm:whitespace-normal"
+              [attr.aria-checked]="howNext() === o.id"
+              (click)="setHow(o.id)"
+            >
+              {{ t(o.label) }}
+            </button>
+          }
+        </div>
+      </div>
+    } @else {
+      <label class="inline-flex items-center gap-2 text-sm font-semibold">
+        <input type="checkbox" class="size-4" [checked]="scheduleNext()" (change)="scheduleNext.set(!scheduleNext())" />
+        {{ t('fu.scheduleNext') }}
+      </label>
+    }
+    @if (howNext() === 'lost' && lead(); as l) {
+      <div class="space-y-2">
+        <p class="field-label" [id]="'lost-why-' + fu().id">{{ t('fu.lostWhy') }}</p>
+        <div class="flex flex-wrap gap-1.5" role="radiogroup" [attr.aria-labelledby]="'lost-why-' + fu().id">
+          @for (r of lostReasons; track r.id) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="lostCode() === r.id"
+              (click)="lostCode.set(r.id)"
+              class="inline-flex h-8 items-center rounded-md border px-2.5 text-label font-semibold transition-colors max-sm:h-11"
+              [class]="lostCode() === r.id ? 'border-pen bg-pen-soft text-pen-strong' : 'border-rule-strong bg-sheet text-ink-2 hover:text-ink'"
+            >
+              {{ r.label }}
+            </button>
+          }
+        </div>
+        <p class="text-label leading-snug text-ink-2">
+          {{ t('fu.lostHint', { deal: dealName() }) }}
+          @if (othersPending()) {
+            {{ othersPending() === 1 ? t('fu.lostCancels1') : t('fu.lostCancelsN', { n: othersPending() }) }}
+          }
+        </p>
+      </div>
+    }
+    @if (scheduleNext() && howNext() === 'next') {
       <app-channel-picker [(value)]="nextChannel" />
       <app-when-picker [(value)]="nextAt" [assigneeId]="fu().assigneeId" [excludeId]="fu().id" />
       <input
@@ -347,6 +391,8 @@
       @if (afterSale()) {
         <button type="submit" class="btn-secondary btn-sm" [disabled]="busy()">{{ t('fu.doneOnly') }}</button>
         <button type="button" class="btn-primary btn-sm" [disabled]="busy()" (click)="complete($event, true)">{{ t('fu.doneNewDeal') }}</button>
+      } @else if (howNext() === 'lost') {
+        <button type="submit" class="btn-primary btn-sm" [disabled]="busy() || !lostCode()">{{ busy() ? t('common.saving') : t('fu.lostSave') }}</button>
       } @else {
         <button type="submit" class="btn-primary btn-sm" [disabled]="busy()">{{ busy() ? t('common.saving') : t('common.save') }}</button>
       }

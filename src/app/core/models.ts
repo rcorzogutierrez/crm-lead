@@ -22,7 +22,7 @@ export type ContactChannel = 'call' | 'whatsapp' | 'email' | 'meeting' | 'task';
 export type ActivityType = ContactChannel | 'note' | 'stage' | 'created' | 'followup' | 'pricing' | 'invoice' | 'payment';
 
 /** Motivo de pérdida, de una lista corta para que los reportes puedan agruparlo. */
-export type LostCode = 'price' | 'competitor' | 'noResponse' | 'timing' | 'notFit' | 'spam' | 'other';
+export type LostCode = 'price' | 'competitor' | 'hasIt' | 'noResponse' | 'timing' | 'notFit' | 'spam' | 'other';
 
 /** Categoría de venta: porcentaje sobre el precio oficial del servicio. */
 export type PriceTier = 'bronze' | 'silver' | 'gold';
@@ -361,6 +361,7 @@ export function channelLabel(channel: ContactChannel): string {
 export const LOST_REASONS: readonly { id: LostCode; readonly label: string }[] = [
   { id: 'price', get label() { return t('lost.price'); } },
   { id: 'competitor', get label() { return t('lost.competitor'); } },
+  { id: 'hasIt', get label() { return t('lost.hasIt'); } },
   { id: 'noResponse', get label() { return t('lost.noResponse'); } },
   { id: 'timing', get label() { return t('lost.timing'); } },
   { id: 'notFit', get label() { return t('lost.notFit'); } },

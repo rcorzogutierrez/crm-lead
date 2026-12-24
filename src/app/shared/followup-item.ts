@@ -19,7 +19,8 @@ import { firestoreErrorMessage } from '../core/firestore-utils';
 import { FollowUpsService } from '../core/followups.service';
 import { LeadsService } from '../core/leads.service';
 import { MembersService } from '../core/members.service';
-import { ContactChannel, FollowUp, channelLabel, isClosed } from '../core/models';
+import { ContactChannel, FollowUp, LOST_REASONS, LostCode, channelLabel, isClosed } from '../core/models';
+import { dealTitle } from '../core/deal-lines';
 import { ToastService } from '../core/toast.service';
 import { UiService } from '../core/ui.service';
 import { Avatar } from './avatar';
@@ -34,6 +35,8 @@ import { UnsavedChanges } from '../core/unsaved-changes';
 import { PhonePipe } from './phone-pipe';
 import { SpamConfirm } from './spam-confirm';
 
+/** Cómo sigue tras «Hecho»: otra acción, nada por ahora, o no le interesa (cierra el negocio). */
+type HowNext = 'next' | 'none' | 'lost';
 type Mode = 'idle' | 'complete' | 'snooze' | 'details' | 'spam' | 'noAnswer';
 /** Atajos de "Posponer": en minutos u horas desde ahora, o a un día (a las 9). */
 type SnoozePreset = 'in15m' | 'in1h' | 'in2h' | 'tomorrow' | 'in3' | 'nextWeek';
@@ -99,6 +102,16 @@ export class FollowUpItem {
   protected readonly nextChannel = signal<ContactChannel>('call');
   protected readonly nextAt = signal(presetDate('in3', new Date()));
   protected readonly nextNote = signal('');
+  /** Cómo sigue el negocio tras esta acción (solo si está abierto; la postventa usa la casilla). */
+  protected readonly howNext = signal<HowNext>('next');
+  protected readonly howOptions: { id: HowNext; label: I18nKey }[] = [
+    { id: 'next', label: 'fu.nextStep' },
+    { id: 'none', label: 'fu.nextNone' },
+    { id: 'lost', label: 'fu.notInterested' },
+  ];
+  /** Motivo de «No le interesa». Sin «Sin respuesta» (sí contestó) ni spam (tiene su propio cierre). */
+  protected readonly lostReasons = LOST_REASONS.filter((r) => r.id !== 'noResponse' && r.id !== 'spam');
+  protected readonly lostCode = signal<LostCode | null>(null);
 
   protected readonly lead = computed(() => this.leads.byId().get(this.fu().leadId));
   /**
@@ -106,6 +119,11 @@ export class FollowUpItem {
    * follow-up sobre la venta cerrada sino, si quiere algo más, un negocio nuevo con el contacto.
    */
   protected readonly afterSale = computed(() => this.lead()?.stage === 'won' && !!this.lead()?.contactId);
+  /** «No le interesa» cierra el negocio: solo si está abierto y no es una postventa. */
+  protected readonly canLose = computed(() => !!this.lead() && !isClosed(this.lead()!.stage));
+  protected readonly dealName = computed(() => (this.lead() ? dealTitle(this.lead()!) || this.lead()!.name : this.fu().leadName));
+  /** Otras acciones pendientes del negocio que se cancelan al cerrarlo. */
+  protected readonly othersPending = computed(() => this.followUps.forLead(this.fu().leadId).filter((f) => f.id !== this.fu().id).length);
   /** Lo que mandó el formulario del sitio web, si el negocio entró por ahí. */
   protected readonly web = computed(() => this.lead()?.origin ?? null);
   /** Un negocio abierto que entró por la web se puede cerrar como spam desde la agenda. */
@@ -145,11 +163,20 @@ export class FollowUpItem {
       this.nextAt.set(presetDate('in3', this.clock.now()));
       this.nextNote.set('');
       this.scheduleNext.set(!this.afterSale());
+      this.howNext.set('next');
+      this.lostCode.set(null);
     }
+  }
+
+  protected setHow(how: HowNext): void {
+    this.howNext.set(how);
+    this.scheduleNext.set(how === 'next');
+    if (how === 'lost') this.focus(`#lost-why-${this.fu().id} + div button`);
   }
 
   protected async complete(event: Event, openDeal = false): Promise<void> {
     event.preventDefault();
+    if (this.howNext() === 'lost') return this.lose();
     const contactId = this.lead()?.contactId ?? null;
     this.busy.set(true);
     try {
@@ -164,6 +191,27 @@ export class FollowUpItem {
       );
       this.mode.set('idle');
       if (openDeal && contactId) this.ui.openCapture(contactId);
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** «No le interesa»: anota la acción como hecha y cierra el negocio como perdido, con Deshacer. */
+  private async lose(): Promise<void> {
+    const lead = this.lead();
+    const code = this.lostCode();
+    if (!lead || !code || this.busy()) return;
+    const fu = this.fu();
+    this.busy.set(true);
+    try {
+      const outcome = this.outcome();
+      const undo = await this.leads.loseAfterFollowUp(lead, fu, outcome, { code, detail: outcome });
+      this.toast.show(t('fu.lostDone', { name: fu.leadName }), {
+        action: { label: t('common.undo'), run: () => this.toast.follow(this.leads.undoLose(undo), t('common.undone')) },
+      });
+      this.mode.set('idle');
     } catch (err) {
       this.toast.error(firestoreErrorMessage(err));
     } finally {
