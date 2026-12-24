@@ -6,6 +6,7 @@ import {
   LucideArchive,
   LucideArchiveRestore,
   LucideArrowLeft,
+  LucideCalendarPlus,
   LucideCheck,
   LucideCircleX,
   LucideListChecks,
@@ -28,13 +29,14 @@ import { LiveQuery, firestoreErrorMessage } from '../../core/firestore-utils';
 import { FollowUpsService } from '../../core/followups.service';
 import { intlLocale, t } from '../../core/i18n/i18n';
 import { MembersService } from '../../core/members.service';
-import { Activity, Contact, ContactDraft, Lead, activityLabel, lostReasonLabel, stageMeta, tierLabel, tierText, wonDate } from '../../core/models';
+import { Activity, Contact, ContactDraft, Lead, activityLabel, lostReasonLabel, stageMeta, tierLabel, wonDate } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { UiService } from '../../core/ui.service';
 import { ChannelIcon } from '../../shared/channel-icon';
 import { mailHref, mapHref, telHref, whatsappHref } from '../../shared/contact-links';
 import { EmptyState } from '../../shared/empty-state';
 import { FollowUpItem } from '../../shared/followup-item';
+import { ScheduleForm } from '../../shared/schedule-form';
 import { StageBadge } from '../../shared/stage-badge';
 import { UnsavedChanges } from '../../core/unsaved-changes';
 import { contactMissing, missingKey } from '../../core/contact-import';
@@ -54,7 +56,7 @@ interface HistoryEntry extends Activity {
 /** Ficha del cliente: sus negocios abiertos, lo que ya compró y todo su historial junto. */
 @Component({
   selector: 'app-contact-detail',
-  imports: [CloseDeal, LucideCircleX, LucideTrophy, ContactPhones, PhoneInput,
+  imports: [CloseDeal, ScheduleForm, LucideCalendarPlus, LucideCircleX, LucideTrophy, ContactPhones, PhoneInput,
     RouterLink,
     FormField,
     ChannelIcon,
@@ -98,7 +100,6 @@ export class ContactDetail {
   protected readonly lostLabel = lostReasonLabel;
   protected readonly money = moneyLabel;
   protected readonly tierName = tierLabel;
-  protected readonly tierText = tierText;
 
   protected readonly contact = computed(() => this.contacts.byId().get(this.id()));
   protected readonly map = computed(() => mapHref(this.contact()?.address ?? '', this.contact()?.company || this.contact()?.name));
@@ -107,6 +108,8 @@ export class ContactDetail {
   protected readonly summary = computed(() => this.contacts.summary(this.id()));
   /** Negocio abierto que se está cerrando desde su tarjeta (el mismo panel que en la ficha y el tablero). */
   protected readonly closing = signal<{ id: string; to: 'won' | 'lost' } | null>(null);
+  /** Negocio abierto sin próxima acción cuyo formulario para programarla está abierto en su tarjeta. */
+  protected readonly scheduling = signal<string | null>(null);
   protected readonly openValue = computed(() => this.summary().open.reduce((s, l) => s + l.value, 0));
   protected readonly othersNames = computed(() =>
     new Intl.ListFormat(intlLocale(), { type: 'conjunction' }).format(this.summary().othersOpen.map((uid) => this.members.name(uid))),
@@ -281,6 +284,12 @@ export class ContactDetail {
       () => (document.getElementById(`close-${to}-${leadId}`) ?? document.getElementById('open-title'))?.focus(),
       { injector: this.injector },
     );
+  }
+
+  /** Al cancelar, el foco vuelve al botón «Programar una». */
+  protected scheduleDone(leadId: string): void {
+    this.scheduling.set(null);
+    afterNextRender(() => document.getElementById(`schedule-${leadId}`)?.focus(), { injector: this.injector });
   }
 
   protected nextFor(lead: Lead) {

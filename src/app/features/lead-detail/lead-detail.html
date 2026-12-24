@@ -33,6 +33,17 @@
         @if (mail()) {
           <a class="btn-secondary" [href]="mail()"><svg lucideMail [size]="16"></svg> Email</a>
         }
+        <!-- Cerrar a la vista, como en los CRM: ganar o perder no se esconde al final de las etapas. -->
+        @if (isOpen() && !closing()) {
+          <button type="button" class="btn-secondary" (click)="setStage('won')">
+            <svg lucideTrophy [size]="16" aria-hidden="true"></svg>
+            {{ t('close.markWon') }}
+          </button>
+          <button type="button" class="btn-secondary" (click)="setStage('lost')">
+            <svg lucideCircleX [size]="16" aria-hidden="true"></svg>
+            {{ t('detail.markLost') }}
+          </button>
+        }
       </div>
     </header>
 
