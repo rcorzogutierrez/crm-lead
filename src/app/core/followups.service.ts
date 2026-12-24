@@ -19,7 +19,8 @@ import { t } from './i18n/i18n';
 import { FIRESTORE } from './firebase';
 import { TenantService } from './tenant.service';
 import { toDate } from './firestore-utils';
-import { ActivityType, AgendaAction, AgendaEntry, CallResult, ContactChannel, FollowUp, Lead } from './models';
+import { ActivityType, AgendaAction, AgendaEntry, CallResult, ContactChannel, FollowUp, Lead, Stage } from './models';
+import { advancesOnContact, firstContactActivity } from './first-contact';
 import { teamQuery } from './team-query';
 
 function mapFollowUp(id: string, d: DocumentData): FollowUp {
@@ -64,6 +65,8 @@ export interface CompleteInput {
   next?: { dueAt: Date; channel: ContactChannel; note: string } | null;
   /** Canal real del contacto, si no fue el previsto (se registró una llamada en vez del WhatsApp agendado). */
   channel?: ContactChannel;
+  /** Etapa actual del negocio: si está en «Nuevo» y se habló con el cliente, pasa a «Contactado». */
+  stage?: Stage;
 }
 
 /** Lo que hace falta para deshacer un «No contestó»: la entrada del historial y la llamada nueva. */
@@ -205,8 +208,11 @@ export class FollowUpsService {
     return due;
   }
 
-  /** Marca hecho, registra el resultado y, opcionalmente, programa el siguiente. */
-  async complete(fu: FollowUp, input: CompleteInput): Promise<void> {
+  /**
+   * Marca hecho, registra el resultado y, opcionalmente, programa el siguiente. Devuelve si el negocio
+   * pasó de «Nuevo» a «Contactado» (primer contacto, `advancesOnContact`).
+   */
+  async complete(fu: FollowUp, input: CompleteInput): Promise<boolean> {
     const uid = this.auth.uid();
     const batch = writeBatch(this.db);
     this.markDone(batch, fu, input.outcome, input.channel);
@@ -227,12 +233,16 @@ export class FollowUpsService {
       });
       next = this.nextDate(fu.leadId, input.next.dueAt, fu.id);
     }
+    const advance = advancesOnContact(input.stage, input.channel ?? fu.channel);
+    if (advance) batch.set(doc(this.tenant.col('leads', fu.leadId, 'activities')), firstContactActivity(uid));
     batch.update(this.tenant.doc('leads', fu.leadId), {
       lastContactAt: serverTimestamp(),
       nextFollowUpAt: next ? Timestamp.fromDate(next) : null,
+      ...(advance ? { stage: 'contacted' } : {}),
       updatedAt: serverTimestamp(),
     });
     await batch.commit();
+    return advance;
   }
 
   /**

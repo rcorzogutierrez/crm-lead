@@ -35,82 +35,88 @@
           <a
             routerLink="/today"
             [queryParams]="{ date: d.isToday ? null : d.key }"
-            [attr.aria-label]="label(d)"
             [attr.aria-current]="d.isToday ? 'date' : null"
             class="flex h-full min-h-14 flex-col gap-1 p-1.5 transition-colors hover:bg-pen-soft/60 focus-visible:relative focus-visible:z-[1] sm:min-h-28 sm:p-2"
             [class]="d.isToday ? 'shadow-[inset_0_3px_0_var(--color-ribbon)]' : ''"
           >
-            <span class="flex items-center justify-between gap-1">
-              <span
-                class="text-sm font-bold tabular"
-                [class]="
-                  d.isToday
-                    ? 'rounded bg-ribbon px-1.5 text-white'
-                    : !d.inMonth || d.isPast
-                      ? 'text-ink-3'
-                      : 'text-ink'
-                "
-                >{{ d.date.getDate() }}</span
-              >
-              <!-- Avisos con texto en escritorio; en el móvil cambia la forma del número: las vencidas en cinta roja, el total de un día cargado en resaltador -->
-              @if (d.late) {
+            <!-- El nombre del enlace es la frase completa; lo que se ve (número y conteos) queda fuera de él, para que coincidan -->
+            <span class="sr-only">{{ label(d) }}</span>
+            <span class="contents" aria-hidden="true">
+              <span class="flex items-center justify-between gap-1">
                 <span
-                  class="hidden truncate rounded bg-ribbon px-1 text-micro font-bold text-white sm:inline"
-                  >{{
-                    t(d.late === 1 ? 'month.sum.late1' : 'month.sum.lateN', { n: d.late })
-                  }}</span
+                  class="text-sm font-bold tabular"
+                  [class]="
+                    d.isToday
+                      ? 'rounded bg-ribbon px-1.5 text-white'
+                      : !d.inMonth || d.isPast
+                        ? 'text-ink-3'
+                        : 'text-ink'
+                  "
+                  >{{ d.date.getDate() }}</span
                 >
-              } @else if (d.heavy && !d.isPast) {
-                <span
-                  class="hidden truncate rounded bg-highlight px-1 text-micro font-bold text-ink sm:inline"
-                  >{{ t('month.heavy') }}</span
-                >
-              }
-            </span>
-
-            @if (d.total) {
-              <span
-                class="hidden min-w-0 flex-col gap-0.5 sm:flex"
-                [class]="d.isPast || !d.inMonth ? 'text-ink-3' : 'text-ink-2'"
-              >
-                @for (c of d.counts; track c.channel) {
-                  <span class="flex items-center gap-1.5 text-xs font-medium tabular">
-                    <app-channel-icon [type]="c.channel" [size]="13" />
-                    {{ c.n }}
-                  </span>
+                <!-- Avisos con texto en escritorio; en el móvil cambia la forma del número: las vencidas en cinta roja, el total de un día cargado en resaltador -->
+                @if (d.late) {
+                  <span
+                    class="hidden truncate rounded bg-ribbon px-1 text-micro font-bold text-white sm:inline"
+                    >{{
+                      t(d.late === 1 ? 'month.sum.late1' : 'month.sum.lateN', { n: d.late })
+                    }}</span
+                  >
+                } @else if (d.heavy && !d.isPast) {
+                  <span
+                    class="hidden truncate rounded bg-highlight px-1 text-micro font-bold text-ink sm:inline"
+                    >{{ t('month.heavy') }}</span
+                  >
                 }
               </span>
-              <span
-                class="w-fit text-micro leading-4 font-bold tabular sm:hidden"
-                [class]="
-                  d.late
-                    ? 'rounded bg-ribbon px-1 text-white'
-                    : d.heavy && !d.isPast
-                      ? 'rounded bg-highlight px-1 text-ink'
-                      : 'text-ink-3'
-                "
-                >{{ d.late || d.total }}</span
-              >
-            }
-            <!-- Con "Pendientes", lo hecho del día queda como una marca aparte, sin sumar a la carga -->
-            @if (!showDone() && d.done) {
-              <span class="hidden items-center gap-1 text-xs font-medium text-ok tabular sm:flex" aria-hidden="true">
-                <svg lucideCheck [size]="13"></svg>{{ d.done }}
-              </span>
-            }
-            @if (d.total) {
-              <span
-                class="mt-auto hidden h-1 overflow-hidden rounded-full bg-rule"
-                [class.sm:block]="d.inMonth"
-                aria-hidden="true"
-              >
+
+              @if (d.total) {
                 <span
-                  class="block h-full rounded-full"
-                  [class]="d.heavy && !d.isPast ? 'bg-warn' : 'bg-ink-3/60'"
-                  [style.width.%]="d.load"
-                ></span>
-              </span>
-            }
+                  class="hidden min-w-0 flex-col gap-0.5 sm:flex"
+                  [class]="d.isPast || !d.inMonth ? 'text-ink-3' : 'text-ink-2'"
+                >
+                  @for (c of d.counts; track c.channel) {
+                    <span class="flex items-center gap-1.5 text-xs font-medium tabular">
+                      <app-channel-icon [type]="c.channel" [size]="13" />
+                      {{ c.n }}
+                    </span>
+                  }
+                </span>
+                <span
+                  class="w-fit text-micro leading-4 font-bold tabular sm:hidden"
+                  [class]="
+                    d.late
+                      ? 'rounded bg-ribbon px-1 text-white'
+                      : d.heavy && !d.isPast
+                        ? 'rounded bg-highlight px-1 text-ink'
+                        : 'text-ink-3'
+                  "
+                  >{{ d.late || d.total }}</span
+                >
+              }
+              <!-- Con "Pendientes", lo hecho del día queda como una marca aparte, sin sumar a la carga -->
+              @if (!showDone() && d.done) {
+                <span
+                  class="hidden items-center gap-1 text-xs font-medium text-ok tabular sm:flex"
+                  aria-hidden="true"
+                >
+                  <svg lucideCheck [size]="13"></svg>{{ d.done }}
+                </span>
+              }
+              @if (d.total) {
+                <span
+                  class="mt-auto hidden h-1 overflow-hidden rounded-full bg-rule"
+                  [class.sm:block]="d.inMonth"
+                  aria-hidden="true"
+                >
+                  <span
+                    class="block h-full rounded-full"
+                    [class]="d.heavy && !d.isPast ? 'bg-warn' : 'bg-ink-3/60'"
+                    [style.width.%]="d.load"
+                  ></span>
+                </span>
+              }
+            </span>
           </a>
         </li>
       }
