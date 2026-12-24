@@ -117,7 +117,22 @@
             </header>
             <ul class="divide-y divide-rule px-4">
               @for (fu of overdue(); track fu.id) {
-                <li><app-followup-item [fu]="fu" [showAssignee]="scope() === 'team'" /></li>
+                <li>
+                  <div
+                    [id]="'fi-' + fu.id"
+                    tabindex="-1"
+                    class="rounded-md outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-pen"
+                    [class.cursor-grab]="mover.pointerDrag && mover.canMove(fu) && !item.panelOpen()"
+                    [class.opacity-40]="mover.isDragging(fu.id)"
+                    [attr.draggable]="mover.pointerDrag && mover.canMove(fu) && !item.panelOpen() ? 'true' : null"
+                    [attr.aria-keyshortcuts]="mover.canMove(fu) ? 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight' : null"
+                    (dragstart)="onDragStart($event, fu, item.panelOpen())"
+                    (dragend)="onDragEnd()"
+                    (keydown)="onItemKey($event, fu)"
+                  >
+                    <app-followup-item #item [fu]="fu" [showAssignee]="scope() === 'team'" />
+                  </div>
+                </li>
               }
             </ul>
           </section>
@@ -139,7 +154,12 @@
           } @else {
             <ol class="agenda-page relative" [attr.aria-label]="isToday() ? t('today.hours') : t('today.hoursDay')">
               @for (row of hours(); track row.hour) {
-                <li class="agenda-row relative flex min-h-13 border-b border-rule last:border-b-0">
+                <li
+                  class="agenda-row relative flex min-h-13 border-b border-rule last:border-b-0"
+                  (dragover)="onDragOver($event, row.hour)"
+                  (dragleave)="onDragLeave($event)"
+                  (drop)="onDrop($event)"
+                >
                   <span
                     class="w-13 shrink-0 pt-3 pr-2.5 text-right text-xs font-semibold tabular sm:w-20 sm:pr-3"
                     [class]="isPast(row) ? 'text-ink-3' : 'text-ink-2'"
@@ -147,7 +167,20 @@
                   >
                   <div class="relative z-[1] min-w-0 flex-1 border-l border-margin/70 pr-3 pl-3 sm:pl-4">
                     @for (fu of row.items; track fu.id) {
-                      <app-followup-item [fu]="fu" [showAssignee]="scope() === 'team'" />
+                      <div
+                        [id]="'fi-' + fu.id"
+                        tabindex="-1"
+                        class="rounded-md outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-pen"
+                        [class.cursor-grab]="mover.pointerDrag && mover.canMove(fu) && !item.panelOpen()"
+                        [class.opacity-40]="mover.isDragging(fu.id)"
+                        [attr.draggable]="mover.pointerDrag && mover.canMove(fu) && !item.panelOpen() ? 'true' : null"
+                        [attr.aria-keyshortcuts]="mover.canMove(fu) ? 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight' : null"
+                        (dragstart)="onDragStart($event, fu, item.panelOpen())"
+                        (dragend)="onDragEnd()"
+                        (keydown)="onItemKey($event, fu)"
+                      >
+                        <app-followup-item #item [fu]="fu" [showAssignee]="scope() === 'team'" />
+                      </div>
                     }
                     @for (fu of row.done; track fu.id) {
                       <p class="flex items-center gap-3 py-2.5 text-label text-ink-3">
@@ -170,6 +203,26 @@
                       </p>
                     }
                   </div>
+                  @if (over()?.hour === row.hour) {
+                    <!-- Mientras se arrastra: la hora en cuatro tramos de 15 min; el elegido, con una raya en su
+                         inicio (la hora exacta) y la pastilla con la hora (en resaltador si ya hay otra a esa hora) -->
+                    <div class="pointer-events-none absolute inset-y-0 right-0 left-13 z-[2] flex flex-col bg-pen-soft/50 sm:left-20" aria-hidden="true">
+                      @for (q of quarters; track q) {
+                        <div
+                          class="relative flex-1"
+                          [class]="over()!.quarter === q && over()!.open ? 'border-t-2 border-pen bg-pen/15' : q ? 'border-t border-dashed border-pen/25' : ''"
+                        >
+                          @if (over()!.quarter === q && over()!.open) {
+                            <span
+                              class="absolute -top-px left-1 z-10 -translate-y-1/2 rounded px-1.5 py-0.5 text-micro leading-none font-bold whitespace-nowrap tabular shadow-sm"
+                              [class]="over()!.clash ? 'bg-highlight text-ink ring-1 ring-ink/15' : 'bg-pen text-white'"
+                              >{{ overLabel() }}</span
+                            >
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
                   @if (isToday() && row.hour === nowHour()) {
                     <span class="pointer-events-none absolute inset-x-0 z-0 flex items-center" [style.top.%]="nowPercent()" aria-hidden="true">
                       <span class="w-13 pr-1.5 text-right text-micro font-bold text-ribbon tabular sm:w-20">{{ nowLabel() }}</span>
@@ -179,6 +232,7 @@
                 </li>
               }
             </ol>
+            <p class="sr-only" aria-live="polite">{{ mover.announce() }}</p>
             @if (!today().length && !shownDone().length) {
               <p class="border-t border-rule px-4 py-3 text-sm text-ink-2">
                 {{ !done().length ? (isToday() ? t('today.free') : isPastDay() ? t('today.dayPastFree') : t('today.dayFree')) : isToday() ? t('today.allDone') : t('today.dayAllDone') }}
@@ -193,6 +247,9 @@
             }
           }
         </section>
+        @if (!loading() && !isPastDay()) {
+          <p class="-mt-4 hidden text-xs text-ink-3 lg:block">{{ t('today.dragHint') }}</p>
+        }
       </div>
 
       <aside class="min-w-0 space-y-6" [attr.aria-label]="t('today.upcoming')">

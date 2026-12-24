@@ -71,6 +71,8 @@ export class FollowUpItem {
 
   protected readonly t = t;
   protected readonly mode = signal<Mode>('idle');
+  /** ¿Tiene abierto un panel (Hecho, Posponer, detalles…)? Entonces la agenda no la deja arrastrar. */
+  readonly panelOpen = computed(() => this.mode() !== 'idle');
   protected readonly snoozePresets: { id: SnoozePreset; label: I18nKey }[] = [
     { id: 'in15m', label: 'when.in15m' },
     { id: 'in1h', label: 'when.in1h' },
