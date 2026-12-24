@@ -87,32 +87,50 @@
 
               @if (d.total) {
                 <span
-                  class="hidden min-w-0 flex-col gap-0.5 sm:flex"
+                  class="hidden min-w-0 flex-col gap-0.5 sm:flex xl:hidden"
                   [class]="d.isPast || !d.inMonth ? 'text-ink-3' : 'text-ink-2'"
                 >
                   @for (c of d.counts; track c.channel) {
-                    <!-- Un canal con algo pendiente suyo se arrastra a otro día -->
-                    <span
-                      class="-mx-1 flex w-fit items-center gap-1.5 rounded px-1 text-xs font-medium tabular transition-opacity duration-150"
-                      [class]="
-                        movableIds(d, c.channel).length
-                          ? 'cursor-grab hover:bg-sheet hover:shadow-[0_0_0_1px_var(--color-rule-strong)] active:cursor-grabbing'
-                          : ''
-                      "
-                      [class.opacity-40]="
-                        movableIds(d, c.channel).length &&
-                        mover.isDragging(movableIds(d, c.channel)[0]!)
-                      "
-                      [attr.draggable]="movableIds(d, c.channel).length ? 'true' : null"
-                      [attr.title]="
-                        movableIds(d, c.channel).length ? dragLabel(d, c.channel) : null
-                      "
-                      (dragstart)="onDragStart($event, d, c.channel)"
-                      (dragend)="onDragEnd()"
-                    >
+                    <span class="flex items-center gap-1.5 text-xs font-medium tabular">
                       <app-channel-icon [type]="c.channel" [size]="13" />
                       {{ c.n }}
                     </span>
+                  }
+                </span>
+                <!-- Pantalla ancha: cada acción con su hora y nombre; lo pendiente suyo se arrastra a otro día -->
+                <span class="hidden min-w-0 flex-col gap-0.5 xl:flex">
+                  @for (it of d.items.slice(0, perCell); track it.fu.id) {
+                    <span
+                      class="-mx-1 flex min-w-0 items-center gap-1 rounded px-1 text-xs tabular transition-opacity duration-150"
+                      [class]="
+                        (it.done || d.isPast || !d.inMonth ? 'text-ink-3' : 'text-ink-2') +
+                        (canMove(it)
+                          ? ' cursor-grab hover:bg-sheet hover:shadow-[0_0_0_1px_var(--color-rule-strong)] active:cursor-grabbing'
+                          : '')
+                      "
+                      [class.opacity-40]="mover.isDragging(it.fu.id)"
+                      [attr.draggable]="canMove(it) ? 'true' : null"
+                      [attr.title]="timeOf(it.fu) + ' · ' + it.fu.leadName"
+                      (dragstart)="onDragStart($event, it)"
+                      (dragend)="onDragEnd()"
+                    >
+                      @if (it.done) {
+                        <svg lucideCheck [size]="12" class="shrink-0 text-ok"></svg>
+                      } @else {
+                        <app-channel-icon [type]="it.fu.channel" [size]="12" />
+                      }
+                      <span class="shrink-0 font-semibold">{{ timeOf(it.fu) }}</span>
+                      <span
+                        class="min-w-0 truncate"
+                        [class.text-ink]="!it.done && !d.isPast && d.inMonth"
+                        >{{ it.fu.leadName }}</span
+                      >
+                    </span>
+                  }
+                  @if (d.items.length > perCell) {
+                    <span class="text-xs font-semibold text-pen">{{
+                      t('week.more', { n: d.items.length - perCell })
+                    }}</span>
                   }
                 </span>
                 <span
@@ -157,7 +175,7 @@
   }
 </div>
 
-<p class="mt-2 hidden text-xs text-ink-3 sm:block">{{ t('month.dragHint') }}</p>
+<p class="mt-2 hidden text-xs text-ink-3 xl:block">{{ t('month.dragHint') }}</p>
 
 <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-2">
   @for (c of channels; track c.id) {
