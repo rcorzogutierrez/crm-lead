@@ -11,7 +11,7 @@ export interface AccessOutcome {
   notify: boolean;
 }
 
-/** Una solicitud por email: el id es su huella, así el email no queda en la ruta. */
+/** Una solicitud por persona (su email o, si no dejó, su teléfono): el id es su huella, así el dato no queda en la ruta. */
 export function accessId(email: string): string {
   return createHash('sha256').update(email.trim().toLowerCase()).digest('hex').slice(0, 32);
 }
@@ -24,7 +24,7 @@ const ms = (v: unknown): number | null => (v instanceof Timestamp ? v.toMillis()
  */
 export async function saveAccessRequest(db: Firestore, r: AccessRequest, now = Date.now()): Promise<AccessOutcome> {
   const metaRef = db.collection('platformMeta').doc('accessRequests');
-  const ref = db.collection('accessRequests').doc(accessId(r.email));
+  const ref = db.collection('accessRequests').doc(accessId(r.email || r.phone));
 
   return db.runTransaction(async (tx) => {
     const [meta, prev] = await Promise.all([tx.get(metaRef), tx.get(ref)]);
@@ -48,5 +48,41 @@ export async function saveAccessRequest(db: Firestore, r: AccessRequest, now = D
       handledBy: FieldValue.delete(),
     }, { merge: true });
     return { id: ref.id, count, notify };
+  });
+}
+
+/** Empresa y sitio de la plataforma donde entran las solicitudes como negocios (`platformMeta/sales`). */
+export interface SalesTarget {
+  tenantId: string;
+  keyId: string;
+}
+
+/** La empresa de ventas elegida por el super-admin en Plataforma, o null si aún no hay. */
+export async function salesTarget(db: Firestore): Promise<SalesTarget | null> {
+  const snap = await db.collection('platformMeta').doc('sales').get();
+  const tenantId = snap.get('tenantId');
+  const keyId = snap.get('keyId');
+  return typeof tenantId === 'string' && tenantId && typeof keyId === 'string' && keyId ? { tenantId, keyId } : null;
+}
+
+/** Empresas (fuera de la de ventas) en las que ese email ya es miembro activo. */
+export async function tenantsUsing(db: Firestore, email: string, salesTenantId: string): Promise<string[]> {
+  if (!email) return [];
+  const members = await db.collectionGroup('members').where('email', '==', email).limit(10).get();
+  const ids = [...new Set(members.docs.filter((d) => d.get('active') === true).map((d) => d.ref.parent.parent!.id))].filter(
+    (id) => id !== salesTenantId,
+  );
+  const tenants = await Promise.all(ids.map((id) => db.collection('tenants').doc(id).get()));
+  return tenants.map((t) => String(t.get('name') ?? t.id));
+}
+
+/** La solicitud ya entró como negocio: deja de contar como pendiente en Avisos. */
+export async function markRequestInSales(db: Firestore, id: string, tenantId: string, leadId: string): Promise<void> {
+  await db.collection('accessRequests').doc(id).update({
+    status: 'done',
+    handledAt: FieldValue.serverTimestamp(),
+    handledBy: 'sales',
+    tenantId,
+    leadId,
   });
 }

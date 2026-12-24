@@ -182,3 +182,17 @@ export function directory(
   }
   return [...byKey.values()].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email));
 }
+
+/** Días de prueba de una empresa nueva (lo que promete la landing). */
+export const TRIAL_DAYS = 30;
+
+/**
+ * Llamada para cuando acaba la prueba: a los `TRIAL_DAYS` días, a las 10:00. Crear su empresa no
+ * es una venta (decidido con Rafa, 24 dic 2026): el negocio queda en Propuesta y se gana al pagar.
+ */
+export function trialCallAt(now: Date): Date {
+  const d = new Date(now);
+  d.setDate(d.getDate() + TRIAL_DAYS);
+  d.setHours(10, 0, 0, 0);
+  return d;
+}

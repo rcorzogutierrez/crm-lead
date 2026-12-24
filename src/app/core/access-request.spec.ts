@@ -3,6 +3,7 @@ import { AccessRequestError, AccessRequestInput, sendAccessRequest } from './acc
 
 const input: AccessRequestInput = {
   name: 'Ana',
+  from: 'login',
   company: 'Alba',
   email: 'ana@alba.com',
   phone: '',

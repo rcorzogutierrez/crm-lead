@@ -38,13 +38,21 @@ export interface NoticeContext {
  * Procesa un formulario ya validado en una sola transacción: comprueba la clave y el límite,
  * guarda la entrada y crea (o actualiza) contacto, negocio, actividad y próxima acción.
  */
-export async function processIntake(
-  db: Firestore,
-  tenantId: string,
-  keyId: string,
-  secret: string,
-  p: IntakeForm,
-): Promise<Outcome> {
+export function processIntake(db: Firestore, tenantId: string, keyId: string, secret: string, p: IntakeForm): Promise<Outcome> {
+  return run(db, tenantId, keyId, secret, p);
+}
+
+/**
+ * Lo mismo para una solicitud de contacto de CRM Lead (landing o login), que entra en la empresa
+ * de ventas de la plataforma por su sitio (`platformMeta/sales`). No lleva secreto: la manda la
+ * propia función `accessRequest`, que ya filtró bots y límites; la página pública nunca ve la clave.
+ */
+export function processSalesRequest(db: Firestore, tenantId: string, keyId: string, p: IntakeForm): Promise<Outcome> {
+  return run(db, tenantId, keyId, null, p);
+}
+
+/** `secret` null: llamada interna de confianza (sin comprobar el secreto de la clave). */
+async function run(db: Firestore, tenantId: string, keyId: string, secret: string | null, p: IntakeForm): Promise<Outcome> {
   const base = db.collection('tenants').doc(tenantId);
   const keyRef = base.collection('intakeKeys').doc(keyId);
   // El id lleva la clave delante: un sitio no puede tocar el envío de otro.
@@ -60,7 +68,7 @@ export async function processIntake(
     if (!tenantSnap.exists || tenantSnap.get('active') !== true || !key || key['active'] !== true) {
       throw new HttpError(401, 'token');
     }
-    if (!secretMatches(secret, key['secretHash'])) throw new HttpError(401, 'token');
+    if (secret !== null && !secretMatches(secret, key['secretHash'])) throw new HttpError(401, 'token');
 
     // Reintento del mismo envío: devolvemos lo que ya se creó.
     if (intakeSnap.exists) {
@@ -247,7 +255,8 @@ export async function processIntake(
       company: openLead?.get('company') ?? p.company,
       assigneeId,
       dueAt: nowTs,
-      channel: 'call',
+      // Sin teléfono no hay a quién llamar: la tarea es escribirle.
+      channel: p.phone ? 'call' : 'email',
       note: followupNote(site, p),
       status: 'pending',
       createdBy: assigneeId,

@@ -1,7 +1,7 @@
 import { Component, Injector, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideBuilding2, LucideCheck, LucideCopy, LucideGlobe, LucideKeyRound, LucideTriangleAlert } from '@lucide/angular';
+import { LucideArrowLeft, LucideBuilding2, LucideCheck, LucideCopy, LucideGlobe, LucideInbox, LucideKeyRound, LucideTriangleAlert } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
 import { agoLabel, fullLabel, moneyLabel } from '../../core/dates';
@@ -33,7 +33,7 @@ interface Revealed {
  */
 @Component({
   selector: 'app-platform-company',
-  imports: [FormField, RouterLink, Avatar, EmptyState, LucideArrowLeft, LucideBuilding2, LucideCheck, LucideCopy, LucideGlobe, LucideKeyRound, LucideTriangleAlert],
+  imports: [FormField, RouterLink, Avatar, EmptyState, LucideArrowLeft, LucideBuilding2, LucideCheck, LucideCopy, LucideGlobe, LucideInbox, LucideKeyRound, LucideTriangleAlert],
   templateUrl: './platform-company.html',
 })
 export class PlatformCompany {
@@ -264,6 +264,44 @@ export class PlatformCompany {
 
   protected readonly deleteId = signal<string | null>(null);
   protected readonly deleting = signal(false);
+
+  // ---- Solicitudes de CRM Lead (landing y login) ----
+  protected readonly salesBusy = signal(false);
+  /** Este sitio es por el que entran como negocios las solicitudes de la landing y del login. */
+  protected isSales(s: SiteKey): boolean {
+    const target = this.platform.sales();
+    return !!target && target.tenantId === this.id() && target.keyId === s.id;
+  }
+  /**
+   * Solo se elige donde aún no hay ninguna o en la empresa ya elegida: así un clic en otra
+   * empresa no se lleva los negocios de CRM Lead a la de un cliente. Para cambiar, primero se deja.
+   */
+  protected readonly canUseForSales = computed(() => {
+    const target = this.platform.sales();
+    return !target || target.tenantId === this.id();
+  });
+  protected async useForSales(s: SiteKey): Promise<void> {
+    this.salesBusy.set(true);
+    try {
+      await this.platform.setSales(this.id(), s.id);
+      this.toast.show(t('sales.used', { site: s.name }));
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    } finally {
+      this.salesBusy.set(false);
+    }
+  }
+  protected async stopSales(): Promise<void> {
+    this.salesBusy.set(true);
+    try {
+      await this.platform.clearSales();
+      this.toast.show(t('sales.stopped'));
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    } finally {
+      this.salesBusy.set(false);
+    }
+  }
   protected askDelete(s: SiteKey): void {
     this.confirmId.set(null);
     this.deleteId.set(s.id);

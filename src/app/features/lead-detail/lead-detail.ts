@@ -3,11 +3,14 @@ import { FieldsService } from '../../core/fields.service';
 import { CustomFieldsForm } from '../../shared/custom-fields-form';
 import { CustomValuesList } from '../../shared/custom-values';
 import { SpamConfirm } from '../../shared/spam-confirm';
+import { PlatformService } from '../../core/platform.service';
+import { TenantService } from '../../core/tenant.service';
 import { Component, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { FormField, email, form, min, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
+  LucideBuilding2,
   LucideLock,
   LucideMail,
   LucideMapPin,
@@ -95,6 +98,7 @@ const LOG_TYPES: { id: ActivityType; label: I18nKey }[] = [
     SpamConfirm,
     DealInvoice,
     LucideArrowLeft,
+    LucideBuilding2,
     LucideTriangleAlert,
     LucideUserRound,
     LucidePhone,
@@ -242,6 +246,20 @@ export class LeadDetail {
       page: /^https?:\/\//i.test(o.page) ? o.page : '',
       campaign: [o.utmSource, o.utmMedium, o.utmCampaign].filter(Boolean).join(' / '),
     };
+  });
+
+  private readonly platform = inject(PlatformService);
+  private readonly tenantSvc = inject(TenantService);
+  /**
+   * Solicitud de CRM Lead (landing o login) en la empresa de ventas de la plataforma: el
+   * super-admin le crea su empresa desde aquí, con sus datos ya puestos (`/platform/companies`).
+   */
+  protected readonly companyFor = computed(() => {
+    const lead = this.lead();
+    const sales = this.platform.sales();
+    if (!lead || !sales || !this.auth.platformAdmin() || isClosed(lead.stage)) return null;
+    if (this.tenantSvc.id() !== sales.tenantId || lead.origin?.keyId !== sales.keyId) return null;
+    return { lead: lead.id, tenant: sales.tenantId, name: lead.company, email: lead.email, from: lead.name };
   });
 
   /** Igual que en Hoy: un negocio abierto que entró por la web se puede cerrar como spam. */

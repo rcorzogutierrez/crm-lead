@@ -189,6 +189,8 @@ export function salePrice(unitPrice: number, quantity: number, pct: number): num
  */
 /** Lo que mandó el formulario de un sitio web (lo escribe la función `intake`; no se edita). */
 export interface LeadOrigin {
+  /** Sitio (clave de `/api/intake`) por el que entró. */
+  keyId?: string;
   site: string;
   page: string;
   /** Solo en los recibidos desde dic. 2026; antes se copiaban a `detail` y `notes`. */

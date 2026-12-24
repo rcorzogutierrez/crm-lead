@@ -2,11 +2,13 @@ import type { Lang } from './i18n/i18n';
 
 /**
  * "Solicitar acceso" del login: manda la solicitud a la función `accessRequest`
- * (`POST /api/access-request`, ruta de Hosting), que la guarda y avisa al super-admin.
+ * (`POST /api/access-request`, ruta de Hosting), la misma que «Hablemos» de la landing.
  * No necesita cuenta. `website` (trampa invisible) y `elapsedMs` son el filtro de bots.
  */
 export interface AccessRequestInput {
   name: string;
+  /** Desde dónde se manda (en la app, siempre el login). */
+  from: 'login';
   company: string;
   email: string;
   phone: string;

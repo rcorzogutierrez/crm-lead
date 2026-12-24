@@ -15,6 +15,7 @@ const req = (extra: Partial<AccessRequest> = {}): AccessRequest => ({
   phone: '',
   message: '',
   lang: 'es',
+  from: 'login',
   ...extra,
 });
 

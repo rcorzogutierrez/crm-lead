@@ -2,7 +2,9 @@ import { Service, computed, effect, inject, signal, untracked } from '@angular/c
 import {
   collection,
   collectionGroup,
+  deleteDoc,
   doc,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -18,6 +20,12 @@ import { NewSite, SiteKey, cleanDomain, mapSite, randomSecret, sha256Hex, siteDe
 import { plainSnapshot } from './deletions.service';
 import { MemberRole } from './models';
 import { PlatformInvite, PlatformLead, PlatformMember, PlatformSession, PlatformSite } from './platform-stats';
+
+/** Dónde entran como negocios las solicitudes de la landing y del login. */
+export interface SalesTarget {
+  tenantId: string;
+  keyId: string;
+}
 
 /** Solo lo que pertenece a una empresa (descarta la raíz antigua). */
 function inTenant<T extends { tenantId: string }>(rows: T[]): T[] {
@@ -83,6 +91,13 @@ export class PlatformService {
   readonly leadsLoading = () => this.current()?.leads.loading() ?? true;
   readonly leadsError = () => this.current()?.leads.error() ?? null;
 
+  private readonly _sales = signal<SalesTarget | null>(null);
+  /**
+   * Empresa y sitio donde entran como negocios las solicitudes de la landing y del login
+   * (`platformMeta/sales`, lo lee la función `accessRequest`). null: aún no se eligió.
+   */
+  readonly sales = this._sales.asReadonly();
+
   readonly tenantName = computed(() => new Map(this.tenants().map((c) => [c.id, c.name])));
   /** Nombre de un miembro en su empresa (para el responsable de un negocio). */
   readonly memberName = computed(() => new Map(this.members().map((m) => [`${m.tenantId}/${m.uid}`, m.displayName || m.email])));
@@ -144,7 +159,20 @@ export class PlatformService {
         })),
       }));
       this.current.set(q);
-      onCleanup(() => Object.values(q).forEach((x) => x.stop()));
+      const stopSales = onSnapshot(
+        doc(this.db, 'platformMeta', 'sales'),
+        (snap) => {
+          const tenantId = snap.get('tenantId');
+          const keyId = snap.get('keyId');
+          this._sales.set(typeof tenantId === 'string' && typeof keyId === 'string' && tenantId && keyId ? { tenantId, keyId } : null);
+        },
+        (err) => console.error(err),
+      );
+      onCleanup(() => {
+        Object.values(q).forEach((x) => x.stop());
+        stopSales();
+        this._sales.set(null);
+      });
     });
   }
 
@@ -224,6 +252,16 @@ export class PlatformService {
 
   updateSite(tenantId: string, id: string, patch: { assigneeId?: string; active?: boolean }): Promise<void> {
     return updateDoc(doc(this.db, 'tenants', tenantId, 'intakeKeys', id), { ...patch, updatedAt: serverTimestamp() });
+  }
+
+  /** Elige el sitio de esa empresa por el que entran las solicitudes de CRM Lead (landing y login). */
+  setSales(tenantId: string, keyId: string): Promise<void> {
+    return setDoc(doc(this.db, 'platformMeta', 'sales'), { tenantId, keyId, updatedAt: serverTimestamp(), updatedBy: this.auth.uid() });
+  }
+
+  /** Deja de meter las solicitudes en una empresa: vuelven a quedarse en Avisos. */
+  clearSales(): Promise<void> {
+    return deleteDoc(doc(this.db, 'platformMeta', 'sales'));
   }
 
   /** Cambia el rol o el acceso de un miembro de una empresa (nunca el propio: lo impiden las reglas). */
