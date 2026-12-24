@@ -17,6 +17,7 @@ function mapActivity(id: string, d: DocumentData): Activity {
     createdAt: toDate(d['createdAt']),
     from: d['from'],
     to: d['to'],
+    ...(d['result'] ? { result: d['result'] } : {}),
   };
 }
 

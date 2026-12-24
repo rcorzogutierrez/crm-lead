@@ -30,6 +30,15 @@
         <span class="ml-1 inline-flex h-5 items-center rounded-md border border-highlight bg-highlight-soft px-1.5 align-middle text-xs font-semibold whitespace-nowrap text-ink">{{ t('contacts.noAnswerTag', { n: fu().attempt! }) }}</span>
       }
     </p>
+    <!-- Lo último que se anotó del negocio: se relee antes de llamar sin abrir la ficha. -->
+    @if (showLead() && mode() !== 'details' && lastNote(); as n) {
+      <!-- Dos líneas como mucho: en el teléfono una sola dejaría tres palabras. -->
+      <p class="mt-0.5 line-clamp-2 max-w-prose text-label break-words text-ink-2" [title]="full(n.createdAt)">
+        <app-channel-icon class="mr-1 align-[-2px] text-ink-3" [type]="n.type" [size]="13" />
+        <span class="sr-only">{{ t('fu.lastNote', { what: noteLabel(n) }) }}</span>
+        <span class="mr-1 font-semibold tabular">{{ noteStamp(n) }}</span>{{ n.body }}
+      </p>
+    }
     <!-- Lo que escribió en el formulario web: se lee antes de llamar sin abrir la ficha. -->
     @if (showLead() && web()?.message) {
       <p class="mt-0.5 line-clamp-2 max-w-prose text-label break-words text-ink-2">{{ web()!.message }}</p>
@@ -183,6 +192,29 @@
 
 @if (mode() === 'details' && lead(); as l) {
   <div [id]="'details-' + fu().id" class="mb-3 ml-11 rounded-lg border border-rule bg-paper p-3 max-sm:ml-0">
+    <!-- Lo hablado va primero: es lo que se busca antes de volver a llamar. -->
+    <section class="mb-3 border-b border-rule pb-3" [attr.aria-labelledby]="'notes-h-' + fu().id">
+      <h3 class="text-xs text-ink-2" [id]="'notes-h-' + fu().id">{{ t('fu.recentNotes') }}</h3>
+      @if (historyError(); as err) {
+        <p class="mt-1 text-sm text-ribbon" role="alert">{{ err }}</p>
+      } @else if (notes().length) {
+        <ol class="mt-1 space-y-2">
+          @for (n of notes(); track n.id) {
+            <li class="text-sm">
+              <p class="flex flex-wrap items-center gap-x-1.5 text-label text-ink-2">
+                <app-channel-icon [type]="n.type" [size]="13" />
+                <span class="font-semibold">{{ noteLabel(n) }}</span>
+                <time class="tabular" [attr.datetime]="n.createdAt?.toISOString()" [attr.title]="full(n.createdAt)">· {{ noteStamp(n) }}</time>
+                <span class="text-ink-3">· {{ members.name(n.createdBy) }}</span>
+              </p>
+              <p class="max-w-prose break-words whitespace-pre-line text-ink">{{ n.body }}</p>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="mt-0.5 text-sm text-ink-3">{{ t('fu.noNotes') }}</p>
+      }
+    </section>
     <dl class="space-y-2.5 text-sm">
       @if (web(); as w) {
         @if (w.interest) {

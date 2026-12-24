@@ -301,6 +301,8 @@ export interface Activity {
   /** Para cambios de etapa. */
   from?: Stage;
   to?: Stage;
+  /** Llamada sin conversación («No contestó»). */
+  result?: CallResult;
 }
 
 export interface StageMeta {
