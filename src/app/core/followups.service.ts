@@ -392,6 +392,20 @@ export class FollowUpsService {
     }
   }
 
+  /**
+   * Cambia el tipo o la nota de una acción pendiente («Cambiar» → «Cambiar a», como editar la actividad
+   * en los CRM): la llamada del lunes pasa a visita sin marcar nada como hecho. No mueve la fecha, así
+   * que `nextFollowUpAt` no cambia. Para deshacer, se llama otra vez con los valores de antes.
+   */
+  async edit(fu: FollowUp, patch: { channel?: ContactChannel; note?: string }): Promise<void> {
+    const data: Partial<Pick<FollowUp, 'channel' | 'note'>> = {};
+    if (patch.channel) data.channel = patch.channel;
+    if (patch.note !== undefined) data.note = patch.note.trim().slice(0, 1000);
+    const batch = writeBatch(this.db);
+    batch.update(this.tenant.doc('followups', fu.id), data);
+    await batch.commit();
+  }
+
   async cancel(fu: FollowUp): Promise<void> {
     const batch = writeBatch(this.db);
     batch.update(this.tenant.doc('followups', fu.id), { status: 'cancelled' });

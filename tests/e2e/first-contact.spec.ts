@@ -52,14 +52,14 @@ test('primer contacto, cerrar a la vista y programar desde el contacto', async (
   await expect(stage('stage.contacted')).toHaveAttribute('aria-current', 'step');
 
   // En la ficha del contacto: el negocio abierto, con su valor y sin la categoría de precio.
-  await page.getByRole('link', { name: contact }).first().click();
+  await page.getByRole('link', { name: text('client.open') }).click();
   await expect(page).toHaveURL(/\/contacts\/[^/]+$/);
   await expect(page.getByRole('heading', { name: text('contact.openTitle') })).toBeVisible();
 
   // Si se queda sin próxima acción, se programa ahí mismo.
   const card = page.locator('article').filter({ hasText: SERVICE.name });
-  if (await card.getByRole('button', { name: text('fu.snooze') }).count()) {
-    await card.getByRole('button', { name: text('fu.snooze') }).click();
+  if (await card.getByRole('button', { name: text('fu.change') }).count()) {
+    await card.getByRole('button', { name: text('fu.change') }).click();
     await card.getByRole('button', { name: text('fu.discard') }).click();
   }
   const scheduleOne = card.getByRole('button', { name: text('contact.scheduleOne') });
@@ -69,5 +69,5 @@ test('primer contacto, cerrar a la vista y programar desde el contacto', async (
   await shot(page, 'contact-schedule');
   await card.getByRole('button', { name: text('common.schedule') }).click();
   await expect(scheduleOne).toBeHidden();
-  await expect(card.getByRole('button', { name: text('fu.snooze') })).toBeVisible();
+  await expect(card.getByRole('button', { name: text('fu.change') })).toBeVisible();
 });

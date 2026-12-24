@@ -21,7 +21,7 @@ import { LiveQuery, firestoreErrorMessage } from '../core/firestore-utils';
 import { FollowUpsService } from '../core/followups.service';
 import { LeadsService } from '../core/leads.service';
 import { MembersService } from '../core/members.service';
-import { Activity, ContactChannel, FollowUp, LOST_REASONS, LostCode, activityLabel, channelLabel, isClosed } from '../core/models';
+import { Activity, CHANNELS, ContactChannel, FollowUp, LOST_REASONS, LostCode, activityLabel, channelLabel, isClosed } from '../core/models';
 import { dealTitle } from '../core/deal-lines';
 import { ToastService } from '../core/toast.service';
 import { UiService } from '../core/ui.service';
@@ -76,6 +76,10 @@ export class FollowUpItem {
   protected readonly mode = signal<Mode>('idle');
   /** ¿Tiene abierto un panel (Hecho, Posponer, detalles…)? Entonces la agenda no la deja arrastrar. */
   readonly panelOpen = computed(() => this.mode() !== 'idle');
+  /** Tipos a los que se puede cambiar la acción desde «Cambiar». */
+  protected readonly channels = CHANNELS;
+  /** Nota de la acción mientras se edita en «Cambiar». */
+  protected readonly noteDraft = signal('');
   protected readonly snoozePresets: { id: SnoozePreset; label: I18nKey }[] = [
     { id: 'in15m', label: 'when.in15m' },
     { id: 'in1h', label: 'when.in1h' },
@@ -184,7 +188,10 @@ export class FollowUpItem {
   protected open(mode: Mode): void {
     this.mode.set(this.mode() === mode ? 'idle' : mode);
     this.held.set(null);
-    if (mode === 'snooze') this.snoozeExact.set(null);
+    if (mode === 'snooze') {
+      this.snoozeExact.set(null);
+      this.noteDraft.set(this.fu().note ?? '');
+    }
     if (mode === 'noAnswer') {
       this.voicemail.set(false);
       this.retryExact.set(null);
@@ -368,6 +375,44 @@ export class FollowUpItem {
       : preset === 'in1h' ? inMinutes(60, now)
       : preset === 'in2h' ? inMinutes(120, now)
       : presetDate(preset, now);
+  }
+
+  /** «Cambiar a»: otro tipo de acción (la llamada pasa a visita), con Deshacer. Se queda abierto. */
+  protected async changeChannel(channel: ContactChannel): Promise<void> {
+    const fu = this.fu();
+    if (channel === fu.channel || this.busy()) return;
+    this.busy.set(true);
+    try {
+      await this.followUps.edit(fu, { channel });
+      this.toast.show(t('fu.changed', { channel: channelLabel(channel) }), {
+        action: { label: t('common.undo'), run: () => this.toast.follow(this.followUps.edit(fu, { channel: fu.channel }), t('common.undone')) },
+      });
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected noteChanged(): boolean {
+    return this.noteDraft().trim() !== (this.fu().note ?? '').trim();
+  }
+
+  protected async saveNote(event: Event): Promise<void> {
+    event.preventDefault();
+    if (!this.noteChanged() || this.busy()) return;
+    const fu = this.fu();
+    this.busy.set(true);
+    try {
+      await this.followUps.edit(fu, { note: this.noteDraft() });
+      this.toast.show(t('fu.noteSaved'), {
+        action: { label: t('common.undo'), run: () => this.toast.follow(this.followUps.edit(fu, { note: fu.note ?? '' }), t('common.undone')) },
+      });
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async cancel(): Promise<void> {
