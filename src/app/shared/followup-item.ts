@@ -1,4 +1,4 @@
-import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal } from '@angular/core';
 import { I18nKey, t } from '../core/i18n/i18n';
 import { RouterLink } from '@angular/router';
 import {
@@ -14,12 +14,14 @@ import {
 } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { Clock } from '../core/clock.service';
-import { dueLabel, dueState, inMinutes, presetDate, timeLabel, toLocalInput } from '../core/dates';
-import { firestoreErrorMessage } from '../core/firestore-utils';
+import { dueLabel, dueState, fullLabel, inMinutes, presetDate, stampLabel, timeLabel, toLocalInput } from '../core/dates';
+import { ActivitiesService } from '../core/activities.service';
+import { RECENT_SCAN, recentNotes } from '../core/recent-notes';
+import { LiveQuery, firestoreErrorMessage } from '../core/firestore-utils';
 import { FollowUpsService } from '../core/followups.service';
 import { LeadsService } from '../core/leads.service';
 import { MembersService } from '../core/members.service';
-import { ContactChannel, FollowUp, LOST_REASONS, LostCode, channelLabel, isClosed } from '../core/models';
+import { Activity, ContactChannel, FollowUp, LOST_REASONS, LostCode, activityLabel, channelLabel, isClosed } from '../core/models';
 import { dealTitle } from '../core/deal-lines';
 import { ToastService } from '../core/toast.service';
 import { UiService } from '../core/ui.service';
@@ -54,6 +56,7 @@ type SnoozePreset = 'in15m' | 'in1h' | 'in2h' | 'tomorrow' | 'in3' | 'nextWeek';
 export class FollowUpItem {
   protected readonly auth = inject(AuthService);
   private readonly clock = inject(Clock);
+  private readonly activities = inject(ActivitiesService);
   private readonly contacts = inject(ContactsService);
   private readonly followUps = inject(FollowUpsService);
   private readonly leads = inject(LeadsService);
@@ -147,9 +150,36 @@ export class FollowUpItem {
   );
   protected readonly channelName = computed(() => channelLabel(this.fu().channel));
 
+  /** Solo cambia si cambia el negocio: cada lectura de la agenda trae un `fu` nuevo con el mismo lead. */
+  private readonly leadId = computed(() => this.fu().leadId);
+  private readonly recent = signal<LiveQuery<Activity> | null>(null);
+  private readonly history = computed(() => this.recent()?.data() ?? []);
+  protected readonly historyError = computed(() => this.recent()?.error() ?? null);
+  /**
+   * Las últimas notas del negocio (como las notas recientes que los CRM enseñan junto a la tarea): la más
+   * nueva va en la fila y hasta tres en «Ver detalles», para leer lo hablado sin abrir la ficha.
+   */
+  protected readonly notes = computed(() => recentNotes(this.history()));
+  protected readonly lastNote = computed(() => this.notes()[0] ?? null);
+
   constructor() {
     inject(UnsavedChanges).watch(() => this.mode() !== 'idle' && (!!this.outcome().trim() || !!this.nextNote().trim()));
+    // En la agenda (en las fichas ya está el historial completo) se escuchan las últimas entradas del negocio.
+    effect((onCleanup) => {
+      if (!this.showLead()) return;
+      const q = this.activities.watch(this.leadId(), RECENT_SCAN);
+      this.recent.set(q);
+      onCleanup(() => q.stop());
+    });
   }
+
+  protected noteLabel(a: Activity): string {
+    return activityLabel(a.type);
+  }
+  protected noteStamp(a: Activity): string {
+    return a.createdAt ? stampLabel(a.createdAt, this.clock.now()) : t('ago.now');
+  }
+  protected readonly full = fullLabel;
 
   protected open(mode: Mode): void {
     this.mode.set(this.mode() === mode ? 'idle' : mode);
