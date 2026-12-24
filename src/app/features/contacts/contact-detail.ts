@@ -7,6 +7,7 @@ import {
   LucideArchiveRestore,
   LucideArrowLeft,
   LucideCheck,
+  LucideCircleX,
   LucideListChecks,
   LucideMail,
   LucideMapPin,
@@ -14,8 +15,10 @@ import {
   LucidePhone,
   LucidePlus,
   LucideTrash2,
+  LucideTrophy,
   LucideUsers,
 } from '@lucide/angular';
+import { CloseDeal } from '../../shared/close-deal';
 import { ActivitiesService } from '../../core/activities.service';
 import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
@@ -51,7 +54,7 @@ interface HistoryEntry extends Activity {
 /** Ficha del cliente: sus negocios abiertos, lo que ya compró y todo su historial junto. */
 @Component({
   selector: 'app-contact-detail',
-  imports: [ContactPhones, PhoneInput,
+  imports: [CloseDeal, LucideCircleX, LucideTrophy, ContactPhones, PhoneInput,
     RouterLink,
     FormField,
     ChannelIcon,
@@ -102,6 +105,8 @@ export class ContactDetail {
   protected readonly loading = this.contacts.loading;
   protected readonly loadError = this.contacts.error;
   protected readonly summary = computed(() => this.contacts.summary(this.id()));
+  /** Negocio abierto que se está cerrando desde su tarjeta (el mismo panel que en la ficha y el tablero). */
+  protected readonly closing = signal<{ id: string; to: 'won' | 'lost' } | null>(null);
   protected readonly openValue = computed(() => this.summary().open.reduce((s, l) => s + l.value, 0));
   protected readonly othersNames = computed(() =>
     new Intl.ListFormat(intlLocale(), { type: 'conjunction' }).format(this.summary().othersOpen.map((uid) => this.members.name(uid))),
@@ -266,6 +271,16 @@ export class ContactDetail {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** Al cerrar o cancelar, el foco vuelve al botón (si el negocio sigue abierto) o al título de la sección. */
+  protected closeDone(leadId: string): void {
+    const to = this.closing()?.to;
+    this.closing.set(null);
+    afterNextRender(
+      () => (document.getElementById(`close-${to}-${leadId}`) ?? document.getElementById('open-title'))?.focus(),
+      { injector: this.injector },
+    );
   }
 
   protected nextFor(lead: Lead) {

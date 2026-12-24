@@ -75,7 +75,7 @@
         <!-- Oportunidades abiertas -->
         <section aria-labelledby="open-title">
           <div class="flex items-baseline justify-between gap-3">
-            <h2 id="open-title" class="section-title">
+            <h2 id="open-title" class="section-title" tabindex="-1">
               {{ t('contact.openTitle') }} <span class="font-medium text-ink-3 tabular">{{ summary().open.length }}</span>
             </h2>
             @if (openValue()) {
@@ -108,13 +108,27 @@
                   </div>
                 </div>
                 <div class="mt-2 border-t border-rule">
-                  @if (nextFor(l); as fu) {
-                    <app-followup-item [fu]="fu" [showLead]="false" [showDate]="true" />
+                  @if (closing()?.id === l.id) {
+                    <app-close-deal class="block py-3" [lead]="l" [to]="closing()!.to" (done)="closeDone(l.id)" (cancelled)="closeDone(l.id)" />
                   } @else {
-                    <p class="py-3 text-sm font-semibold text-ribbon">
-                      {{ t('today.orphans') }} ·
-                      <a [routerLink]="['/leads', l.id]" class="text-pen underline">{{ t('contact.scheduleOne') }}</a>
-                    </p>
+                    @if (nextFor(l); as fu) {
+                      <app-followup-item [fu]="fu" [showLead]="false" [showDate]="true" />
+                    } @else {
+                      <p class="py-3 text-sm font-semibold text-ribbon">
+                        {{ t('today.orphans') }} ·
+                        <a [routerLink]="['/leads', l.id]" class="text-pen underline">{{ t('contact.scheduleOne') }}</a>
+                      </p>
+                    }
+                    <div class="-mx-1 flex flex-wrap items-center justify-end gap-1 border-t border-rule py-1.5" role="group" [attr.aria-label]="t('contact.closeDeal')">
+                      <button type="button" class="btn-ghost btn-sm max-sm:h-11" [id]="'close-won-' + l.id" [attr.aria-label]="t('close.wonTitle', { name: dealTitle(l) || l.name })" (click)="closing.set({ id: l.id, to: 'won' })">
+                        <svg lucideTrophy [size]="16" aria-hidden="true"></svg>
+                        {{ t('close.markWon') }}
+                      </button>
+                      <button type="button" class="btn-ghost btn-sm max-sm:h-11" [id]="'close-lost-' + l.id" [attr.aria-label]="t('close.lostTitle', { name: dealTitle(l) || l.name })" (click)="closing.set({ id: l.id, to: 'lost' })">
+                        <svg lucideCircleX [size]="16" aria-hidden="true"></svg>
+                        {{ t('detail.markLost') }}
+                      </button>
+                    </div>
                   }
                 </div>
               </article>

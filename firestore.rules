@@ -457,7 +457,7 @@ service cloud.firestore {
           && isString(d.get('detail', ''), 1000)
           && isString(d.get('lostReason', ''), 5000)
           && (d.get('lostCode', null) == null
-              || d.lostCode in ['price', 'competitor', 'noResponse', 'timing', 'notFit', 'spam', 'other'])
+              || d.lostCode in ['price', 'competitor', 'hasIt', 'noResponse', 'timing', 'notFit', 'spam', 'other'])
           && d.stage in ['new', 'contacted', 'qualified', 'proposal', 'negotiation', 'won', 'lost']
           // Una sola expresión (matches) en lugar de una lista: las reglas de leads van justas del tope.
           && d.source is string && d.source.matches('web|whatsapp|phone|referral|social|event|email|list|other')

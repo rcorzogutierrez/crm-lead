@@ -13,6 +13,7 @@ import {
   collectionGroup,
   deleteDoc,
   deleteField,
+  increment,
   doc as rawDoc,
   getDoc,
   getDocs,
@@ -798,6 +799,8 @@ describe('Validación al editar', () => {
     await assertFails(updateDoc(doc(db(LUIS), 'leads/luis-1'), { lostCode: 'aburrido' }));
     // Spam o promoción es un motivo más de la lista.
     await assertSucceeds(updateDoc(doc(db(LUIS), 'leads/luis-1'), { lostCode: 'spam', lostReason: '' }));
+    // «Ya lo tiene» (contestó, pero ya tiene el producto o el servicio).
+    await assertSucceeds(updateDoc(doc(db(LUIS), 'leads/luis-1'), { lostCode: 'hasIt', lostReason: '' }));
   });
 
   it('el historial solo admite tipos conocidos y textos acotados', async () => {
@@ -1561,6 +1564,36 @@ describe('Agenda: «No contestó», Posponer y Descartar', () => {
     undo.delete(doc(fs, 'leads/luis-1/activities/na'));
     undo.delete(doc(fs, 'followups/f-next'));
     undo.update(doc(fs, 'leads/luis-1'), { nextFollowUpAt: due, updatedAt: serverTimestamp() });
+    await assertSucceeds(undo.commit());
+  });
+
+  it('«No le interesa»: el vendedor anota su llamada y pierde el negocio en el mismo lote; y lo deshace', async () => {
+    await seed({ 'followups/f-otra': { ...followUp('luis-1', LUIS), dueAt: later } });
+    const fs = db(LUIS);
+    const batch = writeBatch(fs);
+    batch.update(doc(fs, 'followups/f-luis'), { status: 'done', outcome: 'Ya tiene el producto', completedAt: serverTimestamp(), completedBy: LUIS });
+    batch.set(doc(fs, 'leads/luis-1/activities/call'), { type: 'call', body: 'Ya tiene el producto', createdBy: LUIS, createdAt: serverTimestamp() });
+    batch.update(doc(fs, 'contacts/c1'), { [`openBy.${LUIS}`]: increment(-1) });
+    batch.update(doc(fs, 'leads/luis-1'), {
+      stage: 'lost', lostCode: 'hasIt', lostReason: 'Ya tiene el producto', wonAt: null, lostAt: serverTimestamp(),
+      nextFollowUpAt: null, lastContactAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(fs, 'followups/f-otra'), { status: 'cancelled' });
+    batch.set(doc(fs, 'leads/luis-1/activities/stage'), { type: 'stage', from: 'new', to: 'lost', body: 'Ya lo tiene', createdBy: LUIS, createdAt: serverTimestamp() });
+    await assertSucceeds(batch.commit());
+
+    const undo = writeBatch(fs);
+    undo.update(doc(fs, 'contacts/c1'), { [`openBy.${LUIS}`]: increment(1) });
+    undo.update(doc(fs, 'leads/luis-1'), {
+      stage: 'new', lostReason: '', lostCode: null, wonAt: null, lostAt: null, nextFollowUpAt: due, lastContactAt: null, updatedAt: serverTimestamp(),
+    });
+    for (const id of ['f-luis', 'f-otra']) {
+      undo.update(doc(fs, `followups/${id}`), {
+        status: 'pending', dueAt: due, outcome: deleteField(), result: deleteField(), completedAt: deleteField(), completedBy: deleteField(),
+      });
+    }
+    undo.delete(doc(fs, 'leads/luis-1/activities/call'));
+    undo.delete(doc(fs, 'leads/luis-1/activities/stage'));
     await assertSucceeds(undo.commit());
   });
 

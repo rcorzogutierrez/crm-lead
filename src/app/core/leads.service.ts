@@ -12,6 +12,7 @@ import {
   updateDoc,
   where,
   writeBatch,
+  WriteBatch,
 } from 'firebase/firestore';
 import { AuthService } from './auth.service';
 import { DealState, initialStats, statsPatch } from './contact-stats';
@@ -23,7 +24,7 @@ import { t } from './i18n/i18n';
 import { FollowUpsService } from './followups.service';
 import { DealLine, dealServices, dealTitle } from './deal-lines';
 import { CascadeCounts, DeletionsService, cascadeDetail } from './deletions.service';
-import { ContactChannel, ContactDraft, Lead, LeadDraft, LeadOrigin, LeadPricing, LeadSource, LostCode, SaleTier, Stage, isClosed, lostReasonLabel, stageMeta } from './models';
+import { ContactChannel, ContactDraft, FollowUp, Lead, LeadDraft, LeadOrigin, LeadPricing, LeadSource, LostCode, SaleTier, Stage, isClosed, lostReasonLabel, stageMeta } from './models';
 import { teamQuery } from './team-query';
 import { normalizePhone } from './phone';
 import { normEmail } from './text';
@@ -120,6 +121,17 @@ export type PricingPatch = LeadPricing & { priceAck: number | null; note: string
  * Leads en vivo: un admin escucha todos; un vendedor solo los suyos (las reglas
  * no le dejan leer los demás). Un equipo pequeño cabe completo en memoria.
  */
+/** Lo que hace falta para deshacer un «No le interesa» (`LeadsService.loseAfterFollowUp`). */
+export interface LoseUndo {
+  /** El negocio como estaba antes de cerrarlo. */
+  lead: Lead;
+  fu: FollowUp;
+  /** Las otras acciones pendientes que se cancelaron. */
+  cancelled: FollowUp[];
+  /** La actividad de la llamada (o el canal) y la del cambio de etapa. */
+  activityIds: string[];
+}
+
 @Service()
 export class LeadsService {
   private readonly db = inject(FIRESTORE);
@@ -306,10 +318,29 @@ export class LeadsService {
   ): Promise<void> {
     if (lead.stage === to) return;
     if (this.locked(lead)) throw new Error(this.lockMessage(lead));
+    const batch = writeBatch(this.db);
+    this.stageWrites(batch, lead, to, lost, custom, await this.firstWonMissing(lead.contactId, { ...lead, stage: to }));
+    await batch.commit();
+  }
+
+  /**
+   * Cambio de etapa en un lote (ver `moveToStage`). `extra` se suma a la actualización del lead, y
+   * `skipFollowUpId` no se cancela (quien llama ya lo marcó hecho). Devuelve la actividad `stage` y los
+   * follow-ups cancelados.
+   */
+  private stageWrites(
+    batch: WriteBatch,
+    lead: Lead,
+    to: Stage,
+    lost: { code: LostCode | null; detail: string } | null,
+    custom: CustomValues | null,
+    firstWon: boolean,
+    extra: Record<string, unknown> = {},
+    skipFollowUpId?: string,
+  ): { activityId: string; cancelled: FollowUp[] } {
     const after: DealState = { ...lead, stage: to };
     const closing = isClosed(to) && !isClosed(lead.stage);
-    const batch = writeBatch(this.db);
-    this.patchContact(batch, lead, after, await this.firstWonMissing(lead.contactId, after));
+    this.patchContact(batch, lead, after, firstWon);
     const isLost = to === 'lost';
     const detail = isLost ? (lost?.detail.trim() ?? '') : '';
     const code = isLost ? (lost?.code ?? null) : null;
@@ -321,13 +352,14 @@ export class LeadsService {
       lostAt: isLost ? serverTimestamp() : null,
       ...(closing ? { nextFollowUpAt: null } : {}),
       ...(custom ? { custom } : {}),
+      ...extra,
       updatedAt: serverTimestamp(),
     });
-    if (closing) {
-      for (const fu of this.followUps.forLead(lead.id)) batch.update(this.tenant.doc('followups', fu.id), { status: 'cancelled' });
-    }
+    const cancelled = closing ? this.followUps.forLead(lead.id).filter((f) => f.id !== skipFollowUpId) : [];
+    for (const fu of cancelled) batch.update(this.tenant.doc('followups', fu.id), { status: 'cancelled' });
     const reason = isLost ? lostReasonLabel({ lostCode: code, lostReason: detail }) : '';
-    batch.set(doc(this.tenant.col('leads', lead.id, 'activities')), {
+    const activity = doc(this.tenant.col('leads', lead.id, 'activities'));
+    batch.set(activity, {
       type: 'stage',
       from: lead.stage,
       to,
@@ -335,6 +367,41 @@ export class LeadsService {
       createdBy: this.auth.uid(),
       createdAt: serverTimestamp(),
     });
+    return { activityId: activity.id, cancelled };
+  }
+
+  /**
+   * «No le interesa» al terminar una acción (Hoy, ficha del contacto): en un solo lote, la acción queda
+   * hecha con lo que contó (cuenta como contactado), el negocio pasa a Perdido con su motivo y se cancelan
+   * sus otras acciones pendientes. Como cerrar el resultado de una llamada en los CRM. Devuelve lo necesario
+   * para deshacerlo.
+   */
+  async loseAfterFollowUp(lead: Lead, fu: FollowUp, outcome: string, lost: { code: LostCode; detail: string }): Promise<LoseUndo> {
+    if (isClosed(lead.stage)) throw new Error(t('fu.lostAlreadyClosed'));
+    const batch = writeBatch(this.db);
+    const callId = this.followUps.markDone(batch, fu, outcome);
+    const { activityId, cancelled } = this.stageWrites(batch, lead, 'lost', lost, null, false, { lastContactAt: serverTimestamp() }, fu.id);
+    await batch.commit();
+    return { lead, fu, cancelled, activityIds: [callId, activityId] };
+  }
+
+  /** Deshace `loseAfterFollowUp`: el negocio vuelve a su etapa y fechas, y sus acciones a pendientes. */
+  async undoLose(undo: LoseUndo): Promise<void> {
+    const { lead, fu } = undo;
+    const batch = writeBatch(this.db);
+    this.patchContact(batch, { ...lead, stage: 'lost' }, lead, false);
+    batch.update(this.tenant.doc('leads', lead.id), {
+      stage: lead.stage,
+      lostReason: lead.lostReason,
+      lostCode: lead.lostCode,
+      wonAt: null,
+      lostAt: null,
+      nextFollowUpAt: lead.nextFollowUpAt ? Timestamp.fromDate(lead.nextFollowUpAt) : null,
+      lastContactAt: lead.lastContactAt ? Timestamp.fromDate(lead.lastContactAt) : null,
+      updatedAt: serverTimestamp(),
+    });
+    for (const f of [fu, ...undo.cancelled]) this.followUps.reopen(batch, f);
+    for (const id of undo.activityIds) batch.delete(this.tenant.doc('leads', lead.id, 'activities', id));
     await batch.commit();
   }
 
