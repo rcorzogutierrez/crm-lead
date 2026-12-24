@@ -15,6 +15,8 @@ export interface MonthDay {
    * `CHANNELS`; solo los canales con alguna.
    */
   counts: { channel: ContactChannel; n: number }[];
+  /** Lo que se ve del día, una a una y por hora (en pantallas anchas cada una se arrastra a otro día). */
+  items: { fu: FollowUp; done: boolean }[];
   /** Lo que suman `counts`. */
   total: number;
   /** Hechas ese día (se cuentan aunque no entren en `counts`). */
@@ -87,6 +89,10 @@ export function monthAgenda(
         channel: c.id,
         n: all.filter((f) => f.channel === c.id).length,
       })).filter((c) => c.n > 0),
+      items: [
+        ...b.pending.map((fu) => ({ fu, done: false })),
+        ...(includeDone ? b.done.map((fu) => ({ fu, done: true })) : []),
+      ].sort((x, y) => x.fu.dueAt.getTime() - y.fu.dueAt.getTime()),
       total: all.length,
       done: b.done.length,
       late: diff < 0 ? b.pending.length : 0,

@@ -6,8 +6,7 @@ import { Clock } from '../../core/clock.service';
 import { addDays, dayDiff } from '../../core/dates';
 import { FollowUpsService } from '../../core/followups.service';
 import { intlLocale, t } from '../../core/i18n/i18n';
-import { CHANNELS, ContactChannel, FollowUp, channelLabel } from '../../core/models';
-import { dayParam } from '../../core/reports';
+import { CHANNELS, FollowUp, channelLabel } from '../../core/models';
 import { AgendaMover } from './agenda-mover';
 import { MonthDay, monthAgenda, monthRange } from '../../core/month-agenda';
 import { UiService } from '../../core/ui.service';
@@ -115,33 +114,19 @@ export class AgendaMonth {
     }).format(d);
   }
 
-  // ---- Pasar acciones de un día a otro arrastrando un canal (cada una conserva su hora) ----
-
-  /** Lo pendiente que se puede mover, por día ("AAAA-MM-DD") y canal. */
-  private readonly movable = computed(() => {
-    const map = new Map<string, Map<ContactChannel, string[]>>();
-    for (const f of this.mover.withMoved(this.followUps.pending()).filter(this.mine)) {
-      if (!this.mover.canMove(f)) continue;
-      const key = dayParam(f.dueAt);
-      let byChannel = map.get(key);
-      if (!byChannel) map.set(key, (byChannel = new Map()));
-      byChannel.set(f.channel, [...(byChannel.get(f.channel) ?? []), f.id]);
-    }
-    return map;
-  });
+  // ---- Pasar una acción a otro día arrastrándola (conserva su hora) ----
 
   protected readonly over = signal<string | null>(null);
 
-  protected movableIds(d: MonthDay, channel: ContactChannel): string[] {
-    if (!this.mover.pointerDrag) return [];
-    return this.movable().get(d.key)?.get(channel) ?? [];
+  /** Acciones que se ven en un día (pantalla ancha); el resto, "+N más", abriendo el día. */
+  protected readonly perCell = 3;
+
+  protected canMove(it: { fu: FollowUp; done: boolean }): boolean {
+    return this.mover.pointerDrag && this.mover.canMove(it.fu, it.done);
   }
 
-  protected dragLabel(d: MonthDay, channel: ContactChannel): string {
-    return t('month.dragLabel', {
-      n: this.movableIds(d, channel).length,
-      channel: channelLabel(channel),
-    });
+  protected timeOf(f: FollowUp): string {
+    return `${String(f.dueAt.getHours()).padStart(2, '0')}:${String(f.dueAt.getMinutes()).padStart(2, '0')}`;
   }
 
   /** Un día pasado no recibe nada; hoy sí (lo que ya pasó de hora va al siguiente cuarto de hora). */
@@ -149,8 +134,8 @@ export class AgendaMonth {
     return dayDiff(this.clock.now(), d.date) >= 0;
   }
 
-  protected onDragStart(event: DragEvent, d: MonthDay, channel: ContactChannel): void {
-    this.mover.startDrag(event, this.movableIds(d, channel));
+  protected onDragStart(event: DragEvent, it: { fu: FollowUp; done: boolean }): void {
+    this.mover.startDrag(event, this.canMove(it) ? [it.fu.id] : []);
   }
 
   protected onDragEnd(): void {
