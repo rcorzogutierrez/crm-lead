@@ -180,15 +180,15 @@ export class FollowUpItem {
     const contactId = this.lead()?.contactId ?? null;
     this.busy.set(true);
     try {
-      await this.followUps.complete(this.fu(), {
+      const advanced = await this.followUps.complete(this.fu(), {
         outcome: this.outcome(),
         next: this.scheduleNext()
           ? { dueAt: this.nextAt(), channel: this.nextChannel(), note: this.nextNote() }
           : null,
+        stage: this.lead()?.stage,
       });
-      this.toast.show(
-        this.scheduleNext() ? t('fu.doneNext', { name: this.fu().leadName }) : t('fu.done'),
-      );
+      const done = this.scheduleNext() ? t('fu.doneNext', { name: this.fu().leadName }) : t('fu.done');
+      this.toast.show(advanced ? `${done} ${t('fu.nowContacted')}` : done);
       this.mode.set('idle');
       if (openDeal && contactId) this.ui.openCapture(contactId);
     } catch (err) {

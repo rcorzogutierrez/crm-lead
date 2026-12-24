@@ -72,7 +72,7 @@
 
     <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div class="min-w-0 space-y-8">
-        <!-- Oportunidades abiertas -->
+        <!-- Negocios abiertos -->
         <section aria-labelledby="open-title">
           <div class="flex items-baseline justify-between gap-3">
             <h2 id="open-title" class="section-title" tabindex="-1">
@@ -101,10 +101,10 @@
                   </div>
                   <div class="flex flex-wrap items-center gap-2">
                     <app-stage-badge [stage]="l.stage" [lostCode]="l.lostCode" />
-                    @if (l.serviceId) {
-                      <span class="inline-flex h-6 items-center rounded-md border border-rule-strong px-2 text-xs font-semibold">{{ tierText(l.tier, l.tierPct) }}</span>
+                    <!-- La categoría de precio se ve en la ficha del negocio; aquí solo el valor, si ya lo tiene. -->
+                    @if (l.value) {
+                      <strong class="tabular">{{ money(l.value) }}</strong>
                     }
-                    <strong class="tabular">{{ money(l.value) }}</strong>
                   </div>
                 </div>
                 <div class="mt-2 border-t border-rule">
@@ -113,10 +113,16 @@
                   } @else {
                     @if (nextFor(l); as fu) {
                       <app-followup-item [fu]="fu" [showLead]="false" [showDate]="true" />
+                    } @else if (scheduling() === l.id) {
+                      <app-schedule-form class="block py-3" [lead]="l" (saved)="scheduling.set(null)" (cancelled)="scheduleDone(l.id)" />
                     } @else {
-                      <p class="py-3 text-sm font-semibold text-ribbon">
-                        {{ t('today.orphans') }} ·
-                        <a [routerLink]="['/leads', l.id]" class="text-pen underline">{{ t('contact.scheduleOne') }}</a>
+                      <!-- Sin próxima acción: se programa aquí mismo, sin ir a la ficha del negocio. -->
+                      <p class="flex flex-wrap items-center gap-x-2 gap-y-1 py-2.5 text-sm">
+                        <span class="font-semibold text-ribbon">{{ t('today.orphans') }}</span>
+                        <button type="button" class="btn-secondary btn-sm max-sm:h-11" [id]="'schedule-' + l.id" (click)="scheduling.set(l.id)">
+                          <svg lucideCalendarPlus [size]="16" aria-hidden="true"></svg>
+                          {{ t('contact.scheduleOne') }}
+                        </button>
                       </p>
                     }
                     <div class="-mx-1 flex flex-wrap items-center justify-end gap-1 border-t border-rule py-1.5" role="group" [attr.aria-label]="t('contact.closeDeal')">

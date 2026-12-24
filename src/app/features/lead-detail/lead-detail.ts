@@ -11,6 +11,7 @@ import { Router, RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
   LucideBuilding2,
+  LucideCircleX,
   LucideLock,
   LucideMail,
   LucideMapPin,
@@ -19,6 +20,7 @@ import {
   LucideShieldBan,
   LucideTrash2,
   LucideTriangleAlert,
+  LucideTrophy,
   LucideUserRound,
 } from '@lucide/angular';
 import { CatalogService } from '../../core/catalog.service';
@@ -83,7 +85,7 @@ const LOG_TYPES: { id: ActivityType; label: I18nKey }[] = [
 /** Ficha del lead: próxima acción, historial tipo diario y datos editables. */
 @Component({
   selector: 'app-lead-detail',
-  imports: [ContactPhones, PhonePipe, PhoneInput, LucideMapPin,
+  imports: [LucideCircleX, LucideTrophy, ContactPhones, PhonePipe, PhoneInput, LucideMapPin,
     CustomFieldsForm,
     CustomValuesList,
     RouterLink,
@@ -475,14 +477,14 @@ export class LeadDetail {
     this.logging.set(true);
     try {
       const due = this.duePending();
+      const lead = this.lead();
       if (due && this.completesDue() && this.completeDue()) {
-        await this.followUps.complete(due, { outcome: body, channel: this.logType() as ContactChannel });
-        this.toast.show(t('detail.loggedDone'));
+        const advanced = await this.followUps.complete(due, { outcome: body, channel: this.logType() as ContactChannel, stage: lead?.stage });
+        this.toast.show(advanced ? `${t('detail.loggedDone')} ${t('fu.nowContacted')}` : t('detail.loggedDone'));
       } else {
-        const lead = this.lead();
         const name = lead ? (lead.company ? `${lead.name} · ${lead.company}` : lead.name) : '';
-        await this.activitiesService.log(this.id(), this.logType(), body, name);
-        this.toast.show(t('detail.logged'));
+        const advanced = await this.activitiesService.log(this.id(), this.logType(), body, name, lead?.stage);
+        this.toast.show(advanced ? `${t('detail.logged')} ${t('fu.nowContacted')}` : t('detail.logged'));
       }
       this.logBody.set('');
       this.completeDue.set(true);

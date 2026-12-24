@@ -5,7 +5,8 @@ import { DeletionsService } from './deletions.service';
 import { FIRESTORE } from './firebase';
 import { TenantService } from './tenant.service';
 import { LiveQuery, liveQuery, toDate } from './firestore-utils';
-import { Activity, ActivityType } from './models';
+import { Activity, ActivityType, Stage } from './models';
+import { advancesOnContact, firstContactActivity } from './first-contact';
 
 function mapActivity(id: string, d: DocumentData): Activity {
   return {
@@ -59,7 +60,7 @@ export class ActivitiesService {
    * en el registro de la agenda (`agendaLog`, acción `logged`) para que cuente en Mi actividad.
    * `name`: el negocio ("Dany · Food Giant Market"), por si luego cambia.
    */
-  async log(leadId: string, type: ActivityType, body: string, name: string): Promise<void> {
+  async log(leadId: string, type: ActivityType, body: string, name: string, stage?: Stage): Promise<boolean> {
     const batch = writeBatch(this.db);
     batch.set(doc(this.tenant.col('leads', leadId, 'activities')), {
       type,
@@ -83,7 +84,14 @@ export class ActivitiesService {
     }
     const patch: Record<string, unknown> = { updatedAt: serverTimestamp() };
     if (CONTACT_TYPES.includes(type)) patch['lastContactAt'] = serverTimestamp();
+    // Primer contacto: «Nuevo» pasa a «Contactado» en el mismo lote, con su entrada en el historial.
+    const advance = advancesOnContact(stage, type);
+    if (advance) {
+      patch['stage'] = 'contacted';
+      batch.set(doc(this.tenant.col('leads', leadId, 'activities')), firstContactActivity(this.auth.uid()));
+    }
     batch.update(this.tenant.doc('leads', leadId), patch);
     await batch.commit();
+    return advance;
   }
 }
