@@ -184,8 +184,10 @@
                         "
                       >
                         @if (over()!.quarter === q && over()!.open) {
+                          <!-- En un tramo ocupado, la pastilla pasa a resaltador y dice con quién coincide -->
                           <span
-                            class="absolute -top-px left-1 z-10 -translate-y-1/2 rounded bg-pen px-1.5 py-0.5 text-micro leading-none font-bold whitespace-nowrap text-white tabular shadow-sm first-letter:uppercase"
+                            class="absolute -top-px left-1 z-10 -translate-y-1/2 rounded px-1.5 py-0.5 text-micro leading-none font-bold whitespace-nowrap tabular shadow-sm first-letter:uppercase"
+                            [class]="over()!.clash ? 'bg-highlight text-ink ring-1 ring-ink/15' : 'bg-pen text-white'"
                             >{{ overLabel() }}</span
                           >
                         }

@@ -275,6 +275,11 @@
     @apply border border-highlight bg-highlight-soft text-ink;
   }
 
+  /* Hora ocupada al elegir cuándo (resaltador, como «Cargado» del mes): no es un error ni urgente. */
+  .clash-notice {
+    @apply flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-highlight bg-highlight-soft px-2.5 py-2 text-label text-ink;
+  }
+
   /* Última columna fija de una tabla que se desliza de lado (el valor siempre a la vista). */
   .sticky-end {
     @apply sticky right-0;

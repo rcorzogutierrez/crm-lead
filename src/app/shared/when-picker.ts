@@ -1,7 +1,8 @@
-import { Component, computed, inject, linkedSignal, model, untracked } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, model, untracked } from '@angular/core';
 import { I18nKey, t } from '../core/i18n/i18n';
 import { Clock } from '../core/clock.service';
 import { dueLabel, inMinutes, presetDate, timeLabel, toLocalInput } from '../core/dates';
+import { ClashNotice } from './clash-notice';
 
 type Preset = 'in1h' | 'in2h' | 'tomorrow' | 'in3' | 'nextWeek' | 'custom';
 
@@ -11,6 +12,7 @@ type Preset = 'in1h' | 'in2h' | 'tomorrow' | 'in3' | 'nextWeek' | 'custom';
  */
 @Component({
   selector: 'app-when-picker',
+  imports: [ClashNotice],
   host: { class: 'block' },
   template: `
     <div class="flex flex-wrap gap-1.5" role="radiogroup" [attr.aria-label]="t('when.label')">
@@ -42,11 +44,18 @@ type Preset = 'in1h' | 'in2h' | 'tomorrow' | 'in3' | 'nextWeek' | 'custom';
         (input)="setCustom($any($event.target).value)"
       />
     }
+    @if (assigneeId() !== null) {
+      <app-clash-notice class="mt-2" [at]="value()" [assigneeId]="assigneeId()!" [excludeId]="excludeId()" (use)="useSlot($event)" />
+    }
   `,
 })
 export class WhenPicker {
   private readonly clock = inject(Clock);
   readonly value = model<Date>(presetDate('tomorrow', new Date()));
+  /** De quién será la acción: con él, avisa si ya tiene otra a esa hora (y propone el siguiente hueco). */
+  readonly assigneeId = input<string | null>(null);
+  /** La acción que se reprograma o se completa, que no cuenta como ocupada. */
+  readonly excludeId = input<string | null>(null);
 
   protected readonly t = t;
   protected readonly presets: { id: Preset; label: I18nKey }[] = [
@@ -80,6 +89,13 @@ export class WhenPicker {
     if (p === 'custom') this.customAt = this.value().getTime();
     this.active.set(p);
     if (p !== 'custom') this.value.set(this.dateFor(p, this.clock.now()));
+  }
+
+  /** «Usar 10:30»: el hueco libre queda como fecha exacta, a la vista para retocarla. */
+  protected useSlot(d: Date): void {
+    this.customAt = d.getTime();
+    this.active.set('custom');
+    this.value.set(d);
   }
 
   protected setCustom(v: string): void {

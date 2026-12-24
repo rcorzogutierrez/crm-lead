@@ -151,6 +151,19 @@
       </button>
       <button type="button" class="btn-ghost btn-sm ml-auto max-sm:col-span-2 max-sm:ml-0 max-sm:h-11 max-sm:text-sm" (click)="closeNoAnswer()">{{ t('common.cancel') }}</button>
     </div>
+    @if (held()) {
+      <app-clash-notice
+        class="mt-2"
+        [id]="'held-' + fu().id"
+        [at]="held()"
+        [assigneeId]="fu().assigneeId"
+        [excludeId]="fu().id"
+        [keepable]="true"
+        [busy]="busy()"
+        (use)="noAnswer($event)"
+        (keep)="noAnswer(held()!, true)"
+      />
+    }
     @if (retryExact() !== null) {
       <form class="mt-2 flex flex-wrap items-center gap-2" (submit)="$event.preventDefault(); retryExactAt() && noAnswer(retryExactAt()!)">
         <input
@@ -163,6 +176,7 @@
         />
         <button type="submit" class="btn-primary btn-sm max-sm:h-11" [disabled]="busy() || !retryExactAt()">{{ t('common.save') }}</button>
       </form>
+      <app-clash-notice class="mt-2" [at]="retryExactAt()" [assigneeId]="fu().assigneeId" [excludeId]="fu().id" (use)="exactTo('retry', $event)" />
     }
   </div>
 }
@@ -267,6 +281,19 @@
       <svg lucideX [size]="14" aria-hidden="true"></svg>
       {{ t('fu.discard') }}
     </button>
+    @if (held()) {
+      <app-clash-notice
+        class="w-full pt-1"
+        [id]="'held-' + fu().id"
+        [at]="held()"
+        [assigneeId]="fu().assigneeId"
+        [excludeId]="fu().id"
+        [keepable]="true"
+        [busy]="busy()"
+        (use)="snooze($event)"
+        (keep)="snooze(held()!, true)"
+      />
+    }
     @if (snoozeExact() !== null) {
       <form class="flex w-full flex-wrap items-center gap-2 pt-1" (submit)="$event.preventDefault(); snoozeExactAt() && snooze(snoozeExactAt()!)">
         <input
@@ -279,6 +306,7 @@
         />
         <button type="submit" class="btn-primary btn-sm" [disabled]="busy() || !snoozeExactAt()">{{ t('fu.moveConfirm') }}</button>
       </form>
+      <app-clash-notice class="w-full" [at]="snoozeExactAt()" [assigneeId]="fu().assigneeId" [excludeId]="fu().id" (use)="exactTo('snooze', $event)" />
     }
   </div>
 }
@@ -305,7 +333,7 @@
     </label>
     @if (scheduleNext()) {
       <app-channel-picker [(value)]="nextChannel" />
-      <app-when-picker [(value)]="nextAt" />
+      <app-when-picker [(value)]="nextAt" [assigneeId]="fu().assigneeId" [excludeId]="fu().id" />
       <input
         class="input"
         [attr.aria-label]="t('fu.nextNote')"
