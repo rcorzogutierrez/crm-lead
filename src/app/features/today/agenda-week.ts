@@ -1,47 +1,31 @@
-import {
-  Component,
-  Injector,
-  afterNextRender,
-  computed,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { LucideAlignVerticalSpaceAround, LucideCheck } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
-import { dueLabel, timeLabel } from '../../core/dates';
-import { firestoreErrorMessage } from '../../core/firestore-utils';
 import { FollowUpsService } from '../../core/followups.service';
 import { intlLocale, t } from '../../core/i18n/i18n';
 import { MembersService } from '../../core/members.service';
 import { FollowUp, channelLabel } from '../../core/models';
 import {
-  Move,
-  SLOT_MINUTES,
   WeekDay,
   WeekItem,
   crowded,
   quarterOf,
-  shiftDue,
   slotAt,
   slotOpen,
   spreadHour,
   weekAgenda,
   weekOf,
 } from '../../core/week-agenda';
-import { ToastService } from '../../core/toast.service';
-import { Clash, clashOf } from '../../core/time-clash';
+import { AgendaMover } from './agenda-mover';
+import { Clash } from '../../core/time-clash';
 import { UiService } from '../../core/ui.service';
 import { ChannelIcon } from '../../shared/channel-icon';
 
 /** Acciones que caben en una hora de la rejilla; el resto se ve abriendo el día. */
 const PER_SLOT = 3;
-
-/** Con el teclado, se guarda cuando deja de pulsar las flechas este tiempo (una sola entrada en el registro). */
-const KEY_COMMIT_MS = 900;
 
 /** El tramo de 15 min bajo el puntero mientras se arrastra. */
 interface DropTarget {
@@ -62,6 +46,7 @@ interface DropTarget {
 @Component({
   selector: 'app-agenda-week',
   imports: [NgTemplateOutlet, RouterLink, ChannelIcon, LucideCheck, LucideAlignVerticalSpaceAround],
+  providers: [AgendaMover],
   templateUrl: './agenda-week.html',
 })
 export class AgendaWeek {
@@ -70,8 +55,7 @@ export class AgendaWeek {
   private readonly followUps = inject(FollowUpsService);
   private readonly members = inject(MembersService);
   private readonly ui = inject(UiService);
-  private readonly toast = inject(ToastService);
-  private readonly injector = inject(Injector);
+  protected readonly mover = inject(AgendaMover);
 
   /** Cualquier día de la semana que se muestra. */
   readonly week = input.required<Date>();
@@ -95,13 +79,10 @@ export class AgendaWeek {
       ? !this.seller() || f.assigneeId === this.seller()
       : f.assigneeId === this.auth.uid());
 
-  /** Horas nuevas que se ven ya, antes de que la escritura vuelva de Firestore (o mientras se mueve con teclado). */
-  private readonly moved = signal<ReadonlyMap<string, Date>>(new Map());
-
   protected readonly agenda = computed(() =>
     weekAgenda(
       this.week(),
-      this.withMoved(this.followUps.pending().filter(this.mine)),
+      this.mover.withMoved(this.followUps.pending().filter(this.mine)),
       this.doneLive.data().filter(this.mine),
       this.clock.now(),
       this.showDone(),
@@ -223,57 +204,24 @@ export class AgendaWeek {
   // ---- Mover: arrastrar a otro día u hora (tramos de 15 min), Alt + flechas, repartir una hora ----
 
   protected readonly quarters = [0, 1, 2, 3];
-  protected readonly dragging = signal<string | null>(null);
   protected readonly over = signal<DropTarget | null>(null);
-  /** Lo que oye el lector de pantalla al mover con el teclado. */
-  protected readonly announce = signal('');
-  private keyMove: { fu: FollowUp; at: Date; timer: ReturnType<typeof setTimeout> } | null = null;
 
-  private withMoved(list: FollowUp[]): FollowUp[] {
-    const moved = this.moved();
-    if (!moved.size) return list;
-    return list.map((f) => {
-      const at = moved.get(f.id);
-      return at ? { ...f, dueAt: at } : f;
-    });
-  }
-
-  private setMoved(id: string, at: Date | null): void {
-    this.moved.update((m) => {
-      const next = new Map(m);
-      if (at) next.set(id, at);
-      else next.delete(id);
-      return next;
-    });
-  }
-
-  /** Se mueve lo pendiente que es suyo (el admin, cualquiera); lo hecho se queda donde ocurrió. */
   protected canMove(it: WeekItem): boolean {
-    return !it.done && (this.auth.isAdmin() || it.fu.assigneeId === this.auth.uid());
-  }
-
-  /** La acción tal como está guardada (sin la hora que se le está dando ahora). */
-  private original(it: WeekItem): FollowUp {
-    return this.followUps.pending().find((f) => f.id === it.fu.id) ?? it.fu;
+    return this.mover.canMove(it.fu, it.done);
   }
 
   protected onDragStart(event: DragEvent, it: WeekItem): void {
-    if (!this.canMove(it)) {
-      event.preventDefault();
-      return;
-    }
-    event.dataTransfer?.setData('text/plain', it.fu.id);
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
-    this.dragging.set(it.fu.id);
+    this.mover.startDrag(event, this.canMove(it) ? [it.fu.id] : []);
   }
 
   protected onDragEnd(): void {
-    this.dragging.set(null);
+    this.mover.endDrag();
     this.over.set(null);
   }
 
   protected onDragOver(event: DragEvent, d: WeekDay, hour: number): void {
-    if (!this.dragging()) return;
+    const [id] = this.mover.dragging();
+    if (!id) return;
     const cell = event.currentTarget as HTMLElement;
     const rect = cell.getBoundingClientRect();
     const quarter = quarterOf(event.clientY - rect.top, rect.height);
@@ -285,23 +233,20 @@ export class AgendaWeek {
     }
     const cur = this.over();
     if (cur?.key !== d.key || cur.hour !== hour || cur.quarter !== quarter) {
-      this.over.set({ key: d.key, hour, quarter, at, open, clash: this.clashFor(this.dragging()!, at) });
+      this.over.set({ key: d.key, hour, quarter, at, open, clash: this.mover.clashFor(id, at) });
     }
   }
 
   protected onDragLeave(event: DragEvent): void {
-    const cell = event.currentTarget as HTMLElement;
-    if (!cell.contains(event.relatedTarget as Node | null)) this.over.set(null);
+    if (this.mover.leaves(event)) this.over.set(null);
   }
 
   protected onDrop(event: DragEvent): void {
     event.preventDefault();
     const target = this.over();
-    const id = this.dragging();
-    this.onDragEnd();
-    const fu = id ? this.followUps.pending().find((f) => f.id === id) : undefined;
-    if (!fu || !target?.open || target.at.getTime() === fu.dueAt.getTime()) return;
-    void this.save([{ fu, dueAt: target.at }], 'moved');
+    this.over.set(null);
+    if (target?.open) this.mover.dropAt(target.at);
+    else this.mover.endDrag();
   }
 
   protected isOver(d: WeekDay, hour: number): boolean {
@@ -314,66 +259,13 @@ export class AgendaWeek {
     const o = this.over();
     if (!o) return '';
     const base = `${this.weekday(o.at)} ${o.at.getDate()} · ${this.hhmm(o.at)}`;
-    return o.clash ? `${base} · ${this.clashShort(o.clash)}` : base;
-  }
-
-  /** Con quién coincidiría la acción `id` a la hora `at` (las de su mismo responsable, a menos de 15 min). */
-  private clashFor(id: string, at: Date): Clash | null {
-    const fu = this.followUps.pending().find((f) => f.id === id);
-    return fu ? clashOf(at, this.withMoved(this.followUps.pending()), fu.assigneeId, fu.id) : null;
-  }
-
-  private clashShort(c: Clash): string {
-    const name = c.with[0]!.leadName;
-    return c.with.length === 1 ? t('clash.pill1', { name }) : t('clash.pillN', { name, n: c.with.length - 1 });
-  }
-
-  private clashLine(c: Clash): string {
-    const name = c.with[0]!.leadName;
-    return c.with.length === 1 ? t('clash.with1', { name }) : t('clash.withN', { name, n: c.with.length - 1 });
+    return o.clash ? `${base} · ${this.mover.clashShort(o.clash)}` : base;
   }
 
   /** Alt + ↑/↓ mueve 15 min y Alt + ←/→ un día; se guarda al soltar las flechas. */
   protected onCardKey(event: KeyboardEvent, it: WeekItem): void {
-    const keys: Record<string, [number, number]> = {
-      ArrowUp: [-SLOT_MINUTES, 0],
-      ArrowDown: [SLOT_MINUTES, 0],
-      ArrowLeft: [0, -1],
-      ArrowRight: [0, 1],
-    };
-    const step = keys[event.key];
-    if (!event.altKey || !step || !this.canMove(it)) return;
-    event.preventDefault();
-    const fu = this.keyMove?.fu.id === it.fu.id ? this.keyMove.fu : this.original(it);
-    if (this.keyMove && this.keyMove.fu.id !== it.fu.id) this.commitKeyMove();
-    const from = this.keyMove?.at ?? it.fu.dueAt;
-    const at = shiftDue(from, step[0], step[1]);
-    if (!slotOpen(at, this.clock.now())) {
-      this.announce.set(t('week.move.past'));
-      return;
-    }
-    if (this.keyMove) clearTimeout(this.keyMove.timer);
-    this.keyMove = { fu, at, timer: setTimeout(() => this.commitKeyMove(), KEY_COMMIT_MS) };
-    this.setMoved(fu.id, at);
-    const clash = this.clashFor(fu.id, at);
-    this.announce.set(
-      t('week.move.at', { day: this.dayName(at), time: timeLabel(at) }) + (clash ? ` ${this.clashLine(clash)}` : ''),
-    );
-    afterNextRender(() => document.getElementById(`wk-${fu.id}`)?.focus(), {
-      injector: this.injector,
-    });
-  }
-
-  private commitKeyMove(): void {
-    const k = this.keyMove;
-    if (!k) return;
-    clearTimeout(k.timer);
-    this.keyMove = null;
-    if (k.at.getTime() === k.fu.dueAt.getTime()) {
-      this.setMoved(k.fu.id, null);
-      return;
-    }
-    void this.save([{ fu: k.fu, dueAt: k.at }], 'moved');
+    if (!this.canMove(it)) return;
+    this.mover.onKey(event, it.fu, `wk-${it.fu.id}`, (d) => this.dayName(d));
   }
 
   /** ¿Se ofrece repartir esta hora? Si hay dos o más suyas a la misma hora y la hora no ha pasado. */
@@ -389,57 +281,7 @@ export class AgendaWeek {
   protected spread(d: WeekDay, hour: number): void {
     const items = this.slot(d, hour)
       .filter((it) => this.canMove(it))
-      .map((it) => ({ ...it, fu: this.original(it) }));
-    void this.save(spreadHour(items, d.date, hour), 'spread', hour);
-  }
-
-  /**
-   * Guarda el cambio (las horas nuevas se ven al momento) y lo deja en el registro de la agenda, como
-   * Posponer, para que cuente en Mi actividad. El aviso ofrece Deshacer.
-   */
-  private async save(moves: Move[], kind: 'moved' | 'spread', hour = 0): Promise<void> {
-    if (!moves.length) return;
-    for (const m of moves) this.setMoved(m.fu.id, m.dueAt);
-    try {
-      const entries = await this.followUps.rescheduleMany(moves, true);
-      const now = this.clock.now();
-      const first = moves[0]!;
-      // Movida a una hora ocupada: se guarda igual (decide quien la mueve) y el aviso lo dice, con el hueco libre.
-      const clash =
-        kind === 'moved'
-          ? clashOf(first.dueAt, this.followUps.pending(), first.fu.assigneeId, first.fu.id)
-          : null;
-      let text =
-        kind === 'moved'
-          ? t('week.moved', {
-              name: first.fu.leadName,
-              day: dueLabel(first.dueAt, now).toLocaleLowerCase(intlLocale()),
-              time: timeLabel(first.dueAt),
-            })
-          : t('week.spread', { time: this.hourLabel(hour) });
-      if (clash) text += ` ${this.clashLine(clash)}`;
-      const original = moves.map((m) => m.fu);
-      const next = clash?.next;
-      this.toast.show(text, {
-        extra: next
-          ? {
-              label: t('clash.use', { time: timeLabel(next) }),
-              run: () => void this.save([{ fu: this.original({ fu: first.fu, done: false, late: false }), dueAt: next }], 'moved'),
-            }
-          : undefined,
-        action: {
-          label: t('common.undo'),
-          run: () =>
-            this.toast.follow(
-              this.followUps.undoRescheduleMany(original, entries),
-              t('common.undone'),
-            ),
-        },
-      });
-    } catch (err) {
-      this.toast.error(firestoreErrorMessage(err));
-    } finally {
-      for (const m of moves) if (this.keyMove?.fu.id !== m.fu.id) this.setMoved(m.fu.id, null);
-    }
+      .map((it) => ({ ...it, fu: this.mover.original(it.fu.id) ?? it.fu }));
+    void this.mover.save(spreadHour(items, d.date, hour), { kind: 'spread', hour });
   }
 }

@@ -23,6 +23,9 @@ import { StageBadge } from '../../shared/stage-badge';
 import { ChannelIcon } from '../../shared/channel-icon';
 import { AgendaMonth } from './agenda-month';
 import { AgendaWeek } from './agenda-week';
+import { AgendaMover } from './agenda-mover';
+import { quarterOf, slotAt, slotOpen } from '../../core/week-agenda';
+import { Clash } from '../../core/time-clash';
 import { TeamDayTable } from './team-day-table';
 
 interface HourRow {
@@ -40,11 +43,13 @@ interface HourRow {
  */
 @Component({
   selector: 'app-today',
+  providers: [AgendaMover],
   imports: [RouterLink, FollowUpItem, ScheduleForm, StageBadge, EmptyState, ChannelIcon, AgendaMonth, AgendaWeek, TeamDayTable, LucideCheck, LucideChevronLeft, LucideChevronRight, LucidePhoneMissed],
   templateUrl: './today.html',
 })
 export class Today {
   private readonly clock = inject(Clock);
+  protected readonly mover = inject(AgendaMover);
   private readonly route = inject(ActivatedRoute);
   protected readonly auth = inject(AuthService);
   protected readonly followUps = inject(FollowUpsService);
@@ -110,13 +115,16 @@ export class Today {
     return w.getTime() === weekStart(this.clock.now()).getTime() ? null : dayParam(w);
   }
 
-  protected readonly overdue = computed(() => this.followUps.overdue().filter(this.mineOnly));
-  /** Pendientes del día que se mira (hoy, uno pasado con lo que quedó sin hacer, o uno futuro). */
-  protected readonly today = computed(() =>
-    this.isToday()
-      ? this.followUps.today().filter(this.mineOnly)
-      : this.followUps.pending().filter((f) => this.mineOnly(f) && dayDiff(this.day(), f.dueAt) === 0),
+  /** Lo pendiente que se ve, con la hora que se le está dando al arrastrarlo o moverlo con el teclado. */
+  private readonly pendingShown = computed(() =>
+    this.mover
+      .withMoved(this.followUps.pending())
+      .filter(this.mineOnly)
+      .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime()),
   );
+  protected readonly overdue = computed(() => this.pendingShown().filter((f) => dayDiff(this.clock.now(), f.dueAt) < 0));
+  /** Pendientes del día que se mira (hoy, uno pasado con lo que quedó sin hacer, o uno futuro). */
+  protected readonly today = computed(() => this.pendingShown().filter((f) => dayDiff(this.day(), f.dueAt) === 0));
   private readonly doneLive = this.followUps.doneIn(() =>
     this.view() === 'day' ? { start: this.day(), end: addDays(this.day(), 1) } : null,
   );
@@ -287,5 +295,62 @@ export class Today {
     return l.lastContactAt
       ? t('lead.lastContact', { ago: agoLabel(l.lastContactAt, this.clock.now()) })
       : t('lead.created', { ago: agoLabel(l.createdAt, this.clock.now()) });
+  }
+
+  // ---- Mover arrastrando a otra hora del día (tramos de 15 min) o con Alt + flechas ----
+
+  protected readonly quarters = [0, 1, 2, 3];
+  protected readonly over = signal<{ hour: number; quarter: number; at: Date; open: boolean; clash: Clash | null } | null>(null);
+
+  protected onDragStart(event: DragEvent, fu: FollowUp, open: boolean): void {
+    // Con un panel abierto (Hecho, Posponer…) no se arrastra: se escribe en él.
+    this.mover.startDrag(event, !open && this.mover.canMove(fu) ? [fu.id] : []);
+  }
+
+  protected onDragEnd(): void {
+    this.mover.endDrag();
+    this.over.set(null);
+  }
+
+  protected onDragOver(event: DragEvent, hour: number): void {
+    const [id] = this.mover.dragging();
+    if (!id) return;
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const quarter = quarterOf(event.clientY - rect.top, rect.height);
+    const at = slotAt(this.day(), hour, quarter);
+    const open = slotOpen(at, this.clock.now());
+    if (open) {
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    }
+    const cur = this.over();
+    if (cur?.hour !== hour || cur.quarter !== quarter) this.over.set({ hour, quarter, at, open, clash: this.mover.clashFor(id, at) });
+  }
+
+  protected onDragLeave(event: DragEvent): void {
+    if (this.mover.leaves(event)) this.over.set(null);
+  }
+
+  protected onDrop(event: DragEvent): void {
+    event.preventDefault();
+    const target = this.over();
+    this.over.set(null);
+    if (target?.open) this.mover.dropAt(target.at);
+    else this.mover.endDrag();
+  }
+
+  /** "10:30", y "· con Dany" si ya hay otra a esa hora. */
+  protected overLabel(): string {
+    const o = this.over();
+    if (!o) return '';
+    const time = `${String(o.at.getHours()).padStart(2, '0')}:${String(o.at.getMinutes()).padStart(2, '0')}`;
+    return o.clash ? `${time} · ${this.mover.clashShort(o.clash)}` : time;
+  }
+
+  protected onItemKey(event: KeyboardEvent, fu: FollowUp): void {
+    // Solo desde la propia fila (no mientras se escribe en un campo de su panel).
+    if ((event.target as HTMLElement).closest('input, textarea, select')) return;
+    const name = (d: Date) => new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+    this.mover.onKey(event, fu, `fi-${fu.id}`, name);
   }
 }
