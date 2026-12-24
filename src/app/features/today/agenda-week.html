@@ -92,7 +92,7 @@
                 (dragleave)="onDragLeave($event)"
                 (drop)="onDrop($event)"
               >
-                @for (it of slot(d, h).slice(0, perSlot); track it.fu.id) {
+                @for (it of shown(d, h); track it.fu.id) {
                   <a
                     [id]="'wk-' + it.fu.id"
                     [routerLink]="['/leads', it.fu.leadId]"
@@ -146,12 +146,15 @@
                   </a>
                 }
                 @if (slot(d, h).length > perSlot) {
-                  <a
-                    routerLink="/today"
-                    [queryParams]="{ date: d.isToday ? null : d.key }"
-                    class="relative z-[1] mt-1 block rounded px-1.5 py-1 text-xs font-semibold text-pen hover:underline"
-                    >{{ t('week.more', { n: slot(d, h).length - perSlot }) }}</a
+                  <!-- "+N más" despliega el resto en la misma casilla (y se pueden arrastrar todas) -->
+                  <button
+                    type="button"
+                    class="relative z-[1] mt-1 flex min-h-8 w-full items-center rounded px-1.5 text-xs font-semibold text-pen hover:bg-pen-soft"
+                    [attr.aria-expanded]="isOpen(d, h)"
+                    (click)="toggle(d, h)"
                   >
+                    {{ isOpen(d, h) ? t('week.less') : t('week.more', { n: slot(d, h).length - perSlot }) }}
+                  </button>
                 }
                 @if (canSpread(d, h)) {
                   <button

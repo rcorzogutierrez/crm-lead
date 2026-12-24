@@ -1339,6 +1339,7 @@ export const en: Record<I18nKey, string> = {
   'week.grid': 'Week by hour',
   'week.hour': 'Hour',
   'week.late': 'Overdue',
+  'week.less': 'Show less',
   'week.more': '+{n} more',
   'week.sum.pending1': '{n} pending this week',
   'week.sum.pendingN': '{n} pending this week',
