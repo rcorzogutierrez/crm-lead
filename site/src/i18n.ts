@@ -19,6 +19,7 @@ const es = {
   navConnect: 'Conecta tu web',
   navPrice: 'Precio',
   navFaq: 'Preguntas',
+  markStep: 'Paso',
   langLabel: 'Idioma',
   signIn: 'Entrar',
 
@@ -187,6 +188,7 @@ const en: typeof es = {
   navConnect: 'Connect your site',
   navPrice: 'Pricing',
   navFaq: 'FAQ',
+  markStep: 'Step',
   langLabel: 'Language',
   signIn: 'Sign in',
 

@@ -1111,25 +1111,123 @@ h1 em {
   line-height: 1;
   text-wrap: balance;
 }
-.pill {
-  display: block;
-  width: 72px;
-  height: 16px;
-  border-radius: 999px;
+/* Marca de etapa: el embudo del logo en pequeño, con la barra de la sección encendida y su nombre
+   (Paso 1 · Entra…). Las que no son etapas llevan el punto amarillo del logo. */
+.mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 22px;
+  color: var(--rail-muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
 }
-.pill-1 {
-  background: oklch(1 0 0 / 0.13);
+.mark-k {
+  color: var(--rail-ink);
 }
-.pill-2 {
-  background: oklch(1 0 0 / 0.21);
+.mark-sep {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: oklch(1 0 0 / 0.3);
 }
-.pill-3 {
-  background: var(--sheet);
+.mini {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 26px;
 }
-.pill-dot {
+.mini i {
+  display: block;
+  height: 5px;
+  border-radius: 999px;
+  background: oklch(1 0 0 / 0.16);
+}
+.mini i:nth-child(1) {
+  width: 100%;
+}
+.mini i:nth-child(2) {
+  width: 80%;
+}
+.mini i:nth-child(3) {
+  width: 60%;
+}
+.m1 .mini i:nth-child(1),
+.m2 .mini i:nth-child(2),
+.m3 .mini i:nth-child(3) {
+  background: var(--rail-ink);
+}
+.mini-dot {
+  width: 10px;
+  height: 10px;
+  margin-inline: 8px;
+  border-radius: 50%;
   background: var(--highlight);
-  width: 16px;
+}
+
+/* Entrada de cada sección, una sola vez (la clase .reveal la pone el script; sin JS o con movimiento
+   reducido, todo está quieto y a la vista). Las barras del mini embudo bajan una a una, se enciende
+   la de la etapa, y el texto, que ya se ve atenuado, sube 10px: primero la columna del título, luego la otra, fila a fila. */
+.reveal .band-grid .mini i {
+  opacity: 0;
+  translate: 0 -4px;
+  transition:
+    opacity 400ms var(--ease),
+    translate 500ms var(--ease),
+    background-color 400ms var(--ease);
+}
+.reveal .band-grid:not(.is-in) .mini i {
+  background: oklch(1 0 0 / 0.16);
+}
+.reveal .band-grid.is-in .mini i {
+  opacity: 1;
+  translate: none;
+}
+.reveal .band-grid.is-in .mini i:nth-child(2) {
+  transition-delay: 70ms;
+}
+.reveal .band-grid.is-in .mini i:nth-child(3) {
+  transition-delay: 140ms;
+}
+.reveal .band-grid.is-in :is(.m1 i:nth-child(1), .m2 i:nth-child(2), .m3 i:nth-child(3)) {
+  transition-delay: 0ms, 0ms, 340ms;
+}
+.reveal .band-grid .mini-dot {
+  scale: 0;
+  transition: scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 200ms;
+}
+.reveal .band-grid.is-in .mini-dot {
+  scale: 1;
+}
+.reveal .band-grid > * > * {
+  opacity: 0.25;
+  translate: 0 10px;
+  transition:
+    opacity 600ms var(--ease),
+    translate 600ms var(--ease);
+}
+.reveal .band-grid.is-in > * > * {
+  opacity: 1;
+  translate: none;
+}
+.reveal .band-grid.is-in > :first-child > :nth-child(2) {
+  transition-delay: 60ms;
+}
+.reveal .band-grid.is-in > :first-child > :nth-child(n + 3) {
+  transition-delay: 120ms;
+}
+.reveal .band-grid.is-in > :last-child > :nth-child(1) {
+  transition-delay: 220ms;
+}
+.reveal .band-grid.is-in > :last-child > :nth-child(2) {
+  transition-delay: 300ms;
+}
+.reveal .band-grid.is-in > :last-child > :nth-child(3) {
+  transition-delay: 380ms;
+}
+.reveal .band-grid.is-in > :last-child > :nth-child(n + 4) {
+  transition-delay: 440ms;
 }
 .lede {
   color: var(--rail-muted);
@@ -1663,3 +1761,4 @@ footer {
 .talk-sheet [hidden] {
   display: none !important;
 }
+

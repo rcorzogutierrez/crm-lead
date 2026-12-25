@@ -238,7 +238,7 @@ const faq = [
       <section class="band" id="funciones" aria-labelledby="h-in">
         <div class="wrap band-grid">
           <div>
-            <span class="pill pill-1" aria-hidden="true"></span>
+            <p class="mark m1"><span class="mini" aria-hidden="true"><i></i><i></i><i></i></span><span class="mark-k">{m.markStep} 1</span><span class="mark-sep" aria-hidden="true"></span><span>{m.bar1Step}</span></p>
             <h2 id="h-in" class="face">{m.inTitle}</h2>
             <p class="lede">{m.inLede}</p>
           </div>
@@ -253,7 +253,7 @@ const faq = [
       <section class="band" aria-labelledby="h-follow">
         <div class="wrap band-grid">
           <div>
-            <span class="pill pill-2" aria-hidden="true"></span>
+            <p class="mark m2"><span class="mini" aria-hidden="true"><i></i><i></i><i></i></span><span class="mark-k">{m.markStep} 2</span><span class="mark-sep" aria-hidden="true"></span><span>{m.bar2Step}</span></p>
             <h2 id="h-follow" class="face">{m.followTitle}</h2>
             <p class="lede">{m.followLede}</p>
           </div>
@@ -268,7 +268,7 @@ const faq = [
       <section class="band" aria-labelledby="h-close">
         <div class="wrap band-grid">
           <div>
-            <span class="pill pill-3" aria-hidden="true"></span>
+            <p class="mark m3"><span class="mini" aria-hidden="true"><i></i><i></i><i></i></span><span class="mark-k">{m.markStep} 3</span><span class="mark-sep" aria-hidden="true"></span><span>{m.bar3Step}</span></p>
             <h2 id="h-close" class="face">{m.closeTitle}</h2>
             <p class="lede">{m.closeLede}</p>
           </div>
@@ -283,7 +283,7 @@ const faq = [
       <section class="band" id="conecta" aria-labelledby="h-connect">
         <div class="wrap band-grid">
           <div>
-            <span class="pill pill-dot" aria-hidden="true"></span>
+            <p class="mark mdot"><span class="mini-dot" aria-hidden="true"></span><span>{m.navConnect}</span></p>
             <h2 id="h-connect" class="face">{m.connectTitle}</h2>
             <p class="lede">{m.connectLede}</p>
           </div>
@@ -298,7 +298,7 @@ const faq = [
       <section class="band" id="precio" aria-labelledby="h-price">
         <div class="wrap band-grid">
           <div>
-            <span class="pill pill-3" aria-hidden="true"></span>
+            <p class="mark mdot"><span class="mini-dot" aria-hidden="true"></span><span>{m.navPrice}</span></p>
             <h2 id="h-price" class="face">{m.priceTitle}</h2>
             <p class="lede">{m.priceLede}</p>
           </div>
@@ -326,7 +326,6 @@ const faq = [
       <section class="band talk" id="hablemos" aria-labelledby="h-talk">
         <div class="wrap band-grid">
           <div>
-            <span class="pill pill-dot" aria-hidden="true"></span>
             <h2 id="h-talk" class="face">{m.talkTitle}</h2>
             <p class="lede">{m.talkLede}</p>
             <ul class="talk-list">
@@ -391,7 +390,6 @@ const faq = [
       <section class="band" id="preguntas" aria-labelledby="h-faq">
         <div class="wrap band-grid">
           <div>
-            <span class="pill pill-2" aria-hidden="true"></span>
             <h2 id="h-faq" class="face">{m.faqTitle}</h2>
           </div>
           <div class="faq">
@@ -427,6 +425,22 @@ const faq = [
       // Ejemplos animados: botón de pausa (WCAG 2.2.2) y, en el del héroe, el vuelo del botón Enviar
       // a la agenda medido en la página. Sin JS no hay botón ni vuelo; con movimiento reducido, todo quieto.
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // Cada sección entra una sola vez al llegar a ella: el mini embudo enciende su etapa y el texto
+      // sube un poco. Solo con JS (la clase la pone este script) y nunca con movimiento reducido.
+      if (!still && 'IntersectionObserver' in window) {
+        document.documentElement.classList.add('reveal');
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (!e.isIntersecting) continue;
+              e.target.classList.add('is-in');
+              io.unobserve(e.target);
+            }
+          },
+          { threshold: 0.15, rootMargin: '0px 0px -10% 0px' },
+        );
+        for (const el of document.querySelectorAll('.band-grid')) io.observe(el);
+      }
       for (const demo of document.querySelectorAll<HTMLElement>('[data-demo]')) {
         const btn = demo.querySelector<HTMLButtonElement>('.pause');
         if (!btn || still) continue;
