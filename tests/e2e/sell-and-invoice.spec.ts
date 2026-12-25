@@ -70,7 +70,7 @@ test('crear un negocio, ganarlo y facturarlo', async ({ page }) => {
 
   // La factura impresa: número, cliente y total.
   await expect(page).toHaveURL(/\/invoices\/[^/]+$/);
-  await expect(page.getByText(contact).first()).toBeVisible();
+  await expect(page.getByText(contact).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText(/1[,.]?102[.,]10/).first()).toBeVisible();
   await expect(page.getByRole('button', { name: text('invoice.print') })).toBeVisible();
 });
