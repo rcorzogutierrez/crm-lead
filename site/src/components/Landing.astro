@@ -1,8 +1,8 @@
 ---
 /**
  * La landing completa en un idioma. Opción A "El embudo" (elegida el 19 dic 2026):
- * las tres barras del logo (Entra, Sigue, Cierra) son el héroe, y el email va dentro de la barra
- * blanca. Todo lleva a «Hablemos» (#hablemos), el único formulario de contacto: nombre y un
+ * las tres barras del logo (Entra, Sigue, Cierra) son el héroe, y la barra blanca lleva el botón
+ * «Quiero que me contacten» (sin campo: los datos se piden una sola vez, abajo). Todo lleva a «Hablemos» (#hablemos), el único formulario de contacto: nombre y un
  * teléfono o un email. Lo manda a `/api/access-request` (la misma función que «Solicitar acceso»
  * del login) y entra como negocio en la empresa de ventas de CRM Lead.
  */
@@ -122,6 +122,7 @@ const faq = [
       <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></symbol>
       <symbol id="pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></symbol>
       <symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"></path></symbol>
+      <symbol id="arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"></path></symbol>
       <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"></path></symbol>
     </svg>
 
@@ -156,12 +157,12 @@ const faq = [
             <p class="sub">{m.sub}</p>
           </div>
           <div class="hero-cta">
-            <!-- Baja a «Hablemos» con el email puesto (?email=); sin JavaScript, solo baja. -->
-            <form class="ask" action="#hablemos" method="get">
-              <label class="sr-only" for="email-hero">{m.emailLabel}</label>
-              <input id="email-hero" name="email" type="email" autocomplete="email" inputmode="email" placeholder={m.emailPlaceholder} required maxlength="160" />
-              <button class="go" type="submit"><span class="go-dot" aria-hidden="true"></span>{m.request}</button>
-            </form>
+            <!-- Un solo botón: baja a «Hablemos», donde se piden los datos una vez. La pista dice qué
+                 se pedirá, para que nadie crea que ya envió algo. -->
+            <a class="ask" href="#hablemos">
+              <span class="go"><span class="go-dot" aria-hidden="true"></span>{m.request}<svg class="i go-arrow" aria-hidden="true"><use href="#arrow-down"></use></svg></span>
+              <span class="ask-hint">{m.askHint}</span>
+            </a>
             <p class="fine">{m.fine} <a href={`${APP}/login`}>{m.signIn}</a></p>
           </div>
         </div>
@@ -498,12 +499,12 @@ const faq = [
           input.toggleAttribute('aria-invalid', !!msg);
         };
         for (const r of talk.querySelectorAll<HTMLInputElement>('input[name=via]')) r.addEventListener('change', place);
-        // Desde el email del principio (?email=): se elige Email y queda escrito.
-        const pre = new URLSearchParams(location.search).get('email') ?? '';
-        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pre) && pre.length <= 160) {
-          email.value = pre;
-          talk.querySelector<HTMLInputElement>('input[name=via][value=email]')!.checked = true;
-          if (location.hash === '#hablemos') requestAnimationFrame(() => $<HTMLInputElement>('#t-name').focus({ preventScroll: true }));
+        // Desde un botón «Quiero que me contacten»: con ratón, el cursor espera ya en el nombre.
+        // En pantallas táctiles no, para que el teclado no tape la sección mientras baja.
+        if (matchMedia('(pointer: fine)').matches) {
+          for (const a of document.querySelectorAll<HTMLAnchorElement>('a.go[href="#hablemos"], a.ask[href="#hablemos"]')) {
+            a.addEventListener('click', () => requestAnimationFrame(() => $<HTMLInputElement>('#t-name').focus({ preventScroll: true })));
+          }
         }
         place();
 

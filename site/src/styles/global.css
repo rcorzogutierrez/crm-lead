@@ -1021,37 +1021,72 @@ h1 em {
   }
 }
 
+/*
+ * La barra blanca del héroe es un solo enlace a «Hablemos»: el botón amarillo y, a su lado, lo que
+ * pasa después. Toda la barra responde al ratón; la flecha dice que baja, no que envía.
+ */
 .ask {
-  display: flex;
-  gap: 8px;
+  display: inline-flex;
+  gap: 20px;
   align-items: center;
   background: var(--sheet);
   border-radius: 999px;
-  padding: 6px;
-  width: min(100%, 34rem);
+  padding: 6px 28px 6px 6px;
+  max-width: 100%;
+  color: var(--ink-2);
+  text-decoration: none;
   box-shadow:
     0 2px 4px oklch(0.1 0.02 262 / 0.2),
     0 24px 48px -16px oklch(0.1 0.02 262 / 0.55);
+  transition: box-shadow 200ms var(--ease);
 }
-.ask input {
-  height: 56px;
-  border-radius: 999px;
-  border: 1px solid var(--rule-strong);
-  padding: 0 20px;
-  font-size: 1rem;
-  color: var(--ink);
-  background: var(--sheet-2);
-  flex: 1;
-  min-width: 0;
+.ask:hover {
+  box-shadow:
+    0 2px 4px oklch(0.1 0.02 262 / 0.2),
+    0 28px 56px -14px oklch(0.1 0.02 262 / 0.7);
 }
-.ask input::placeholder {
-  color: var(--ink-2);
+.ask:hover .go {
+  background: var(--highlight-hover);
 }
-.ask input:focus {
-  outline: none;
-  border-color: var(--pen);
-  box-shadow: 0 0 0 3px oklch(0.5 0.2 275 / 0.18);
-  background: #fff;
+.ask:hover .go-arrow {
+  translate: 0 3px;
+}
+.ask:active .go {
+  transform: scale(0.97);
+}
+.ask:focus-visible {
+  outline: 3px solid var(--highlight);
+  outline-offset: 4px;
+}
+.ask-hint {
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  max-width: 12.5rem;
+  text-wrap: balance;
+}
+/* En el teléfono, el botón ocupa el ancho y la pista va debajo, centrada. */
+@media (max-width: 520px) {
+  .ask {
+    display: flex;
+    border-radius: 28px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 6px 6px 14px;
+  }
+  .ask-hint {
+    max-width: none;
+    text-align: center;
+  }
+}
+.go-arrow {
+  margin-left: 2px;
+  transition: translate 200ms var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask:hover .go-arrow {
+    translate: none;
+  }
 }
 .go {
   height: 56px;
@@ -1399,14 +1434,6 @@ footer {
   }
   .tok {
     font-size: 0.8125rem;
-  }
-  .ask {
-    border-radius: 22px;
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .ask input {
-    flex: none;
   }
   .web-demo {
     grid-template-columns: minmax(0, 1fr);
