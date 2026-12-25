@@ -180,7 +180,7 @@ const en: typeof es = {
   locale: 'en_US',
   title: 'CRM Lead · Bilingual CRM for small businesses in Florida',
   description:
-    'We connect the website you already have to a simple CRM in English and Spanish. Every form becomes a deal with its next step. For small businesses in Miami and all of Florida.',
+    'We connect your website to a simple CRM in English and Spanish. Every form becomes a deal with its next step. For small businesses in Miami and Florida.',
   skip: 'Skip to content',
   navMain: 'Main',
   navWhat: 'What it does',
