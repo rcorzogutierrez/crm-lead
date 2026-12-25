@@ -70,8 +70,7 @@ const es = {
   tok3a: 'Grupo Delta · llamada',
   tok3b: 'Reunión jueves 9:30',
   tok3c: 'Cobrado $860',
-  emailLabel: 'Tu email de trabajo',
-  emailPlaceholder: 'tu@empresa.com',
+  askHint: 'Te llamamos hoy o el próximo día hábil',
   request: 'Quiero que me contacten',
   fine: '30 días gratis · En español e inglés · ¿Ya tienes cuenta?',
 
@@ -238,8 +237,7 @@ const en: typeof es = {
   tok3a: 'Grupo Delta · call',
   tok3b: 'Meeting Thursday 9:30 AM',
   tok3c: 'Paid $860',
-  emailLabel: 'Your work email',
-  emailPlaceholder: 'you@company.com',
+  askHint: 'We call you today or the next business day',
   request: 'Contact me',
   fine: '30 days free · In English and Spanish · Already have an account?',
 
