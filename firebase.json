@@ -42,6 +42,10 @@
           "source": "**",
           "headers": [
             {
+              "key": "X-Robots-Tag",
+              "value": "noindex"
+            },
+            {
               "key": "X-Content-Type-Options",
               "value": "nosniff"
             },
@@ -88,6 +92,7 @@
       "public": "site/dist",
       "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
       "cleanUrls": true,
+      "trailingSlash": true,
       "rewrites": [
         {
           "source": "/api/access-request",

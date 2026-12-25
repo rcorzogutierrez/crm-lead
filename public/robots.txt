@@ -1,0 +1,4 @@
+# La app no se indexa: cada respuesta lleva X-Robots-Tag: noindex (firebase.json).
+# Se deja rastrear para que los buscadores vean esa cabecera. La web pública es https://crmlead.app.
+User-agent: *
+Allow: /

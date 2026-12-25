@@ -22,6 +22,8 @@ const legal = (path: string) => `${APP}/${path}`;
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
+    // WebSite da a Google el nombre del sitio que muestra en los resultados («CRM Lead»).
+    { '@type': 'WebSite', '@id': `${site}/#website`, name: 'CRM Lead', url: `${site}/`, inLanguage: m.htmlLang, publisher: { '@id': `${site}/#org` } },
     {
       '@type': 'Organization',
       '@id': `${site}/#org`,
@@ -81,6 +83,7 @@ const faq = [
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="CRM Lead" />
     <meta property="og:locale" content={m.locale} />
+    <meta property="og:locale:alternate" content={lang === 'es' ? 'en_US' : 'es_US'} />
     <meta property="og:title" content={m.title} />
     <meta property="og:description" content={m.description} />
     <meta property="og:url" content={self} />
