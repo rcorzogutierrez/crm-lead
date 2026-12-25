@@ -6,7 +6,7 @@
  * teléfono o un email. Lo manda a `/api/access-request` (la misma función que «Solicitar acceso»
  * del login) y entra como negocio en la empresa de ventas de CRM Lead.
  */
-import '@fontsource-variable/archivo/wdth.css';
+import Fonts from './Fonts.astro';
 import '../styles/global.css';
 import { APP, messages, type Lang } from '../i18n';
 
@@ -71,6 +71,7 @@ const faq = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <Fonts />
     <title>{m.title}</title>
     <meta name="description" content={m.description} />
     <link rel="canonical" href={self} />
@@ -472,7 +473,8 @@ const faq = [
           web.style.setProperty('--hop', Math.abs(dx) < 120 ? '0px' : '-90px');
           web.classList.add('traced');
         };
-        trace();
+        // El observador llama a trace una vez nada más empezar, ya con la página medida: llamarla
+        // aquí a mano obligaba al navegador a calcular el diseño a mitad de carga (reflow forzado).
         new ResizeObserver(trace).observe(web);
       }
 
