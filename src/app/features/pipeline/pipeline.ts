@@ -1,7 +1,7 @@
 import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { dealTitle } from '../../core/deal-lines';
 import { RouterLink } from '@angular/router';
-import { LucideLock } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { ContactsService } from '../../core/contacts.service';
 import { FollowUpsService } from '../../core/followups.service';
@@ -26,7 +26,7 @@ import { UiService } from '../../core/ui.service';
  */
 @Component({
   selector: 'app-pipeline',
-  imports: [RouterLink, DueChip, Avatar, CloseDeal, ScheduleForm, SectionTabs, StageBadge, LucideLock],
+  imports: [RouterLink, DueChip, Avatar, CloseDeal, ScheduleForm, SectionTabs, StageBadge, LucideDynamicIcon],
   templateUrl: './pipeline.html',
 })
 export class Pipeline {

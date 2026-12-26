@@ -52,7 +52,7 @@
         [attr.aria-label]="t('fu.detailsOf', { name: fu().leadName })"
         (click)="open('details')"
       >
-        <svg lucideInfo [size]="14" aria-hidden="true"></svg>
+        <svg lucideIcon="info" [size]="14" aria-hidden="true"></svg>
         {{ t('fu.details') }}
       </button>
     }
@@ -67,7 +67,7 @@
         [attr.aria-label]="t('fu.spamOf', { name: fu().leadName })"
         (click)="open('spam')"
       >
-        <svg lucideShieldBan [size]="14" aria-hidden="true"></svg>
+        <svg lucideIcon="shield-ban" [size]="14" aria-hidden="true"></svg>
         {{ t('fu.spam') }}
       </button>
     }
@@ -80,12 +80,12 @@
     }
     @if (tel() && (fu().channel === 'call' || fu().channel === 'meeting')) {
       <a class="btn-icon btn-ghost size-8 max-sm:size-12 max-sm:text-pen" [href]="tel()" [attr.aria-label]="t('fu.callName', { name: fu().leadName })" [title]="t('channel.call.verb')">
-        <svg lucidePhone [size]="16"></svg>
+        <svg lucideIcon="phone" [size]="16"></svg>
       </a>
     }
     @if (wa() && fu().channel === 'whatsapp') {
       <a class="btn-icon btn-ghost size-8 max-sm:size-12 max-sm:text-pen" [href]="wa()" target="_blank" rel="noopener" [attr.aria-label]="t('fu.waName', { name: fu().leadName })" title="WhatsApp">
-        <svg lucideMessageCircle [size]="16"></svg>
+        <svg lucideIcon="message-circle" [size]="16"></svg>
       </a>
     }
     <button
@@ -98,7 +98,7 @@
       [attr.aria-label]="t('fu.changeOf', { name: fu().leadName })"
       (click)="open('snooze')"
     >
-      <svg lucideCalendarClock [size]="16" aria-hidden="true"></svg>
+      <svg lucideIcon="calendar-clock" [size]="16" aria-hidden="true"></svg>
       {{ t('fu.change') }}
     </button>
     @if (canNoAnswer()) {
@@ -112,7 +112,7 @@
         [attr.aria-controls]="'no-answer-' + fu().id"
         (click)="open('noAnswer')"
       >
-        <svg lucidePhoneMissed [size]="16"></svg>
+        <svg lucideIcon="phone-missed" [size]="16"></svg>
         {{ t('fu.noAnswer') }}
       </button>
     }
@@ -122,7 +122,7 @@
       [attr.aria-expanded]="mode() === 'complete'"
       (click)="open('complete')"
     >
-      <svg lucideCheck [size]="16"></svg>
+      <svg lucideIcon="check" [size]="16"></svg>
       {{ t('fu.doneBtn') }}
     </button>
   </div>
@@ -137,7 +137,7 @@
   >
     <p class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
       <span class="inline-flex items-center gap-1.5 font-semibold text-ink">
-        <svg lucidePhoneMissed [size]="16" aria-hidden="true"></svg>
+        <svg lucideIcon="phone-missed" [size]="16" aria-hidden="true"></svg>
         {{ t('fu.noAnswerTitle', { n: nextAttempt() }) }}
       </span>
       <span class="text-ink-2">{{ t('fu.noAnswerHint') }}</span>
@@ -248,7 +248,7 @@
           <dd class="break-words">
             {{ a }}
             <a class="ml-1 font-semibold whitespace-nowrap text-pen hover:underline" [href]="map()" target="_blank" rel="noopener" [attr.aria-label]="t('address.mapOf', { name: l.company || l.name })">
-              <svg lucideMapPin [size]="14" class="mr-0.5 inline align-[-2px]" aria-hidden="true"></svg>{{ t('complete.map') }}
+              <svg lucideIcon="map-pin" [size]="14" class="mr-0.5 inline align-[-2px]" aria-hidden="true"></svg>{{ t('complete.map') }}
             </a>
           </dd>
         </div>
@@ -378,7 +378,7 @@
   <div class="flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-2">
     <p class="px-1 text-xs text-ink-3">{{ t('fu.changeHint') }}</p>
     <button type="button" class="btn-ghost btn-sm text-ribbon hover:text-ribbon" (click)="cancel()">
-      <svg lucideX [size]="14" aria-hidden="true"></svg>
+      <svg lucideIcon="x" [size]="14" aria-hidden="true"></svg>
       {{ t('fu.discard') }}
     </button>
   </div>

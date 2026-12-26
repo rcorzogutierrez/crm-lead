@@ -1,5 +1,5 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal, viewChild } from '@angular/core';
-import { LucideBanknote, LucideUndo2 } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { Clock } from '../core/clock.service';
 import { centsLabel, dateLabel } from '../core/dates';
@@ -31,7 +31,7 @@ let seq = 0;
 @Component({
   selector: 'app-invoice-payments',
   host: { class: 'block' },
-  imports: [PayStateChip, LucideBanknote, LucideUndo2],
+  imports: [PayStateChip, LucideDynamicIcon],
   template: `
     @let inv = invoice();
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -76,7 +76,7 @@ let seq = 0;
                   [attr.aria-label]="t('pay.undoConfirm', { amount: cents(p.amount) })"
                   (click)="startUndo(p)"
                 >
-                  <svg lucideUndo2 [size]="14"></svg>
+                  <svg lucideIcon="undo-2" [size]="14"></svg>
                   {{ t('pay.undo') }}
                 </button>
               }
@@ -105,7 +105,7 @@ let seq = 0;
         <p class="mt-3 text-xs text-ink-3">{{ t('pay.onlyOwner') }}</p>
       } @else if (!adding()) {
         <button #addBtn type="button" class="btn-secondary btn-sm mt-3" [attr.aria-expanded]="false" (click)="open()">
-          <svg lucideBanknote [size]="16"></svg>
+          <svg lucideIcon="banknote" [size]="16"></svg>
           {{ t('pay.add') }}
         </button>
       } @else {

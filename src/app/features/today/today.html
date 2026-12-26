@@ -34,33 +34,33 @@
       <div class="flex items-center gap-1">
         @if (view() === 'day') {
           <a routerLink="/today" [queryParams]="{ date: dayLink(-1) }" class="btn-secondary btn-icon" [attr.aria-label]="t('today.prevDay')" [title]="t('today.prevDay')">
-            <svg lucideChevronLeft [size]="18"></svg>
+            <svg lucideIcon="chevron-left" [size]="18"></svg>
           </a>
           @if (!isToday()) {
             <a routerLink="/today" class="btn-secondary">{{ t('due.today') }}</a>
           }
           <a routerLink="/today" [queryParams]="{ date: dayLink(1) }" class="btn-secondary btn-icon" [attr.aria-label]="t('today.nextDay')" [title]="t('today.nextDay')">
-            <svg lucideChevronRight [size]="18"></svg>
+            <svg lucideIcon="chevron-right" [size]="18"></svg>
           </a>
         } @else if (view() === 'week') {
           <a routerLink="/today" [queryParams]="{ view: 'week', week: weekLink(-1) }" class="btn-secondary btn-icon" [attr.aria-label]="t('today.prevWeek')" [title]="t('today.prevWeek')">
-            <svg lucideChevronLeft [size]="18"></svg>
+            <svg lucideIcon="chevron-left" [size]="18"></svg>
           </a>
           @if (!isThisWeek()) {
             <a routerLink="/today" [queryParams]="{ view: 'week' }" class="btn-secondary">{{ t('today.thisWeek') }}</a>
           }
           <a routerLink="/today" [queryParams]="{ view: 'week', week: weekLink(1) }" class="btn-secondary btn-icon" [attr.aria-label]="t('today.nextWeek')" [title]="t('today.nextWeek')">
-            <svg lucideChevronRight [size]="18"></svg>
+            <svg lucideIcon="chevron-right" [size]="18"></svg>
           </a>
         } @else {
           <a routerLink="/today" [queryParams]="{ view: 'month', month: monthLink(-1) }" class="btn-secondary btn-icon" [attr.aria-label]="t('today.prevMonth')" [title]="t('today.prevMonth')">
-            <svg lucideChevronLeft [size]="18"></svg>
+            <svg lucideIcon="chevron-left" [size]="18"></svg>
           </a>
           @if (!isThisMonth()) {
             <a routerLink="/today" [queryParams]="{ view: 'month' }" class="btn-secondary">{{ t('today.thisMonth') }}</a>
           }
           <a routerLink="/today" [queryParams]="{ view: 'month', month: monthLink(1) }" class="btn-secondary btn-icon" [attr.aria-label]="t('today.nextMonth')" [title]="t('today.nextMonth')">
-            <svg lucideChevronRight [size]="18"></svg>
+            <svg lucideIcon="chevron-right" [size]="18"></svg>
           </a>
         }
       </div>
@@ -193,11 +193,11 @@
                         </span>
                         @if (fu.result) {
                           <span class="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-ink-2">
-                            <svg lucidePhoneMissed [size]="14"></svg>{{ t('fu.noAnswer') }}
+                            <svg lucideIcon="phone-missed" [size]="14"></svg>{{ t('fu.noAnswer') }}
                           </span>
                         } @else {
                           <span class="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-ok">
-                            <svg lucideCheck [size]="14"></svg>{{ t('fu.doneBtn') }}
+                            <svg lucideIcon="check" [size]="14"></svg>{{ t('fu.doneBtn') }}
                           </span>
                         }
                       </p>
@@ -240,7 +240,7 @@
             }
             @if (hiddenDone(); as n) {
               <p class="flex items-center gap-2 border-t border-rule px-4 py-1.5 text-sm text-ink-3">
-                <svg lucideCheck [size]="14" class="shrink-0 text-ok" aria-hidden="true"></svg>
+                <svg lucideIcon="check" [size]="14" class="shrink-0 text-ok" aria-hidden="true"></svg>
                 <span>{{ t(n > 1 ? 'today.hiddenDoneN' : 'today.hiddenDone1', { n }) }}</span>
                 <button type="button" class="btn-ghost btn-sm text-pen hover:text-pen-strong" (click)="ui.setAgendaShowsDone(true)">{{ t('today.showDoneBtn') }}</button>
               </p>

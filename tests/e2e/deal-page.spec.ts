@@ -64,9 +64,12 @@ test('ficha del negocio: cliente arriba, cambiar la acción y editar al cliente'
   await shot(page, 'deal-client-saved');
 
   // En la agenda, la misma acción tiene el mismo «Cambiar».
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // «Mañana» en la zona del navegador (playwright.config: America/New_York), no en la de la máquina:
+  // de noche en Nueva York la máquina (UTC) ya va un día por delante.
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+  const d = new Date(`${today}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  const day = d.toISOString().slice(0, 10);
   await page.goto(`/today?date=${day}`);
   await page.getByRole('button', { name: text('fu.changeOf', { name: contact }) }).click();
   await expect(page.getByRole('button', { name: text('channel.meeting'), exact: true })).toHaveAttribute('aria-pressed', 'true');

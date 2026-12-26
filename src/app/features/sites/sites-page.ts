@@ -1,7 +1,7 @@
 import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
-import { LucideCopy, LucideGlobe, LucideKeyRound, LucideMail, LucideTriangleAlert } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { Clock } from '../../core/clock.service';
 import { agoLabel, fullLabel } from '../../core/dates';
 import { firestoreErrorMessage } from '../../core/firestore-utils';
@@ -25,7 +25,7 @@ interface Revealed {
  */
 @Component({
   selector: 'app-sites-page',
-  imports: [RouterLink, FormField, EmptyState, SectionTabs, LucideCopy, LucideGlobe, LucideKeyRound, LucideMail, LucideTriangleAlert],
+  imports: [RouterLink, FormField, EmptyState, SectionTabs, LucideDynamicIcon],
   templateUrl: './sites-page.html',
 })
 export class SitesPage {

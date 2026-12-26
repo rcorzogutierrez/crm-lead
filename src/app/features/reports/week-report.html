@@ -10,17 +10,17 @@
     } @else {
       <div class="flex items-center gap-1">
         <button type="button" class="btn-secondary btn-icon" (click)="go(-1)" [attr.aria-label]="t('report.prevWeek')" [title]="t('report.prevWeek')">
-          <svg lucideChevronLeft [size]="18"></svg>
+          <svg lucideIcon="chevron-left" [size]="18"></svg>
         </button>
         @if (!isCurrent()) {
           <button type="button" class="btn-secondary" (click)="thisWeek()">{{ t('report.thisWeek') }}</button>
         }
         <button type="button" class="btn-secondary btn-icon" (click)="go(1)" [disabled]="isCurrent()" [attr.aria-label]="t('report.nextWeek')" [title]="t('report.nextWeek')">
-          <svg lucideChevronRight [size]="18"></svg>
+          <svg lucideIcon="chevron-right" [size]="18"></svg>
         </button>
       </div>
       <button type="button" class="btn-secondary" (click)="pickDates()">
-        <svg lucideCalendarRange [size]="16"></svg>
+        <svg lucideIcon="calendar-range" [size]="16"></svg>
         {{ t('report.pickDates') }}
       </button>
     }

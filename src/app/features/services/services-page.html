@@ -13,12 +13,12 @@
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <div class="relative w-full sm:w-64">
-        <svg lucideSearch [size]="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3"></svg>
+        <svg lucideIcon="search" [size]="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3"></svg>
         <input type="search" class="input pl-9" [placeholder]="t('svc.search')" [attr.aria-label]="t('svc.search')" [value]="search()" (input)="search.set($any($event.target).value)" />
       </div>
       @if (auth.isAdmin()) {
         <button type="button" class="btn-primary" [attr.aria-expanded]="editing() === ''" (click)="startNew()">
-          <svg lucidePlus [size]="16"></svg>
+          <svg lucideIcon="plus" [size]="16"></svg>
           {{ t('svc.new') }}
         </button>
       }
@@ -319,7 +319,7 @@
   </section>
 
   <p class="mt-4 flex items-start gap-2 text-sm text-ink-2">
-    <svg lucideLock [size]="16" class="mt-0.5 shrink-0"></svg>
+    <svg lucideIcon="lock" [size]="16" class="mt-0.5 shrink-0"></svg>
     {{ auth.isAdmin() ? t('svc.noteAdmin') : t('svc.noteMember') }}
   </p>
 </div>
@@ -340,8 +340,8 @@
 <!-- Icono de cada tipo; siempre acompañado de su nombre. -->
 <ng-template #kindIcon let-k>
   @switch (k) {
-    @case ('product') { <svg lucidePackage [size]="14" class="shrink-0" aria-hidden="true"></svg> }
-    @case ('material') { <svg lucideLayers [size]="14" class="shrink-0" aria-hidden="true"></svg> }
-    @default { <svg lucideHandshake [size]="14" class="shrink-0" aria-hidden="true"></svg> }
+    @case ('product') { <svg lucideIcon="package" [size]="14" class="shrink-0" aria-hidden="true"></svg> }
+    @case ('material') { <svg lucideIcon="layers" [size]="14" class="shrink-0" aria-hidden="true"></svg> }
+    @default { <svg lucideIcon="handshake" [size]="14" class="shrink-0" aria-hidden="true"></svg> }
   }
 </ng-template>

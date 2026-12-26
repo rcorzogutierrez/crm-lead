@@ -4,8 +4,11 @@ import {
   Auth,
   GoogleAuthProvider,
   browserLocalPersistence,
+  browserPopupRedirectResolver,
+  browserSessionPersistence,
   connectAuthEmulator,
-  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
   setPersistence,
   signInWithCredential,
 } from 'firebase/auth';
@@ -23,12 +26,32 @@ export const FIREBASE_APP = new InjectionToken<FirebaseApp>('FIREBASE_APP');
 export const AUTH = new InjectionToken<Auth>('FIREBASE_AUTH');
 export const FIRESTORE = new InjectionToken<Firestore>('FIRESTORE');
 
+/** ¿Hay una sesión guardada en este navegador? (`setPersistence(browserLocalPersistence)` la deja en localStorage). */
+function hasStoredSession(): boolean {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      if (localStorage.key(i)?.startsWith('firebase:authUser:')) return true;
+    }
+  } catch {
+    // Sin acceso a localStorage: como si no hubiera sesión (se precarga, igual que antes).
+  }
+  return false;
+}
+
 /** Inicializa Firebase una sola vez y expone Auth y Firestore por DI. */
 export function provideFirebase(): EnvironmentProviders {
   const emulated = environment.useEmulators;
   // En el emulador usamos un proyecto "demo-" para que nada toque la nube.
   const app = initializeApp(emulated ? { ...firebaseConfig, projectId: 'demo-crm-lead' } : firebaseConfig);
-  const auth = getAuth(app);
+  // Como getAuth, salvo por la ventana de Google (popupRedirectResolver): con ella, en teléfonos y
+  // Safari, el SDK baja un iframe de apis.google.com en cada arranque y espera a que cargue antes de
+  // decir quién entró. Solo hace falta para «Entrar con Google», así que se precarga únicamente si
+  // no hay sesión guardada (se verá el login); con sesión, la app arranca sin esperarlo y
+  // `signInWithPopup` lo pide al abrir la ventana.
+  const auth = initializeAuth(app, {
+    persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+    ...(hasStoredSession() ? {} : { popupRedirectResolver: browserPopupRedirectResolver }),
+  });
   auth.languageCode = 'es';
   void setPersistence(auth, browserLocalPersistence);
   const db = initializeFirestore(

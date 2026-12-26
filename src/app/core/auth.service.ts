@@ -4,6 +4,7 @@ import {
   GoogleAuthProvider,
   User,
   applyActionCode,
+  browserPopupRedirectResolver,
   confirmPasswordReset,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -179,7 +180,7 @@ export class AuthService {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     try {
-      await signInWithPopup(this.auth, provider);
+      await signInWithPopup(this.auth, provider, browserPopupRedirectResolver);
     } catch (err) {
       const code = (err as { code?: string }).code;
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;

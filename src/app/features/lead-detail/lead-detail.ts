@@ -8,20 +8,7 @@ import { TenantService } from '../../core/tenant.service';
 import { Component, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { FormField, email, form, min, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import {
-  LucideArrowLeft,
-  LucideBuilding2,
-  LucideCircleX,
-  LucideLock,
-  LucideMail,
-  LucideMessageCircle,
-  LucidePackage,
-  LucidePhone,
-  LucideShieldBan,
-  LucideTrash2,
-  LucideTriangleAlert,
-  LucideTrophy,
-} from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { CatalogService } from '../../core/catalog.service';
 import { ContactsService } from '../../core/contacts.service';
 import { moneyLabel, qtyLabel, unitPriceLabel } from '../../core/dates';
@@ -84,30 +71,7 @@ const LOG_TYPES: { id: ActivityType; label: I18nKey }[] = [
 /** Ficha del lead: próxima acción, historial tipo diario y datos editables. */
 @Component({
   selector: 'app-lead-detail',
-  imports: [DealClient, LucidePackage, LucideCircleX, LucideTrophy, PhonePipe, PhoneInput,
-    CustomFieldsForm,
-    CustomValuesList,
-    RouterLink,
-    FormField,
-    ChannelIcon,
-    EmptyState,
-    FollowUpItem,
-    ScheduleForm,
-    TierPicker,
-    LinesEditor,
-    CloseDeal,
-    SpamConfirm,
-    DealInvoice,
-    LucideArrowLeft,
-    LucideBuilding2,
-    LucideTriangleAlert,
-    LucidePhone,
-    LucideMessageCircle,
-    LucideLock,
-    LucideMail,
-    LucideTrash2,
-    LucideShieldBan,
-  ],
+  imports: [DealClient, PhonePipe, PhoneInput, CustomFieldsForm, CustomValuesList, RouterLink, FormField, ChannelIcon, EmptyState, FollowUpItem, ScheduleForm, TierPicker, LinesEditor, CloseDeal, SpamConfirm, DealInvoice, LucideDynamicIcon],
   templateUrl: './lead-detail.html',
 })
 export class LeadDetail {

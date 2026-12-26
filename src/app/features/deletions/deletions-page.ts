@@ -1,14 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Timestamp } from 'firebase/firestore';
-import {
-  LucideBriefcase,
-  LucideCopy,
-  LucidePackage,
-  LucideReceipt,
-  LucideStickyNote,
-  LucideUserRound,
-  LucideUserX,
-} from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { Clock } from '../../core/clock.service';
 import { fullLabel, stampLabel } from '../../core/dates';
 import { Deletion, DeletionKind, DeletionsService } from '../../core/deletions.service';
@@ -41,17 +33,7 @@ function readable(v: unknown): unknown {
  */
 @Component({
   selector: 'app-deletions-page',
-  imports: [
-    EmptyState,
-    SectionTabs,
-    LucideBriefcase,
-    LucideCopy,
-    LucidePackage,
-    LucideReceipt,
-    LucideStickyNote,
-    LucideUserRound,
-    LucideUserX,
-  ],
+  imports: [EmptyState, SectionTabs, LucideDynamicIcon],
   templateUrl: './deletions-page.html',
 })
 export class DeletionsPage {

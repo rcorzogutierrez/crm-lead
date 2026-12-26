@@ -1,6 +1,6 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { LucideMessageCircle, LucidePencil, LucidePhone, LucidePlus } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { MAX_PHONES, PhoneError, PhoneSet, addPhone, editPhone, makePrimary, phoneEntries, removePhone } from '../core/contact-phones';
 import { ContactsService } from '../core/contacts.service';
 import { firestoreErrorMessage } from '../core/firestore-utils';
@@ -21,7 +21,7 @@ const SUGGESTIONS: I18nKey[] = ['phones.tag.mobile', 'phones.tag.office', 'phone
  */
 @Component({
   selector: 'app-contact-phones',
-  imports: [NgTemplateOutlet, PhoneInput, LucidePhone, LucideMessageCircle, LucidePencil, LucidePlus],
+  imports: [NgTemplateOutlet, PhoneInput, LucideDynamicIcon],
   templateUrl: './contact-phones.html',
   host: { class: 'block' },
 })

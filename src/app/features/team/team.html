@@ -36,7 +36,7 @@
                   <span class="text-ink-3">{{ t('team.noSessions') }}</span>
                 } @else {
                   <span class="inline-flex items-center gap-1">
-                    <svg lucideLogIn [size]="12" class="shrink-0 text-ink-3" aria-hidden="true"></svg>
+                    <svg lucideIcon="log-in" [size]="12" class="shrink-0 text-ink-3" aria-hidden="true"></svg>
                     @if (s.signIn; as at) {
                       <time [attr.datetime]="at.iso" [attr.title]="at.full">{{ t('team.signedIn', { when: at.label }) }}</time>
                     } @else {
@@ -44,7 +44,7 @@
                     }
                   </span>
                   <span class="inline-flex items-center gap-1">
-                    <svg lucideLogOut [size]="12" class="shrink-0 text-ink-3" aria-hidden="true"></svg>
+                    <svg lucideIcon="log-out" [size]="12" class="shrink-0 text-ink-3" aria-hidden="true"></svg>
                     @if (s.signOut; as at) {
                       <time [attr.datetime]="at.iso" [attr.title]="at.full">{{ t(s.idle ? 'team.signedOutIdle' : 'team.signedOut', { when: at.label }) }}</time>
                     } @else if (m.uid === auth.uid()) {

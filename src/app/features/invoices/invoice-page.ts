@@ -1,6 +1,6 @@
 import { Component, Injector, afterNextRender, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideBan, LucidePrinter, LucideTrash2 } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
 import { CompanyService } from '../../core/company.service';
@@ -20,7 +20,7 @@ import { PhonePipe } from '../../shared/phone-pipe';
  */
 @Component({
   selector: 'app-invoice-page',
-  imports: [PhonePipe, RouterLink, EmptyState, InvoicePayments, LucideArrowLeft, LucidePrinter, LucideBan, LucideTrash2],
+  imports: [PhonePipe, RouterLink, EmptyState, InvoicePayments, LucideDynamicIcon],
   templateUrl: './invoice-page.html',
 })
 export class InvoicePage {

@@ -52,14 +52,14 @@
         <a routerLink="/today" class="flex min-h-11 items-center gap-3 rounded-lg bg-ribbon-soft py-2 pr-3 pl-2.5 text-sm font-semibold text-ribbon hover:bg-ribbon/12">
           <span class="grid h-6 min-w-6 place-items-center rounded-md bg-ribbon px-1.5 text-xs font-bold text-white tabular">{{ overdue() }}</span>
           {{ t(overdue() === 1 ? 'report.mine.overdue1' : 'report.mine.overdueN') }}
-          <svg lucideChevronRight [size]="16"></svg>
+          <svg lucideIcon="chevron-right" [size]="16"></svg>
         </a>
       }
       @if (num.orphans) {
         <a routerLink="/leads" [queryParams]="{ filter: 'no-action', assignee: 'me' }" class="flex min-h-11 items-center gap-3 rounded-lg border border-dashed border-ribbon/60 py-2 pr-3 pl-2.5 text-sm font-semibold text-ribbon hover:bg-ribbon-soft">
           <span class="grid h-6 min-w-6 place-items-center rounded-md border border-ribbon/60 px-1.5 text-xs font-bold tabular">{{ num.orphans }}</span>
           {{ t(num.orphans === 1 ? 'report.mine.orphans1' : 'report.mine.orphansN') }}
-          <svg lucideChevronRight [size]="16"></svg>
+          <svg lucideIcon="chevron-right" [size]="16"></svg>
         </a>
       }
     </div>

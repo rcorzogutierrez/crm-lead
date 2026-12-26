@@ -1,7 +1,7 @@
 import { Component, inject, input } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideCopy } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { I18nKey, t } from '../../core/i18n/i18n';
 import { ToastService } from '../../core/toast.service';
 import { SETTINGS_TABS, SectionTabs } from '../../shared/section-tabs';
@@ -19,7 +19,7 @@ interface Snippet {
  */
 @Component({
   selector: 'app-sites-guide',
-  imports: [NgTemplateOutlet, RouterLink, SectionTabs, LucideArrowLeft, LucideCopy],
+  imports: [NgTemplateOutlet, RouterLink, SectionTabs, LucideDynamicIcon],
   templateUrl: './sites-guide.html',
 })
 export class SitesGuide {

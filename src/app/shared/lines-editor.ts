@@ -1,6 +1,6 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, model, viewChildren } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { LucidePlus, LucideX } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { CatalogService } from '../core/catalog.service';
 import { unitPriceLabel } from '../core/dates';
 import { EditLine, MAX_LINES, parseQuantity } from '../core/deal-lines';
@@ -14,7 +14,7 @@ import { t } from '../core/i18n/i18n';
  */
 @Component({
   selector: 'app-lines-editor',
-  imports: [NgTemplateOutlet, LucidePlus, LucideX],
+  imports: [NgTemplateOutlet, LucideDynamicIcon],
   host: { class: 'block' },
   template: `
     <ul class="space-y-3 sm:space-y-2" [attr.aria-label]="t('lines.label')">
@@ -83,7 +83,7 @@ import { t } from '../core/i18n/i18n';
               [attr.aria-label]="t('lines.remove', { name: nameOf(line) || t('lines.serviceN', { n: i + 1 }) })"
               (click)="remove(i)"
             >
-              <svg lucideX [size]="16"></svg>
+              <svg lucideIcon="x" [size]="16"></svg>
             </button>
           }
         </li>
@@ -91,7 +91,7 @@ import { t } from '../core/i18n/i18n';
     </ul>
     @if (canAdd()) {
       <button type="button" class="btn-ghost btn-sm mt-2 text-pen" (click)="add()">
-        <svg lucidePlus [size]="16"></svg>
+        <svg lucideIcon="plus" [size]="16"></svg>
         {{ t('lines.add') }}
       </button>
     }

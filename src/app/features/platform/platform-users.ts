@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LucideSearch, LucideX } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
 import { agoLabel } from '../../core/dates';
@@ -31,7 +31,7 @@ interface Pending {
  */
 @Component({
   selector: 'app-platform-users',
-  imports: [Avatar, EmptyState, LucideSearch, LucideX],
+  imports: [Avatar, EmptyState, LucideDynamicIcon],
   templateUrl: './platform-users.html',
 })
 export class PlatformUsers {

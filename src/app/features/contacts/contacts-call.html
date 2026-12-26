@@ -1,6 +1,6 @@
 <div class="page">
   <a routerLink="/contacts" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-pen">
-    <svg lucideArrowLeft [size]="16"></svg>
+    <svg lucideIcon="arrow-left" [size]="16"></svg>
     {{ t('nav.contacts') }}
   </a>
   <header class="mt-4">
@@ -41,7 +41,7 @@
           }
           @if (c.address) {
             <p class="mt-1 flex items-start gap-1.5 text-sm text-ink-2">
-              <svg lucideMapPin [size]="16" class="mt-0.5 shrink-0 text-ink-3"></svg>
+              <svg lucideIcon="map-pin" [size]="16" class="mt-0.5 shrink-0 text-ink-3"></svg>
               <span class="break-words">{{ c.address }}</span>
             </p>
           }
@@ -51,10 +51,10 @@
           }
           <div class="mt-3 flex flex-wrap gap-2">
             @if (tel(); as href) {
-              <a class="btn-secondary" [href]="href"><svg lucidePhone [size]="16"></svg> {{ t('call.do') }}</a>
+              <a class="btn-secondary" [href]="href"><svg lucideIcon="phone" [size]="16"></svg> {{ t('call.do') }}</a>
             }
             @if (wa(); as href) {
-              <a class="btn-secondary" [href]="href" target="_blank" rel="noopener"><svg lucideMessageCircle [size]="16"></svg> WhatsApp</a>
+              <a class="btn-secondary" [href]="href" target="_blank" rel="noopener"><svg lucideIcon="message-circle" [size]="16"></svg> WhatsApp</a>
             }
             <a class="btn-ghost btn-sm self-center text-pen" [routerLink]="['/contacts', c.id]">{{ t('call.editData') }}</a>
           </div>

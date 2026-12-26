@@ -1,6 +1,6 @@
 import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { LucideMail } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { statusHome } from '../../core/auth.guards';
 import { AuthService } from '../../core/auth.service';
 import { I18nKey, t } from '../../core/i18n/i18n';
@@ -17,7 +17,7 @@ const POLL_MS = 5_000;
  */
 @Component({
   selector: 'app-verify',
-  imports: [AuthBoard, LucideMail],
+  imports: [AuthBoard, LucideDynamicIcon],
   template: `
     <app-auth-board>
       <section
@@ -30,7 +30,7 @@ const POLL_MS = 5_000;
             class="grid size-14 place-items-center rounded-2xl bg-pen-soft text-pen"
             aria-hidden="true"
           >
-            <svg lucideMail [size]="26" [strokeWidth]="1.75"></svg>
+            <svg lucideIcon="mail" [size]="26" [strokeWidth]="1.75"></svg>
           </span>
           <h1 id="verify-title" class="date-face text-heading leading-tight font-bold">
             {{ t('verify.title') }}

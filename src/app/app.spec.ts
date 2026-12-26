@@ -31,8 +31,8 @@ describe('fechas de agenda', () => {
     expect(dayDiff(now, d)).toBe(3);
   });
 
-  it('cambia las etiquetas al pasar a inglés', () => {
-    setLang('en');
+  it('cambia las etiquetas al pasar a inglés', async () => {
+    await setLang('en');
     expect(dueLabel(new Date(2026, 9, 20, 9), now)).toBe('3d overdue');
     expect(dueLabel(new Date(2026, 9, 24, 9), now)).toBe('Tomorrow');
     expect(agoLabel(new Date(2026, 9, 21, 10, 30), now)).toBe('2d ago');

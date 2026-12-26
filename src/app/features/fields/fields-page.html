@@ -16,7 +16,7 @@
         </div>
         @if (!isNewFor(s.target)) {
           <button type="button" class="btn-secondary btn-sm" [id]="'new-' + s.target" [disabled]="busy()" (click)="startNew(s.target)">
-            <svg lucidePlus [size]="14"></svg>
+            <svg lucideIcon="plus" [size]="14"></svg>
             {{ t('fields.new') }}
           </button>
         }
@@ -52,13 +52,13 @@
                     <p class="mt-1 flex flex-wrap gap-1.5">
                       @if (f.alertDays !== null) {
                         <span class="inline-flex h-6 items-center gap-1 rounded-md border border-highlight bg-highlight-soft px-2 text-xs font-semibold text-ink">
-                          <svg lucideBell [size]="12" aria-hidden="true"></svg>
+                          <svg lucideIcon="bell" [size]="12" aria-hidden="true"></svg>
                           {{ t('fields.alertTag', { n: f.alertDays }) }}
                         </span>
                       }
                       @if (f.showInList) {
                         <span class="inline-flex h-6 items-center gap-1 rounded-md bg-sheet-2 px-2 text-xs font-semibold text-ink-2">
-                          <svg lucideColumns3 [size]="12" aria-hidden="true"></svg>
+                          <svg lucideIcon="columns-3" [size]="12" aria-hidden="true"></svg>
                           {{ t('fields.columnTag') }}
                         </span>
                       }
@@ -68,7 +68,7 @@
                 <div class="flex w-full flex-wrap items-center gap-1 pl-11 sm:w-auto sm:pl-0">
                   @if (f.archived) {
                     <button type="button" class="btn-ghost btn-sm" [id]="'restore-' + f.id" [disabled]="busy()" (click)="setArchived(f, false)">
-                      <svg lucideArchiveRestore [size]="14"></svg>
+                      <svg lucideIcon="archive-restore" [size]="14"></svg>
                       {{ t('fields.restore') }}
                     </button>
                   } @else {
@@ -81,7 +81,7 @@
                       [title]="t('fields.moveUp', { name: f.label })"
                       (click)="move(f, -1)"
                     >
-                      <svg lucideArrowUp [size]="16"></svg>
+                      <svg lucideIcon="arrow-up" [size]="16"></svg>
                     </button>
                     <button
                       type="button"
@@ -92,10 +92,10 @@
                       [title]="t('fields.moveDown', { name: f.label })"
                       (click)="move(f, 1)"
                     >
-                      <svg lucideArrowDown [size]="16"></svg>
+                      <svg lucideIcon="arrow-down" [size]="16"></svg>
                     </button>
                     <button type="button" class="btn-ghost btn-sm" [id]="'archive-' + f.id" [disabled]="busy()" (click)="setArchived(f, true)">
-                      <svg lucideArchive [size]="14"></svg>
+                      <svg lucideIcon="archive" [size]="14"></svg>
                       {{ t('fields.archive') }}
                     </button>
                     <button type="button" class="btn-ghost btn-sm text-pen" [id]="'edit-' + f.id" [disabled]="busy()" (click)="startEdit(f)">

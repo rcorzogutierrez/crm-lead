@@ -1,7 +1,7 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormField, form, submit, validate } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideEye, LucideEyeOff, LucideMailCheck } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { statusHome } from '../../core/auth.guards';
 import { AuthService, authErrorKey, passwordOk } from '../../core/auth.service';
 import { I18nKey, t } from '../../core/i18n/i18n';
@@ -17,15 +17,7 @@ type View = 'loading' | 'verified' | 'reset' | 'error';
  */
 @Component({
   selector: 'app-auth-action',
-  imports: [
-    AuthBoard,
-    FormField,
-    RouterLink,
-    PasswordRules,
-    LucideEye,
-    LucideEyeOff,
-    LucideMailCheck,
-  ],
+  imports: [AuthBoard, FormField, RouterLink, PasswordRules, LucideDynamicIcon],
   template: `
     <app-auth-board>
       <section
@@ -50,7 +42,7 @@ type View = 'loading' | 'verified' | 'reset' | 'error';
                 class="grid size-14 place-items-center rounded-2xl bg-ok-soft text-ok"
                 aria-hidden="true"
               >
-                <svg lucideMailCheck [size]="26" [strokeWidth]="1.75"></svg>
+                <svg lucideIcon="mail-check" [size]="26" [strokeWidth]="1.75"></svg>
               </span>
               <h1 id="action-title" class="date-face text-heading leading-tight font-bold">
                 {{ t('action.verified') }}
@@ -99,9 +91,9 @@ type View = 'loading' | 'verified' | 'reset' | 'error';
                     (click)="showPw.set(!showPw())"
                   >
                     @if (showPw()) {
-                      <svg lucideEyeOff [size]="18"></svg>
+                      <svg lucideIcon="eye-off" [size]="18"></svg>
                     } @else {
-                      <svg lucideEye [size]="18"></svg>
+                      <svg lucideIcon="eye" [size]="18"></svg>
                     }
                   </button>
                 </div>

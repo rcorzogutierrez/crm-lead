@@ -1,6 +1,6 @@
 <div class="page">
   <a routerLink="/contacts" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-pen">
-    <svg lucideArrowLeft [size]="16"></svg>
+    <svg lucideIcon="arrow-left" [size]="16"></svg>
     {{ t('nav.contacts') }}
   </a>
   <header class="mt-4">
@@ -49,21 +49,21 @@
           </div>
           <h2 id="biz-name" class="date-face mt-2 text-2xl leading-tight font-bold break-words">{{ business() }}</h2>
           <p class="mt-1 flex items-start gap-1.5 text-ink-2">
-            <svg lucideMapPin [size]="16" class="mt-1 shrink-0 text-ink-3"></svg>
+            <svg lucideIcon="map-pin" [size]="16" class="mt-1 shrink-0 text-ink-3"></svg>
             <span class="break-words">{{ c.address || t('complete.noAddress') }}</span>
           </p>
           <div class="mt-3 flex flex-wrap gap-2">
             <button type="button" class="btn-secondary btn-sm" (click)="copy(business())">
-              <svg lucideCopy [size]="14"></svg>
+              <svg lucideIcon="copy" [size]="14"></svg>
               {{ t('complete.copyName') }}
             </button>
             @if (c.address) {
               <button type="button" class="btn-secondary btn-sm" (click)="copy(c.address)">
-                <svg lucideCopy [size]="14"></svg>
+                <svg lucideIcon="copy" [size]="14"></svg>
                 {{ t('complete.copyAddress') }}
               </button>
               <a class="btn-ghost btn-sm text-pen" [href]="mapHref()" target="_blank" rel="noopener">
-                <svg lucideMapPin [size]="14"></svg>
+                <svg lucideIcon="map-pin" [size]="14"></svg>
                 {{ t('complete.map') }}
               </a>
             }
@@ -121,7 +121,7 @@
 
           <p class="flex items-start gap-2 text-label" [class.text-ok]="ready()" [class.text-ink-2]="!ready()" aria-live="polite">
             @if (ready()) {
-              <svg lucideCheck [size]="16" [strokeWidth]="2.5" class="mt-0.5 shrink-0"></svg>
+              <svg lucideIcon="check" [size]="16" [strokeWidth]="2.5" class="mt-0.5 shrink-0"></svg>
             }
             <span>
               @if (ready()) {
@@ -140,7 +140,7 @@
               <p class="text-xs text-ink-3">{{ t('contact.owner') }}: {{ members.name(c.assigneeId) }}</p>
               @if (auth.isAdmin() && !confirmDelete()) {
                 <button id="cp-delete" type="button" class="btn-ghost btn-ghost-danger btn-sm" (click)="openDelete()">
-                  <svg lucideTrash2 [size]="14"></svg>
+                  <svg lucideIcon="trash" [size]="14"></svg>
                   {{ t('contact.delete') }}
                 </button>
               }

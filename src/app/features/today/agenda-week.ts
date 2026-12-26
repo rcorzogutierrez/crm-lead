@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { LucideAlignVerticalSpaceAround, LucideCheck } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
 import { FollowUpsService } from '../../core/followups.service';
@@ -45,7 +45,7 @@ interface DropTarget {
  */
 @Component({
   selector: 'app-agenda-week',
-  imports: [NgTemplateOutlet, RouterLink, ChannelIcon, LucideCheck, LucideAlignVerticalSpaceAround],
+  imports: [NgTemplateOutlet, RouterLink, ChannelIcon, LucideDynamicIcon],
   providers: [AgendaMover],
   templateUrl: './agenda-week.html',
 })

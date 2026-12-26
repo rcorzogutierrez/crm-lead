@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { LucideSearch, LucideX } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { queueMatch } from '../../core/contact-import';
 import { ContactsService } from '../../core/contacts.service';
@@ -61,12 +61,12 @@ export class ListTabs {
  */
 @Component({
   selector: 'app-queue-nav',
-  imports: [LucideSearch, LucideX],
+  imports: [LucideDynamicIcon],
   host: { class: 'sheet block overflow-hidden' },
   template: `
     <nav [attr.aria-label]="label()">
       <div class="relative border-b border-rule p-2">
-        <svg lucideSearch [size]="16" class="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 text-ink-3"></svg>
+        <svg lucideIcon="search" [size]="16" class="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 text-ink-3"></svg>
         <input
           type="search"
           class="input pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"
@@ -86,7 +86,7 @@ export class ListTabs {
             [attr.aria-label]="t('queue.clear')"
             (click)="query.set('')"
           >
-            <svg lucideX [size]="16"></svg>
+            <svg lucideIcon="x" [size]="16"></svg>
           </button>
         }
       </div>

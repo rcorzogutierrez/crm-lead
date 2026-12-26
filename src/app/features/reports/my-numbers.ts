@@ -1,7 +1,7 @@
 import { Component, computed, inject, resource } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideChevronRight } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
 import { addDays, centsLabel, moneyLabel } from '../../core/dates';
@@ -39,7 +39,7 @@ const TIER_TONE: Record<PriceTier, string> = {
 /** Mis números: lo que ve cada vendedor de sí mismo (también el admin, sobre sus propios leads). */
 @Component({
   selector: 'app-my-numbers',
-  imports: [RouterLink, RangePicker, ReceivableList, WorkLog, LucideChevronRight],
+  imports: [RouterLink, RangePicker, ReceivableList, WorkLog, LucideDynamicIcon],
   templateUrl: './my-numbers.html',
 })
 export class MyNumbersView {

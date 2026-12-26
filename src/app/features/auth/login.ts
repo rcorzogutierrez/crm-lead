@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideCheck, LucideClock } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { map } from 'rxjs';
 import { statusHome } from '../../core/auth.guards';
 import { AuthService } from '../../core/auth.service';
@@ -18,14 +18,14 @@ import { LoginBrand } from './login-brand';
  */
 @Component({
   selector: 'app-login',
-  imports: [LoginBrand, AuthBoard, LoginSheet, RouterLink, LucideCheck, LucideClock],
+  imports: [LoginBrand, AuthBoard, LoginSheet, RouterLink, LucideDynamicIcon],
   template: `
     <app-auth-board [beat]="word()" brand>
       <app-login-brand [beat]="word()" />
       <!-- Tras un cierre por inactividad, el motivo va encima del titular -->
       @if (idle.endedByIdle()) {
         <div class="login-in login-notice mx-auto mb-6 flex max-w-md items-start gap-3 rounded-xl px-4 py-3 text-left" style="--d: 60ms" role="status">
-          <svg lucideClock [size]="20" class="mt-0.5 shrink-0 text-highlight" aria-hidden="true"></svg>
+          <svg lucideIcon="clock" [size]="20" class="mt-0.5 shrink-0 text-highlight" aria-hidden="true"></svg>
           <p class="text-sm leading-snug">
             <strong class="block font-semibold text-rail-ink">{{ t('idle.notice.title') }}</strong>
             <span class="text-rail-muted">{{ t('idle.notice.body', { n: idleMinutes }) }}</span>
@@ -62,7 +62,7 @@ import { LoginBrand } from './login-brand';
       <ul class="mt-5 hidden flex-wrap justify-center gap-x-5 gap-y-2 text-label text-rail-muted sm:[@media(min-height:760px)]:flex">
         @for (k of trust; track k; let i = $index) {
           <li class="login-in inline-flex items-center gap-1.5" [style.--d.ms]="420 + i * 90">
-            <svg lucideCheck [size]="14" [strokeWidth]="2.5" class="login-check"></svg>{{ t(k) }}
+            <svg lucideIcon="check" [size]="14" [strokeWidth]="2.5" class="login-check"></svg>{{ t(k) }}
           </li>
         }
       </ul>

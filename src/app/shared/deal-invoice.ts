@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { LucideFileText } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { CompanyService } from '../core/company.service';
 import { centsLabel, dateLabel, qtyLabel } from '../core/dates';
@@ -20,7 +20,7 @@ import { UnsavedChanges } from '../core/unsaved-changes';
 @Component({
   selector: 'app-deal-invoice',
   host: { class: 'block' },
-  imports: [RouterLink, LucideFileText, InvoicePayments],
+  imports: [RouterLink, InvoicePayments, LucideDynamicIcon],
   template: `
     <section aria-labelledby="inv-title">
       <h2 id="inv-title" class="section-title">{{ t('invoice.section') }}</h2>
@@ -28,7 +28,7 @@ import { UnsavedChanges } from '../core/unsaved-changes';
         @if (lead().invoiceId) {
           @if (invoice(); as inv) {
             <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
-              <svg lucideFileText [size]="20" class="shrink-0 text-ink-3" aria-hidden="true"></svg>
+              <svg lucideIcon="file-text" [size]="20" class="shrink-0 text-ink-3" aria-hidden="true"></svg>
               <div class="min-w-0 flex-1">
                 <p class="font-semibold tabular">{{ label(inv) }}</p>
                 <p class="text-label text-ink-2 tabular">
@@ -54,7 +54,7 @@ import { UnsavedChanges } from '../core/unsaved-changes';
           <div class="flex flex-wrap items-center justify-between gap-3">
             <p class="text-sm text-ink-2">{{ t('invoice.none') }}</p>
             <button type="button" class="btn-primary btn-sm" [attr.aria-expanded]="false" (click)="issuing.set(true)">
-              <svg lucideFileText [size]="16"></svg>
+              <svg lucideIcon="file-text" [size]="16"></svg>
               {{ t('invoice.issue') }}
             </button>
           </div>

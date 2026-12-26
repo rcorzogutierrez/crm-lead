@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { FormField, email, form, max, maxLength, min, required, submit } from '@angular/forms/signals';
-import { LucideImageUp, LucideLock, LucideTrash2 } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { Company, CompanyService, LOGO_MAX_CHARS, shrinkLogo } from '../../core/company.service';
 import { firestoreErrorMessage } from '../../core/firestore-utils';
@@ -20,7 +20,7 @@ import { formatPhone } from '../../core/phone';
  */
 @Component({
   selector: 'app-company-page',
-  imports: [PhoneInput, FormField, SectionTabs, LucideImageUp, LucideTrash2, LucideLock],
+  imports: [PhoneInput, FormField, SectionTabs, LucideDynamicIcon],
   templateUrl: './company-page.html',
 })
 export class CompanyPage {

@@ -1,6 +1,6 @@
 import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { FormField, email, form, required, submit } from '@angular/forms/signals';
-import { LucideLogIn, LucideLogOut } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
 import { fullLabel, stampLabel } from '../../core/dates';
@@ -23,7 +23,7 @@ interface Stamp {
 /** Equipo: miembros, roles e invitaciones (solo admins pueden cambiar). */
 @Component({
   selector: 'app-team',
-  imports: [FormField, Avatar, SectionTabs, LucideLogIn, LucideLogOut],
+  imports: [FormField, Avatar, SectionTabs, LucideDynamicIcon],
   templateUrl: './team.html',
 })
 export class Team {

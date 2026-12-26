@@ -37,7 +37,7 @@
               [href]="'mailto:' + r.email"
               [attr.aria-label]="t('access.replyAria', { name: r.name })"
             >
-              <svg lucideMail [size]="14" aria-hidden="true"></svg><span class="hidden sm:inline">{{ t('access.reply') }}</span>
+              <svg lucideIcon="mail" [size]="14" aria-hidden="true"></svg><span class="hidden sm:inline">{{ t('access.reply') }}</span>
             </a>
             <a
               class="btn-secondary btn-sm"
@@ -45,7 +45,7 @@
               [queryParams]="{ request: r.id, name: r.company, email: r.email, from: r.name }"
               [attr.aria-label]="t('access.createAria', { name: r.name })"
             >
-              <svg lucideBuilding2 [size]="14" aria-hidden="true"></svg>{{ t('access.create') }}
+              <svg lucideIcon="building-complex" [size]="14" aria-hidden="true"></svg>{{ t('access.create') }}
             </a>
             <button
               type="button"
@@ -54,7 +54,7 @@
               [attr.aria-label]="t('access.doneAria', { name: r.name })"
               (click)="handled(r)"
             >
-              <svg lucideCheck [size]="14" aria-hidden="true"></svg>{{ t('access.done') }}
+              <svg lucideIcon="check" [size]="14" aria-hidden="true"></svg>{{ t('access.done') }}
             </button>
           </div>
         </li>
@@ -134,7 +134,7 @@
                 }
                 <!-- Cada dato lleva su separador delante, para que al partirse la línea no quede colgado -->
                 @if (l.source === 'web') {
-                  <span class="inline-flex items-center gap-1"><span aria-hidden="true">·</span><svg lucideGlobe [size]="14" aria-hidden="true"></svg>{{ sourceName(l.source) }}</span>
+                  <span class="inline-flex items-center gap-1"><span aria-hidden="true">·</span><svg lucideIcon="globe" [size]="14" aria-hidden="true"></svg>{{ sourceName(l.source) }}</span>
                 } @else {
                   <span><span aria-hidden="true">· </span>{{ sourceName(l.source) }}</span>
                 }
@@ -153,7 +153,7 @@
               (click)="open(l)"
             >
               {{ opening() === key(l) ? t('inbox.opening') : t('inbox.open') }}
-              <svg lucideArrowRight [size]="14" aria-hidden="true"></svg>
+              <svg lucideIcon="arrow-right" [size]="14" aria-hidden="true"></svg>
             </button>
           </li>
         }

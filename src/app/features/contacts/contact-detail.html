@@ -1,6 +1,6 @@
 <div class="page pt-5 lg:pt-8">
   <a routerLink="/contacts" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-pen">
-    <svg lucideArrowLeft [size]="16"></svg>
+    <svg lucideIcon="arrow-left" [size]="16"></svg>
     {{ t('nav.contacts') }}
   </a>
 
@@ -16,7 +16,7 @@
           }
           @if (summary().wonCount) {
             <span class="inline-flex h-6 items-center gap-1 rounded-md bg-ok-soft px-2 text-label font-semibold text-ok">
-              <svg lucideCheck [size]="14" [strokeWidth]="2.5"></svg>
+              <svg lucideIcon="check" [size]="14" [strokeWidth]="2.5"></svg>
               {{ t('contacts.customerSince', { date: since() }) }}
             </span>
           } @else {
@@ -28,16 +28,16 @@
       </div>
       <div class="flex flex-wrap gap-2">
         @if (tel()) {
-          <a class="btn-secondary" [href]="tel()"><svg lucidePhone [size]="16"></svg> {{ t('channel.call.verb') }}</a>
+          <a class="btn-secondary" [href]="tel()"><svg lucideIcon="phone" [size]="16"></svg> {{ t('channel.call.verb') }}</a>
         }
         @if (wa()) {
-          <a class="btn-secondary" [href]="wa()" target="_blank" rel="noopener"><svg lucideMessageCircle [size]="16"></svg> WhatsApp</a>
+          <a class="btn-secondary" [href]="wa()" target="_blank" rel="noopener"><svg lucideIcon="message-circle" [size]="16"></svg> WhatsApp</a>
         }
         @if (mail()) {
-          <a class="btn-secondary" [href]="mail()"><svg lucideMail [size]="16"></svg> Email</a>
+          <a class="btn-secondary" [href]="mail()"><svg lucideIcon="mail" [size]="16"></svg> Email</a>
         }
         <button type="button" class="btn-primary" (click)="ui.openCapture(c.id)">
-          <svg lucidePlus [size]="16"></svg>
+          <svg lucideIcon="plus" [size]="16"></svg>
           {{ t('capture.newDeal') }}
         </button>
       </div>
@@ -45,11 +45,11 @@
 
     @if (c.archived) {
       <div id="archived-banner" tabindex="-1" class="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-rule-strong bg-sheet-2 px-4 py-3" role="status">
-        <svg lucideArchive [size]="16" class="shrink-0 text-ink-2"></svg>
+        <svg lucideIcon="archive" [size]="16" class="shrink-0 text-ink-2"></svg>
         <p class="min-w-60 flex-1 text-sm">{{ t('contact.archivedBanner', { date: dateLabel(c.archivedAt) }) }}</p>
         @if (auth.isAdmin()) {
           <button type="button" class="btn-secondary btn-sm" (click)="unarchive(c)">
-            <svg lucideArchiveRestore [size]="14"></svg>
+            <svg lucideIcon="archive-restore" [size]="14"></svg>
             {{ t('contact.unarchive') }}
           </button>
         }
@@ -58,13 +58,13 @@
 
     @if (c.toComplete && !c.archived) {
       <div class="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-pen/30 bg-pen-soft px-4 py-3" role="status">
-        <svg lucideListChecks [size]="16" class="shrink-0 text-pen-strong"></svg>
+        <svg lucideIcon="list-checks" [size]="16" class="shrink-0 text-pen-strong"></svg>
         <p class="min-w-60 flex-1 text-sm">{{ t('complete.banner', { missing: missingLabel(c) }) }}</p>
         <a routerLink="/contacts/complete" [queryParams]="{ id: c.id }" class="btn-secondary btn-sm">{{ t('complete.title') }}</a>
       </div>
     } @else if (c.toCall && !c.archived) {
       <div class="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-pen/30 bg-pen-soft px-4 py-3" role="status">
-        <svg lucidePhone [size]="16" class="shrink-0 text-pen-strong"></svg>
+        <svg lucideIcon="phone" [size]="16" class="shrink-0 text-pen-strong"></svg>
         <p class="min-w-60 flex-1 text-sm">{{ t('call.banner') }}</p>
         <a routerLink="/contacts/call" [queryParams]="{ id: c.id }" class="btn-secondary btn-sm">{{ t('call.go') }}</a>
       </div>
@@ -84,7 +84,7 @@
           </div>
           @if (summary().othersOpen.length) {
             <p class="mt-2 flex items-start gap-2 rounded-lg border border-rule bg-paper px-3 py-2 text-label text-ink-2" role="note">
-              <svg lucideUsers [size]="16" class="mt-0.5 shrink-0"></svg>
+              <svg lucideIcon="users" [size]="16" class="mt-0.5 shrink-0"></svg>
               {{ t('contact.othersOpen', { names: othersNames() }) }}
             </p>
           }
@@ -120,18 +120,18 @@
                       <p class="flex flex-wrap items-center gap-x-2 gap-y-1 py-2.5 text-sm">
                         <span class="font-semibold text-ribbon">{{ t('today.orphans') }}</span>
                         <button type="button" class="btn-secondary btn-sm max-sm:h-11" [id]="'schedule-' + l.id" (click)="scheduling.set(l.id)">
-                          <svg lucideCalendarPlus [size]="16" aria-hidden="true"></svg>
+                          <svg lucideIcon="calendar-plus" [size]="16" aria-hidden="true"></svg>
                           {{ t('contact.scheduleOne') }}
                         </button>
                       </p>
                     }
                     <div class="-mx-1 flex flex-wrap items-center justify-end gap-1 border-t border-rule py-1.5" role="group" [attr.aria-label]="t('contact.closeDeal')">
                       <button type="button" class="btn-ghost btn-sm max-sm:h-11" [id]="'close-won-' + l.id" [attr.aria-label]="t('close.wonTitle', { name: dealTitle(l) || l.name })" (click)="closing.set({ id: l.id, to: 'won' })">
-                        <svg lucideTrophy [size]="16" aria-hidden="true"></svg>
+                        <svg lucideIcon="trophy" [size]="16" aria-hidden="true"></svg>
                         {{ t('close.markWon') }}
                       </button>
                       <button type="button" class="btn-ghost btn-sm max-sm:h-11" [id]="'close-lost-' + l.id" [attr.aria-label]="t('close.lostTitle', { name: dealTitle(l) || l.name })" (click)="closing.set({ id: l.id, to: 'lost' })">
-                        <svg lucideCircleX [size]="16" aria-hidden="true"></svg>
+                        <svg lucideIcon="circle-x" [size]="16" aria-hidden="true"></svg>
                         {{ t('detail.markLost') }}
                       </button>
                     </div>
@@ -335,7 +335,7 @@
                   @if (c.address) {
                     {{ c.address }}
                     <a class="ml-1 font-semibold whitespace-nowrap text-pen hover:underline" [href]="map()" target="_blank" rel="noopener" [attr.aria-label]="t('address.mapOf', { name: c.company || c.name })">
-                      <svg lucideMapPin [size]="14" class="mr-0.5 inline align-[-2px]" aria-hidden="true"></svg>{{ t('complete.map') }}
+                      <svg lucideIcon="map-pin" [size]="14" class="mr-0.5 inline align-[-2px]" aria-hidden="true"></svg>{{ t('complete.map') }}
                     </a>
                   } @else {
                     <span class="text-ink-3">—</span>
@@ -408,7 +408,7 @@
                 <div class="mt-3 flex gap-2">
                   <button type="button" class="btn-ghost btn-sm" [disabled]="busy()" (click)="closeConfirm()">{{ t('common.cancel') }}</button>
                   <button type="button" class="btn-secondary btn-sm" [disabled]="busy()" (click)="archive(c)">
-                    <svg lucideArchive [size]="14"></svg>
+                    <svg lucideIcon="archive" [size]="14"></svg>
                     {{ busy() ? t('common.saving') : t('contact.archiveDo') }}
                   </button>
                 </div>
@@ -458,12 +458,12 @@
                 <div class="flex flex-wrap gap-2">
                   @if (!c.archived) {
                     <button id="manage-archive" type="button" class="btn-ghost btn-sm" (click)="openConfirm('archive')">
-                      <svg lucideArchive [size]="14"></svg>
+                      <svg lucideIcon="archive" [size]="14"></svg>
                       {{ t('contact.archive') }}
                     </button>
                   }
                   <button id="manage-delete" type="button" class="btn-ghost btn-ghost-danger btn-sm" (click)="openConfirm('delete')">
-                    <svg lucideTrash2 [size]="14"></svg>
+                    <svg lucideIcon="trash" [size]="14"></svg>
                     {{ t('contact.delete') }}
                   </button>
                 </div>

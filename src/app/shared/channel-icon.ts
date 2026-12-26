@@ -1,35 +1,22 @@
 import { Component, computed, input } from '@angular/core';
-import {
-  LucideArrowRightLeft,
-  LucideBanknote,
-  LucideCalendarCheck,
-  LucideDynamicIcon,
-  LucideFileText,
-  LucideMail,
-  LucideMessageCircle,
-  LucidePhone,
-  LucideSparkles,
-  LucideStickyNote,
-  LucideSquareCheck,
-  LucideTag,
-  LucideUsers,
-} from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { IconName } from './icons';
 import { ActivityType } from '../core/models';
 
 const ICONS = {
-  call: LucidePhone,
-  whatsapp: LucideMessageCircle,
-  email: LucideMail,
-  meeting: LucideUsers,
-  task: LucideSquareCheck,
-  note: LucideStickyNote,
-  stage: LucideArrowRightLeft,
-  created: LucideSparkles,
-  followup: LucideCalendarCheck,
-  pricing: LucideTag,
-  invoice: LucideFileText,
-  payment: LucideBanknote,
-} as const;
+  call: 'phone',
+  whatsapp: 'message-circle',
+  email: 'mail',
+  meeting: 'users',
+  task: 'square-check',
+  note: 'sticky-note',
+  stage: 'arrow-right-left',
+  created: 'sparkles',
+  followup: 'calendar-check',
+  pricing: 'tag',
+  invoice: 'file-text',
+  payment: 'banknote',
+} as const satisfies Record<string, IconName>;
 
 @Component({
   selector: 'app-channel-icon',
@@ -40,5 +27,5 @@ const ICONS = {
 export class ChannelIcon {
   readonly type = input.required<ActivityType>();
   readonly size = input(16);
-  protected readonly icon = computed(() => ICONS[this.type()] ?? LucideStickyNote);
+  protected readonly icon = computed(() => ICONS[this.type()] ?? 'sticky-note');
 }

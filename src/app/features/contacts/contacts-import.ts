@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideCheck, LucideFileSpreadsheet } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import {
   IMPORT_FIELDS,
@@ -40,7 +40,7 @@ interface Source {
  */
 @Component({
   selector: 'app-contacts-import',
-  imports: [PhonePipe, RouterLink, LucideArrowLeft, LucideCheck, LucideFileSpreadsheet],
+  imports: [PhonePipe, RouterLink, LucideDynamicIcon],
   templateUrl: './contacts-import.html',
 })
 export class ContactsImport {

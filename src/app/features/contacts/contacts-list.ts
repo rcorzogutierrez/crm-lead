@@ -1,7 +1,7 @@
 import { Component, ElementRef, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideListChecks, LucidePhone, LucidePlus, LucideSearch, LucideUpload } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { allPhones } from '../../core/contact-phones';
 import { ContactSummary, ContactsService, normalizeText, phoneDigits } from '../../core/contacts.service';
@@ -53,7 +53,7 @@ const KINDS: { id: Kind; label: I18nKey }[] = [
 /** Clientes y prospectos, con lo que han comprado y lo que tienen abierto. */
 @Component({
   selector: 'app-contacts-list',
-  imports: [RouterLink, Avatar, DueChip, EmptyState, LucideListChecks, LucidePhone, LucidePlus, LucideSearch, LucideUpload],
+  imports: [RouterLink, Avatar, DueChip, EmptyState, LucideDynamicIcon],
   templateUrl: './contacts-list.html',
 })
 export class ContactsList {

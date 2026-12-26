@@ -22,7 +22,7 @@
             [title]="t('shell.switchCompany', { name: company })"
           >
             <span class="truncate">{{ company }}</span>
-            <svg lucideChevronsUpDown [size]="14" class="shrink-0" aria-hidden="true"></svg>
+            <svg lucideIcon="chevrons-up-down" [size]="14" class="shrink-0" aria-hidden="true"></svg>
           </a>
         } @else {
           <span class="block truncate text-label font-medium text-rail-muted" [title]="company">{{ company }}</span>
@@ -33,7 +33,7 @@
 
   <div class="px-3">
     <button type="button" class="btn w-full justify-start bg-rail-ink text-rail-deep hover:bg-white" (click)="ui.openCapture()">
-      <svg lucidePlus [size]="18"></svg>
+      <svg lucideIcon="plus" [size]="18"></svg>
       {{ t('shell.newLead') }}
       <kbd class="ml-auto rounded border border-rail-deep/20 px-1.5 text-micro font-semibold text-rail-deep/70">N</kbd>
     </button>
@@ -48,11 +48,11 @@
         class="rail-link group relative flex h-10 items-center gap-3 rounded-md px-3 text-body font-medium text-rail-muted transition-colors duration-150 hover:bg-rail-ink/8 hover:text-rail-ink"
       >
         @switch (item.icon) {
-          @case ('today') { <svg lucideCalendarDays [size]="18" [strokeWidth]="1.75"></svg> }
-          @case ('contacts') { <svg lucideBookUser [size]="18" [strokeWidth]="1.75"></svg> }
-          @case ('deals') { <svg lucideHandshake [size]="18" [strokeWidth]="1.75"></svg> }
-          @case ('reports') { <svg lucideChartColumn [size]="18" [strokeWidth]="1.75"></svg> }
-          @case ('settings') { <svg lucideSettings [size]="18" [strokeWidth]="1.75"></svg> }
+          @case ('today') { <svg lucideIcon="calendar-days" [size]="18" [strokeWidth]="1.75"></svg> }
+          @case ('contacts') { <svg lucideIcon="book-user" [size]="18" [strokeWidth]="1.75"></svg> }
+          @case ('deals') { <svg lucideIcon="handshake" [size]="18" [strokeWidth]="1.75"></svg> }
+          @case ('reports') { <svg lucideIcon="chart-column" [size]="18" [strokeWidth]="1.75"></svg> }
+          @case ('settings') { <svg lucideIcon="settings" [size]="18" [strokeWidth]="1.75"></svg> }
         }
         {{ t(item.label) }}
         @if (item.icon === 'today' && dueCount() > 0) {
@@ -75,7 +75,7 @@
         class="flex h-10 items-center gap-3 rounded-md px-3 text-body font-medium text-rail-muted transition-colors duration-150 hover:bg-rail-ink/8 hover:text-rail-ink"
         [title]="t('shell.inboxTitle')"
       >
-        <svg lucideBell [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
+        <svg lucideIcon="bell" [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
         {{ t('shell.inbox') }}
         @if (inbox.unread(); as n) {
           <span class="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-pen px-1.5 text-micro font-bold text-white tabular" aria-hidden="true">{{ n }}</span>
@@ -89,7 +89,7 @@
     <app-lang-switch tone="rail" />
     @if (auth.platformAdmin()) {
       <a routerLink="/platform" class="btn-icon ml-auto size-8 text-rail-muted hover:bg-rail-ink/10 hover:text-rail-ink" [attr.aria-label]="t('shell.platform')" [title]="t('shell.platform')">
-        <svg lucideBuilding2 [size]="16"></svg>
+        <svg lucideIcon="building-complex" [size]="16"></svg>
       </a>
     }
   </div>
@@ -102,10 +102,10 @@
         <p class="truncate text-xs text-rail-muted">{{ me.role === 'admin' ? t('role.admin') : t('role.member') }}</p>
       </div>
       <button type="button" class="btn-icon size-8 text-rail-muted hover:bg-rail-ink/10 hover:text-rail-ink" [disabled]="pwSending()" (click)="passwordLink()" [attr.aria-label]="t(pwLabel())" [title]="t(pwLabel())">
-        <svg lucideKeyRound [size]="16"></svg>
+        <svg lucideIcon="key-round" [size]="16"></svg>
       </button>
       <button type="button" class="btn-icon size-8 text-rail-muted hover:bg-rail-ink/10 hover:text-rail-ink" (click)="signOut()" [attr.aria-label]="t('shell.signOut')" [title]="t('shell.signOut')">
-        <svg lucideLogOut [size]="16"></svg>
+        <svg lucideIcon="log-out" [size]="16"></svg>
       </button>
     </div>
   }
@@ -130,7 +130,7 @@
       [attr.aria-label]="inbox.unread() ? t('shell.inbox') + ' (' + t('shell.inboxUnread', { n: inbox.unread() }) + ')' : t('shell.inbox')"
       [title]="t('shell.inboxTitle')"
     >
-      <svg lucideBell [size]="20" [strokeWidth]="1.75" aria-hidden="true"></svg>
+      <svg lucideIcon="bell" [size]="20" [strokeWidth]="1.75" aria-hidden="true"></svg>
       @if (inbox.unread(); as n) {
         <span class="absolute top-1.5 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-pen px-1 text-2xs font-bold text-white tabular ring-2 ring-rail" aria-hidden="true">{{ n }}</span>
       }
@@ -158,23 +158,23 @@
             </div>
           </div>
           <button type="button" class="flex h-11 w-full items-center gap-3 px-4 text-sm font-semibold hover:bg-sheet-2" [disabled]="pwSending()" (click)="accountOpen.set(false); passwordLink()">
-            <svg lucideKeyRound [size]="18" [strokeWidth]="1.75"></svg>
+            <svg lucideIcon="key-round" [size]="18" [strokeWidth]="1.75"></svg>
             {{ t(pwLabel()) }}
           </button>
           @if (auth.canSwitch()) {
             <a routerLink="/select-company" class="flex h-11 w-full items-center gap-3 border-t border-rule px-4 text-sm font-semibold hover:bg-sheet-2" (click)="accountOpen.set(false)">
-              <svg lucideChevronsUpDown [size]="18" [strokeWidth]="1.75"></svg>
+              <svg lucideIcon="chevrons-up-down" [size]="18" [strokeWidth]="1.75"></svg>
               {{ t('shell.changeCompany') }}
             </a>
           }
           @if (auth.platformAdmin()) {
             <a routerLink="/platform" class="flex h-11 w-full items-center gap-3 border-t border-rule px-4 text-sm font-semibold hover:bg-sheet-2" (click)="accountOpen.set(false)">
-              <svg lucideBuilding2 [size]="18" [strokeWidth]="1.75"></svg>
+              <svg lucideIcon="building-complex" [size]="18" [strokeWidth]="1.75"></svg>
               {{ t('shell.platform') }}
             </a>
           }
           <button type="button" class="flex h-11 w-full items-center gap-3 border-t border-rule px-4 text-sm font-semibold hover:bg-sheet-2" (click)="accountOpen.set(false); signOut()">
-            <svg lucideLogOut [size]="18" [strokeWidth]="1.75"></svg>
+            <svg lucideIcon="log-out" [size]="18" [strokeWidth]="1.75"></svg>
             {{ t('shell.signOut') }}
           </button>
         </div>
@@ -194,7 +194,7 @@
 >
   @for (item of mobileMain().slice(0, 2); track item.icon) {
     <a [routerLink]="item.path" [class.text-pen]="isActive(item)" [attr.aria-current]="isActive(item) ? 'page' : null" class="relative flex h-16 flex-col items-center justify-center gap-1 text-micro font-semibold text-ink-3" (click)="moreOpen.set(false)">
-      @if (item.icon === 'today') { <svg lucideCalendarDays [size]="20" [strokeWidth]="1.75"></svg> } @else { <svg lucideBookUser [size]="20" [strokeWidth]="1.75"></svg> }
+      @if (item.icon === 'today') { <svg lucideIcon="calendar-days" [size]="20" [strokeWidth]="1.75"></svg> } @else { <svg lucideIcon="book-user" [size]="20" [strokeWidth]="1.75"></svg> }
       {{ t(item.label) }}
       @if (item.icon === 'today' && dueCount() > 0) {
         <span class="absolute top-2 left-[calc(50%+6px)] grid h-4 min-w-4 place-items-center rounded-full px-1 text-2xs font-bold text-white tabular" [class]="hasOverdue() ? 'bg-ribbon' : 'bg-pen'">{{ dueCount() }}</span>
@@ -203,18 +203,18 @@
   }
   <div class="grid place-items-center">
     <button type="button" class="grid size-12 place-items-center rounded-full bg-pen text-white shadow-lift transition-transform duration-150 ease-(--ease-out-quart) active:scale-95" (click)="moreOpen.set(false); ui.openCapture()" [attr.aria-label]="t('shell.newLead')">
-      <svg lucidePlus [size]="22"></svg>
+      <svg lucideIcon="plus" [size]="22"></svg>
     </button>
   </div>
   @if (mobileMain()[2]; as deals) {
     <a [routerLink]="deals.path" [class.text-pen]="isActive(deals)" [attr.aria-current]="isActive(deals) ? 'page' : null" class="flex h-16 flex-col items-center justify-center gap-1 text-micro font-semibold text-ink-3" (click)="moreOpen.set(false)">
-      <svg lucideHandshake [size]="20" [strokeWidth]="1.75"></svg>
+      <svg lucideIcon="handshake" [size]="20" [strokeWidth]="1.75"></svg>
       {{ t(deals.label) }}
     </a>
   }
   <div class="relative">
     <button type="button" class="flex h-16 w-full flex-col items-center justify-center gap-1 text-micro font-semibold" [class]="moreOpen() ? 'text-pen' : 'text-ink-3'" [attr.aria-expanded]="moreOpen()" aria-controls="more-menu" (click)="accountOpen.set(false); moreOpen.set(!moreOpen())">
-      <svg lucideEllipsis [size]="20" [strokeWidth]="1.75"></svg>
+      <svg lucideIcon="ellipsis" [size]="20" [strokeWidth]="1.75"></svg>
       {{ t('nav.more') }}
     </button>
     @if (moreOpen()) {
@@ -223,8 +223,8 @@
           <li>
             <a [routerLink]="item.path" [class.text-pen]="isActive(item)" [attr.aria-current]="isActive(item) ? 'page' : null" class="flex h-11 items-center gap-3 px-4 text-sm font-semibold text-ink" (click)="moreOpen.set(false)">
               @switch (item.icon) {
-                @case ('reports') { <svg lucideChartColumn [size]="18" [strokeWidth]="1.75"></svg> }
-                @default { <svg lucideSettings [size]="18" [strokeWidth]="1.75"></svg> }
+                @case ('reports') { <svg lucideIcon="chart-column" [size]="18" [strokeWidth]="1.75"></svg> }
+                @default { <svg lucideIcon="settings" [size]="18" [strokeWidth]="1.75"></svg> }
               }
               {{ t(item.label) }}
             </a>
@@ -243,7 +243,7 @@
     class="toast fixed inset-x-4 bottom-20 z-50 mx-auto flex max-w-md items-center gap-3 rounded-lg bg-ink py-2.5 pr-2.5 pl-4 text-sm text-white shadow-lift lg:right-6 lg:bottom-6 lg:left-auto lg:mx-0 lg:w-md"
     role="alert"
   >
-    <svg lucideClock [size]="18" class="shrink-0 text-highlight" aria-hidden="true"></svg>
+    <svg lucideIcon="clock" [size]="18" class="shrink-0 text-highlight" aria-hidden="true"></svg>
     <p class="flex-1 font-medium">
       <span class="sr-only">{{ t('idle.warnSr') }}</span>
       <span aria-hidden="true">{{ t('idle.warn', { time: idleLeft() }) }}</span>

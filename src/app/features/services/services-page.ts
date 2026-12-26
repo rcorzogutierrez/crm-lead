@@ -2,7 +2,7 @@ import { Component, Injector, afterNextRender, computed, inject, linkedSignal, s
 import { dealLines } from '../../core/deal-lines';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormField, form, min, required, submit } from '@angular/forms/signals';
-import { LucideHandshake, LucideLayers, LucideLock, LucidePackage, LucidePlus, LucideSearch } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { normalizeText } from '../../core/contacts.service';
 import { CatalogService } from '../../core/catalog.service';
@@ -36,7 +36,7 @@ const UNIT_KEYS: Record<ItemKind, { placeholder: I18nKey; units: I18nKey }> = {
  */
 @Component({
   selector: 'app-services-page',
-  imports: [FormField, NgTemplateOutlet, EmptyState, SectionTabs, LucidePlus, LucideSearch, LucideLock, LucideHandshake, LucidePackage, LucideLayers],
+  imports: [FormField, NgTemplateOutlet, EmptyState, SectionTabs, LucideDynamicIcon],
   templateUrl: './services-page.html',
 })
 export class ServicesPage {
