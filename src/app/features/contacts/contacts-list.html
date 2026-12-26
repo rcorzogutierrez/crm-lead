@@ -12,7 +12,7 @@
     </div>
     <div class="flex flex-wrap gap-2">
       <a routerLink="/contacts/import" class="btn-secondary">
-        <svg lucideUpload [size]="16"></svg>
+        <svg lucideIcon="upload" [size]="16"></svg>
         {{ t('contacts.import') }}
       </a>
       <button type="button" class="btn-primary" (click)="ui.openCapture()">{{ t('shell.newLead') }}</button>
@@ -21,7 +21,7 @@
 
   @if ((toCompleteCount() || toCallCount()) && kind() !== 'to-complete' && kind() !== 'to-call' && kind() !== 'no-answer' && !contacts.loading()) {
     <div class="mt-6 flex flex-wrap items-center gap-3 rounded-lg border border-pen/30 bg-pen-soft px-4 py-3" role="status">
-      <svg lucideListChecks [size]="18" class="shrink-0 text-pen-strong"></svg>
+      <svg lucideIcon="list-checks" [size]="18" class="shrink-0 text-pen-strong"></svg>
       <p class="min-w-60 flex-1 text-sm">
         {{ t('contacts.listBanner', { complete: toCompleteCount(), call: toCallCount() }) }}
       </p>
@@ -40,7 +40,7 @@
 
   <div class="mt-6 flex flex-wrap items-center gap-2">
     <div class="relative w-full sm:w-80">
-      <svg lucideSearch [size]="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3"></svg>
+      <svg lucideIcon="search" [size]="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3"></svg>
       <input
         id="contact-search"
         type="search"
@@ -202,7 +202,7 @@
                     [attr.aria-label]="t('contacts.completeFor', { name: row.c.name })"
                     (click)="$event.stopPropagation()"
                   >
-                    <svg lucideListChecks [size]="14"></svg>
+                    <svg lucideIcon="list-checks" [size]="14"></svg>
                     {{ t('complete.do') }}
                   </a>
                 } @else if (row.c.toCall && !row.c.archived) {
@@ -213,12 +213,12 @@
                     [attr.aria-label]="t('contacts.callFor', { name: row.c.name })"
                     (click)="$event.stopPropagation()"
                   >
-                    <svg lucidePhone [size]="14"></svg>
+                    <svg lucideIcon="phone" [size]="14"></svg>
                     {{ t('call.do') }}
                   </a>
                 } @else {
                   <button type="button" class="btn-ghost btn-sm text-pen" [attr.aria-label]="t('contacts.newDealFor', { name: row.c.name })" (click)="$event.stopPropagation(); ui.openCapture(row.c.id)">
-                    <svg lucidePlus [size]="14"></svg>
+                    <svg lucideIcon="plus" [size]="14"></svg>
                     {{ t('capture.newDeal') }}
                   </button>
                 }
@@ -247,15 +247,15 @@
             </a>
             @if (row.c.toComplete && !row.c.archived) {
               <a class="mr-2 grid size-11 shrink-0 place-items-center rounded-lg text-pen active:bg-pen-soft" routerLink="/contacts/complete" [queryParams]="{ id: row.c.id }" [attr.aria-label]="t('contacts.completeFor', { name: row.c.name })">
-                <svg lucideListChecks [size]="18"></svg>
+                <svg lucideIcon="list-checks" [size]="18"></svg>
               </a>
             } @else if (row.c.toCall && !row.c.archived) {
               <a class="mr-2 grid size-11 shrink-0 place-items-center rounded-lg text-pen active:bg-pen-soft" routerLink="/contacts/call" [queryParams]="{ id: row.c.id }" [attr.aria-label]="t('contacts.callFor', { name: row.c.name })">
-                <svg lucidePhone [size]="18"></svg>
+                <svg lucideIcon="phone" [size]="18"></svg>
               </a>
             } @else {
               <button type="button" class="mr-2 grid size-11 shrink-0 place-items-center rounded-lg text-pen active:bg-pen-soft" [attr.aria-label]="t('contacts.newDealFor', { name: row.c.name })" (click)="ui.openCapture(row.c.id)">
-                <svg lucidePlus [size]="18"></svg>
+                <svg lucideIcon="plus" [size]="18"></svg>
               </button>
             }
           </li>

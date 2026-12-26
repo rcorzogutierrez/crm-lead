@@ -1,7 +1,7 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { FormField, email, form, required, submit } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideArrowRight, LucideBuilding2, LucideChevronRight, LucideCircleCheck, LucideUserPlus } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { Clock } from '../../core/clock.service';
 import { agoLabel, moneyLabel } from '../../core/dates';
 import { AuthService } from '../../core/auth.service';
@@ -32,7 +32,7 @@ export const STEP_TITLES: Record<SetupStep, I18nKey> = {
  */
 @Component({
   selector: 'app-platform-companies',
-  imports: [FormField, RouterLink, EmptyState, LucideArrowRight, LucideBuilding2, LucideChevronRight, LucideCircleCheck, LucideUserPlus],
+  imports: [FormField, RouterLink, EmptyState, LucideDynamicIcon],
   templateUrl: './platform-companies.html',
 })
 export class PlatformCompanies {

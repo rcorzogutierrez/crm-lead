@@ -2,23 +2,7 @@ import { Component, Injector, afterNextRender, computed, effect, inject, input, 
 import { dealServices, dealTitle } from '../../core/deal-lines';
 import { FormField, email, form, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import {
-  LucideArchive,
-  LucideArchiveRestore,
-  LucideArrowLeft,
-  LucideCalendarPlus,
-  LucideCheck,
-  LucideCircleX,
-  LucideListChecks,
-  LucideMail,
-  LucideMapPin,
-  LucideMessageCircle,
-  LucidePhone,
-  LucidePlus,
-  LucideTrash2,
-  LucideTrophy,
-  LucideUsers,
-} from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { CloseDeal } from '../../shared/close-deal';
 import { ActivitiesService } from '../../core/activities.service';
 import { AuthService } from '../../core/auth.service';
@@ -56,28 +40,7 @@ interface HistoryEntry extends Activity {
 /** Ficha del cliente: sus negocios abiertos, lo que ya compró y todo su historial junto. */
 @Component({
   selector: 'app-contact-detail',
-  imports: [CloseDeal, ScheduleForm, LucideCalendarPlus, LucideCircleX, LucideTrophy, ContactPhones, PhoneInput,
-    RouterLink,
-    FormField,
-    ChannelIcon,
-    EmptyState,
-    FollowUpItem,
-    StageBadge,
-    LucideArrowLeft,
-    LucideCheck,
-    LucidePhone,
-    LucideMessageCircle,
-    LucideMail,
-    LucidePlus,
-    LucideTrash2,
-    LucideUsers,
-    LucideArchive,
-    LucideArchiveRestore,
-    LucideListChecks,
-    LucideMapPin,
-    CustomFieldsForm,
-    CustomValuesList,
-  ],
+  imports: [CloseDeal, ScheduleForm, ContactPhones, PhoneInput, RouterLink, FormField, ChannelIcon, EmptyState, FollowUpItem, StageBadge, CustomFieldsForm, CustomValuesList, LucideDynamicIcon],
   templateUrl: './contact-detail.html',
 })
 export class ContactDetail {

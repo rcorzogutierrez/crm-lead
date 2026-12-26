@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideCheck, LucideChevronLeft, LucideChevronRight, LucidePhoneMissed } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { CatalogService } from '../../core/catalog.service';
 import { Clock } from '../../core/clock.service';
@@ -44,7 +44,7 @@ interface HourRow {
 @Component({
   selector: 'app-today',
   providers: [AgendaMover],
-  imports: [RouterLink, FollowUpItem, ScheduleForm, StageBadge, EmptyState, ChannelIcon, AgendaMonth, AgendaWeek, TeamDayTable, LucideCheck, LucideChevronLeft, LucideChevronRight, LucidePhoneMissed],
+  imports: [RouterLink, FollowUpItem, ScheduleForm, StageBadge, EmptyState, ChannelIcon, AgendaMonth, AgendaWeek, TeamDayTable, LucideDynamicIcon],
   templateUrl: './today.html',
 })
 export class Today {

@@ -17,7 +17,7 @@
   <!-- Filtros -->
   <div class="mt-6 flex flex-wrap items-center gap-2">
     <div class="relative w-full sm:w-80">
-      <svg lucideSearch [size]="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3"></svg>
+      <svg lucideIcon="search" [size]="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3"></svg>
       <input
         id="lead-search"
         type="search"
@@ -61,7 +61,7 @@
     </button>
     @if (hasFilters()) {
       <button type="button" class="btn-ghost btn-sm" (click)="clearFilters()">
-        <svg lucideX [size]="14"></svg>
+        <svg lucideIcon="x" [size]="14"></svg>
         {{ t('list.clear') }}
       </button>
     }
@@ -95,11 +95,11 @@
       <table class="w-full text-sm max-md:hidden">
         <thead class="border-b border-rule-strong bg-sheet-2 text-left text-xs font-semibold text-ink-2">
           <tr>
-            <th class="px-4 py-2.5" [attr.aria-sort]="ariaSort('name')"><button type="button" class="sort-btn" (click)="sortBy('name')">{{ t('list.lead') }} @if (sortKey() === 'name') { @if (sortAsc()) {<svg lucideArrowUp [size]="12"></svg>} @else {<svg lucideArrowDown [size]="12"></svg>} }</button></th>
+            <th class="px-4 py-2.5" [attr.aria-sort]="ariaSort('name')"><button type="button" class="sort-btn" (click)="sortBy('name')">{{ t('list.lead') }} @if (sortKey() === 'name') { @if (sortAsc()) {<svg lucideIcon="arrow-up" [size]="12"></svg>} @else {<svg lucideIcon="arrow-down" [size]="12"></svg>} }</button></th>
             <th class="px-3 py-2.5">{{ t('field.stage') }}</th>
-            <th class="px-3 py-2.5" [attr.aria-sort]="ariaSort('next')"><button type="button" class="sort-btn" (click)="sortBy('next')">{{ t('next.title') }} @if (sortKey() === 'next') { @if (sortAsc()) {<svg lucideArrowUp [size]="12"></svg>} @else {<svg lucideArrowDown [size]="12"></svg>} }</button></th>
-            <th class="px-3 py-2.5" [attr.aria-sort]="ariaSort('contact')"><button type="button" class="sort-btn" (click)="sortBy('contact')">{{ t('list.lastContact') }} @if (sortKey() === 'contact') { @if (sortAsc()) {<svg lucideArrowUp [size]="12"></svg>} @else {<svg lucideArrowDown [size]="12"></svg>} }</button></th>
-            <th class="px-3 py-2.5 text-right" [attr.aria-sort]="ariaSort('value')"><button type="button" class="sort-btn ml-auto" (click)="sortBy('value')">{{ t('list.value') }} @if (sortKey() === 'value') { @if (sortAsc()) {<svg lucideArrowUp [size]="12"></svg>} @else {<svg lucideArrowDown [size]="12"></svg>} }</button></th>
+            <th class="px-3 py-2.5" [attr.aria-sort]="ariaSort('next')"><button type="button" class="sort-btn" (click)="sortBy('next')">{{ t('next.title') }} @if (sortKey() === 'next') { @if (sortAsc()) {<svg lucideIcon="arrow-up" [size]="12"></svg>} @else {<svg lucideIcon="arrow-down" [size]="12"></svg>} }</button></th>
+            <th class="px-3 py-2.5" [attr.aria-sort]="ariaSort('contact')"><button type="button" class="sort-btn" (click)="sortBy('contact')">{{ t('list.lastContact') }} @if (sortKey() === 'contact') { @if (sortAsc()) {<svg lucideIcon="arrow-up" [size]="12"></svg>} @else {<svg lucideIcon="arrow-down" [size]="12"></svg>} }</button></th>
+            <th class="px-3 py-2.5 text-right" [attr.aria-sort]="ariaSort('value')"><button type="button" class="sort-btn ml-auto" (click)="sortBy('value')">{{ t('list.value') }} @if (sortKey() === 'value') { @if (sortAsc()) {<svg lucideIcon="arrow-up" [size]="12"></svg>} @else {<svg lucideIcon="arrow-down" [size]="12"></svg>} }</button></th>
             <th class="px-3 py-2.5 max-xl:hidden">{{ t('field.source') }}</th>
             <th class="px-4 py-2.5"><span class="sr-only">{{ t('field.assignee') }}</span></th>
           </tr>

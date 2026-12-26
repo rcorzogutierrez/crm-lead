@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { dealServices } from '../../core/deal-lines';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideArrowDown, LucideArrowUp, LucideSearch, LucideX } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { normalizeText } from '../../core/contacts.service';
 import { CatalogService } from '../../core/catalog.service';
@@ -26,7 +26,7 @@ type SortKey = 'next' | 'name' | 'value' | 'created' | 'contact';
 /** Lista de leads con búsqueda, filtros y orden, sincronizados con la URL. */
 @Component({
   selector: 'app-leads-list',
-  imports: [PhonePipe, RouterLink, SectionTabs, StageBadge, DueChip, Avatar, EmptyState, LucideSearch, LucideX, LucideArrowUp, LucideArrowDown],
+  imports: [PhonePipe, RouterLink, SectionTabs, StageBadge, DueChip, Avatar, EmptyState, LucideDynamicIcon],
   templateUrl: './leads-list.html',
 })
 export class LeadsList {

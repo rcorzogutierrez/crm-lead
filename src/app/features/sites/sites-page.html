@@ -28,7 +28,7 @@
         @for (s of sites.sites(); track s.id) {
           <li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
             <span class="grid size-8 shrink-0 place-items-center rounded-md bg-sheet-2 text-ink-2" aria-hidden="true">
-              <svg lucideGlobe [size]="16"></svg>
+              <svg lucideIcon="globe" [size]="16"></svg>
             </span>
             <div class="min-w-0 flex-1">
               <p class="flex flex-wrap items-center gap-x-1.5 font-semibold" [class.text-ink-2]="!s.active">
@@ -49,7 +49,7 @@
                 }
               </p>
               <p class="mt-0.5 flex min-w-0 items-center gap-1 text-xs" [class.text-ink-2]="s.notifyAssignee || s.notifyEmails.length" [class.text-ink-3]="!s.notifyAssignee && !s.notifyEmails.length">
-                <svg lucideMail [size]="12" class="shrink-0" aria-hidden="true"></svg>
+                <svg lucideIcon="mail" [size]="12" class="shrink-0" aria-hidden="true"></svg>
                 <span class="truncate" [attr.title]="notifyLine(s)">{{ notifyLine(s) }}</span>
               </p>
               @if (assigneeGone(s)) {
@@ -58,7 +58,7 @@
               <!-- Un envío rechazado es un lead que no entró: el formulario del sitio puede haber cambiado -->
               @if (rejected(s); as rej) {
                 <p class="mt-0.5 flex min-w-0 items-start gap-1 text-xs font-medium text-ribbon">
-                  <svg lucideTriangleAlert [size]="12" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
+                  <svg lucideIcon="triangle-alert" [size]="12" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
                   <span>{{ rej }}</span>
                 </p>
               }
@@ -89,7 +89,7 @@
                   [attr.aria-label]="t('sites.notifyOf', { site: s.name })"
                   (click)="openNotify(s)"
                 >
-                  <svg lucideMail [size]="14" aria-hidden="true"></svg>
+                  <svg lucideIcon="mail" [size]="14" aria-hidden="true"></svg>
                   {{ t('sites.notify') }}
                 </button>
                 @if (s.active) {
@@ -171,7 +171,7 @@
     @if (revealed(); as r) {
       <div class="sheet mt-2 p-4" role="group" [attr.aria-label]="t('sites.tokenFor', { site: r.site })">
         <p class="flex items-center gap-2 font-semibold">
-          <svg lucideKeyRound [size]="16" class="shrink-0 text-pen" aria-hidden="true"></svg>
+          <svg lucideIcon="key-round" [size]="16" class="shrink-0 text-pen" aria-hidden="true"></svg>
           {{ t('sites.tokenFor', { site: r.site }) }}
         </p>
         <p class="mt-1 max-w-prose text-sm text-ink-2">{{ t('sites.tokenOnce') }}</p>
@@ -185,7 +185,7 @@
             (focus)="$any($event.target).select()"
           />
           <button type="button" class="btn-primary" (click)="copy()">
-            <svg lucideCopy [size]="16" aria-hidden="true"></svg>
+            <svg lucideIcon="copy" [size]="16" aria-hidden="true"></svg>
             {{ t('sites.copy') }}
           </button>
         </div>

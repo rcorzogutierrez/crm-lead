@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { LucideArrowLeft, LucideChevronsUpDown, LucideLogOut } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { t } from '../../core/i18n/i18n';
 import { isClosed } from '../../core/models';
@@ -17,7 +17,7 @@ import { SectionTab, SectionTabs } from '../../shared/section-tabs';
  */
 @Component({
   selector: 'app-platform-page',
-  imports: [RouterLink, RouterOutlet, LangSwitch, Logo, SectionTabs, LucideArrowLeft, LucideChevronsUpDown, LucideLogOut],
+  imports: [RouterLink, RouterOutlet, LangSwitch, Logo, SectionTabs, LucideDynamicIcon],
   templateUrl: './platform-page.html',
   host: { class: 'block min-h-dvh' },
 })

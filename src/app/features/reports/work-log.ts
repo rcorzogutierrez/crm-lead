@@ -1,16 +1,7 @@
 import { Component, computed, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  LucideBan,
-  LucideCalendarClock,
-  LucideCalendarX,
-  LucideClipboardCheck,
-  LucideDynamicIcon,
-  LucidePhoneMissed,
-  LucideSparkles,
-  LucideStickyNote,
-  LucideThumbsUp,
-} from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { IconName } from '../../shared/icons';
 import { dayDiff, dueLabel, startOfDay, timeLabel } from '../../core/dates';
 import { I18nKey, intlLocale, t } from '../../core/i18n/i18n';
 import { channelLabel } from '../../core/models';
@@ -39,16 +30,16 @@ const KINDS: readonly { id: FilterKind; filter: I18nKey; row: I18nKey }[] = [
 ];
 
 const ICONS = {
-  missed: LucidePhoneMissed,
-  snoozed: LucideCalendarClock,
-  dropped: LucideCalendarX,
-  note: LucideStickyNote,
-  deal: LucideSparkles,
-  interested: LucideThumbsUp,
-  'no-answer': LucidePhoneMissed,
-  discarded: LucideBan,
-  completed: LucideClipboardCheck,
-} as const;
+  missed: 'phone-missed',
+  snoozed: 'calendar-clock',
+  dropped: 'calendar-x',
+  note: 'sticky-note',
+  deal: 'sparkles',
+  interested: 'thumbs-up',
+  'no-answer': 'phone-missed',
+  discarded: 'ban',
+  completed: 'clipboard-check',
+} as const satisfies Record<string, IconName>;
 
 /** Renglones que se muestran antes de "Ver más". */
 const PAGE = 40;

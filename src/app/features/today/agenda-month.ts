@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideCheck } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
 import { addDays, dayDiff } from '../../core/dates';
@@ -18,7 +18,7 @@ import { ChannelIcon } from '../../shared/channel-icon';
  */
 @Component({
   selector: 'app-agenda-month',
-  imports: [RouterLink, ChannelIcon, LucideCheck],
+  imports: [RouterLink, ChannelIcon, LucideDynamicIcon],
   templateUrl: './agenda-month.html',
   providers: [AgendaMover],
 })

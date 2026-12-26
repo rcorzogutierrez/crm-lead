@@ -9,7 +9,7 @@
   }
 
   <a [routerLink]="embedded() ? '/platform/companies' : '/sites'" class="mt-6 inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold text-pen hover:underline">
-    <svg lucideArrowLeft [size]="16" aria-hidden="true"></svg>
+    <svg lucideIcon="arrow-left" [size]="16" aria-hidden="true"></svg>
     {{ t(embedded() ? 'platform.backToCompanies' : 'guide.back') }}
   </a>
 
@@ -160,7 +160,7 @@
     <figcaption class="flex items-center justify-between gap-2 border-b border-rule bg-sheet px-3 py-1">
       <span class="truncate font-mono text-xs text-ink-2">{{ s.file }}</span>
       <button type="button" class="btn-ghost btn-sm shrink-0" (click)="copy(s)" [attr.aria-label]="t('guide.copyFile', { file: s.file })">
-        <svg lucideCopy [size]="14" aria-hidden="true"></svg>
+        <svg lucideIcon="copy" [size]="14" aria-hidden="true"></svg>
         {{ t('sites.copy') }}
       </button>
     </figcaption>

@@ -16,7 +16,7 @@
     <header class="flex items-center justify-between border-b border-rule px-5 py-3.5">
       <h2 id="capture-title" class="date-face text-lg font-bold">{{ fixedContact() ? t('capture.newDeal') : t('shell.newLead') }}</h2>
       <button type="button" class="btn-icon btn-ghost" (click)="requestClose()" [attr.aria-label]="t('common.close')">
-        <svg lucideX [size]="18"></svg>
+        <svg lucideIcon="x" [size]="18"></svg>
       </button>
     </header>
 
@@ -24,7 +24,7 @@
       <!-- Quién -->
       @if (fixedContact(); as c) {
         <div class="flex items-center gap-3 rounded-lg border border-rule bg-paper px-4 py-3">
-          <svg lucideUserRound [size]="18" class="text-ink-2"></svg>
+          <svg lucideIcon="user-round" [size]="18" class="text-ink-2"></svg>
           <p class="min-w-0 flex-1 text-sm">
             {{ t('capture.forContact') }} <strong>{{ c.name }}</strong>
             @if (c.company) { <span class="text-ink-2">&nbsp;· {{ c.company }}</span> }
@@ -78,7 +78,7 @@
                     (mouseenter)="activeIndex.set(i)"
                     (click)="choose(s)"
                   >
-                    <svg lucideUserRound [size]="16" class="shrink-0 text-ink-3"></svg>
+                    <svg lucideIcon="user-round" [size]="16" class="shrink-0 text-ink-3"></svg>
                     <span class="min-w-0 flex-1">
                       <span class="block truncate text-sm font-semibold">{{ s.name }}</span>
                       <span class="block truncate text-xs text-ink-2">{{ s.company || s.email || (s.phone | phone) }}</span>
@@ -104,7 +104,7 @@
                   [class.border-t]="suggestions().length > 0"
                   (click)="chooseNew()"
                 >
-                  <svg lucidePlus [size]="16" class="shrink-0"></svg>
+                  <svg lucideIcon="plus" [size]="16" class="shrink-0"></svg>
                   <span class="min-w-0 flex-1">
                     <span class="block truncate">{{ t('capture.newContact', { name: model().name.trim() }) }}</span>
                     @if (!suggestions().length) {
@@ -142,7 +142,7 @@
         @if (match(); as mc) {
           <div class="rounded-lg border border-pen/30 bg-pen-soft px-4 py-3" role="status">
             <p class="flex gap-2 text-sm">
-              <svg lucideUserRound [size]="18" class="mt-0.5 shrink-0 text-pen-strong"></svg>
+              <svg lucideIcon="user-round" [size]="18" class="mt-0.5 shrink-0 text-pen-strong"></svg>
               <span>
                 {{ t('capture.matchPrefix') }} <strong>{{ mc.name }}</strong>@if (mc.company) { ({{ mc.company }})}.
                 @if (contacts.isCustomer(mc.id)) {
@@ -235,7 +235,7 @@
             [class]="sold() ? 'border-rule-strong bg-sheet text-ink-2 hover:text-ink' : 'border-pen bg-pen-soft text-pen-strong'"
           >
             <input type="radio" name="c-outcome" class="sr-only" value="open" [checked]="!sold()" (change)="outcome.set('open')" />
-            <svg lucideCalendarClock [size]="18" class="shrink-0"></svg>
+            <svg lucideIcon="calendar-clock" [size]="18" class="shrink-0"></svg>
             <span class="min-w-0 leading-tight">
               <span class="block text-sm font-semibold">{{ t('capture.interested') }}</span>
               <span class="block text-xs font-normal">{{ t('capture.interestedHint') }}</span>
@@ -246,7 +246,7 @@
             [class]="sold() ? 'border-ok bg-ok-soft text-ok' : 'border-rule-strong bg-sheet text-ink-2 hover:text-ink'"
           >
             <input type="radio" name="c-outcome" class="sr-only" value="won" [checked]="sold()" (change)="outcome.set('won')" />
-            <svg lucideBadgeCheck [size]="18" class="shrink-0"></svg>
+            <svg lucideIcon="badge-check" [size]="18" class="shrink-0"></svg>
             <span class="min-w-0 leading-tight">
               <span class="block text-sm font-semibold">{{ t('capture.sold') }}</span>
               <span class="block text-xs font-normal">{{ t('capture.soldHint') }}</span>

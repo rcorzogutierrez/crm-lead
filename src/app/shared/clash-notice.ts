@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { LucideCalendarClock } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { timeLabel } from '../core/dates';
 import { FollowUpsService } from '../core/followups.service';
@@ -14,13 +14,13 @@ import { clashOf } from '../core/time-clash';
  */
 @Component({
   selector: 'app-clash-notice',
-  imports: [LucideCalendarClock],
+  imports: [LucideDynamicIcon],
   host: { class: 'block empty:hidden' },
   template: `
     @if (text(); as text) {
       <div class="clash-notice" role="status">
         <p class="flex grow basis-64 items-start gap-2">
-          <svg lucideCalendarClock [size]="15" class="mt-0.5 shrink-0 text-ink-2" aria-hidden="true"></svg>
+          <svg lucideIcon="calendar-clock" [size]="15" class="mt-0.5 shrink-0 text-ink-2" aria-hidden="true"></svg>
           <span>{{ text }}</span>
         </p>
         <div class="flex flex-wrap items-center gap-1.5">

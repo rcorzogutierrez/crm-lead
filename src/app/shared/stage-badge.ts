@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { LucideShieldBan } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { t } from '../core/i18n/i18n';
 import { LostCode, Stage, isSpam, stageMeta } from '../core/models';
 
@@ -9,10 +9,10 @@ import { LostCode, Stage, isSpam, stageMeta } from '../core/models';
  */
 @Component({
   selector: 'app-stage-badge',
-  imports: [LucideShieldBan],
+  imports: [LucideDynamicIcon],
   template: `
     @if (spam()) {
-      <svg lucideShieldBan [size]="12" aria-hidden="true" class="shrink-0"></svg>
+      <svg lucideIcon="shield-ban" [size]="12" aria-hidden="true" class="shrink-0"></svg>
       {{ t('stage.spam') }}
     } @else {
       {{ meta().label }}

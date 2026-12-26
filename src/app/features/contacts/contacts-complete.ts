@@ -1,7 +1,7 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideCheck, LucideCopy, LucideMapPin, LucideTrash2 } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { contactMissing, missingKey, readyToCall } from '../../core/contact-import';
 import { ContactsService } from '../../core/contacts.service';
@@ -25,7 +25,7 @@ import { mapHref } from '../../shared/contact-links';
  */
 @Component({
   selector: 'app-contacts-complete',
-  imports: [PhoneInput, RouterLink, EmptyState, ListTabs, QueueNav, LucideArrowLeft, LucideCheck, LucideCopy, LucideMapPin, LucideTrash2],
+  imports: [PhoneInput, RouterLink, EmptyState, ListTabs, QueueNav, LucideDynamicIcon],
   templateUrl: './contacts-complete.html',
 })
 export class ContactsComplete {

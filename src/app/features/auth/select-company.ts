@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { LucideBuilding2, LucideCheck, LucideChevronRight } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { statusHome } from '../../core/auth.guards';
 import { AuthService, MyTenant } from '../../core/auth.service';
 import { t } from '../../core/i18n/i18n';
@@ -21,7 +21,7 @@ interface Option extends MyTenant {
  */
 @Component({
   selector: 'app-select-company',
-  imports: [RouterLink, LangSwitch, Logo, LucideBuilding2, LucideCheck, LucideChevronRight],
+  imports: [RouterLink, LangSwitch, Logo, LucideDynamicIcon],
   template: `
     <div class="relative flex min-h-dvh items-center justify-center px-6 py-16">
       <app-lang-switch class="absolute top-4 right-4" />
@@ -42,7 +42,7 @@ interface Option extends MyTenant {
                 (click)="enter(c)"
               >
                 <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-sheet-2 text-ink-2" aria-hidden="true">
-                  <svg lucideBuilding2 [size]="18" [strokeWidth]="1.75"></svg>
+                  <svg lucideIcon="building-complex" [size]="18" [strokeWidth]="1.75"></svg>
                 </span>
                 <span class="min-w-0 flex-1">
                   <span class="block truncate font-semibold">{{ c.name }}</span>
@@ -53,9 +53,9 @@ interface Option extends MyTenant {
                   }
                 </span>
                 @if (here) {
-                  <svg lucideCheck [size]="18" class="shrink-0 text-pen" aria-hidden="true"></svg>
+                  <svg lucideIcon="check" [size]="18" class="shrink-0 text-pen" aria-hidden="true"></svg>
                 } @else {
-                  <svg lucideChevronRight [size]="18" class="shrink-0 text-ink-3" aria-hidden="true"></svg>
+                  <svg lucideIcon="chevron-right" [size]="18" class="shrink-0 text-ink-3" aria-hidden="true"></svg>
                 }
               </button>
             </li>

@@ -1,7 +1,7 @@
 <!-- Filtros -->
 <div class="mt-6 flex flex-wrap items-center gap-2">
   <div class="relative w-full sm:w-80">
-    <svg lucideSearch [size]="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3"></svg>
+    <svg lucideIcon="search" [size]="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3"></svg>
     <input
       id="user-search"
       type="search"
@@ -31,7 +31,7 @@
   </select>
   @if (hasFilters()) {
     <button type="button" class="btn-ghost btn-sm" (click)="clearFilters()">
-      <svg lucideX [size]="14"></svg>
+      <svg lucideIcon="x" [size]="14"></svg>
       {{ t('list.clear') }}
     </button>
   }

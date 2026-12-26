@@ -3,24 +3,24 @@
     <!-- Barra de pantalla: no sale al imprimir -->
     <div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
       <a [routerLink]="['/leads', inv.leadId]" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-pen">
-        <svg lucideArrowLeft [size]="16"></svg>
+        <svg lucideIcon="arrow-left" [size]="16"></svg>
         {{ t('invoice.backToDeal') }}
       </a>
       <div class="flex flex-wrap items-center gap-2">
         @if (auth.isAdmin() && inv.status === 'issued' && !voiding()) {
           <button type="button" class="btn-ghost btn-ghost-danger btn-sm" [attr.aria-expanded]="false" (click)="voiding.set(true)">
-            <svg lucideBan [size]="14"></svg>
+            <svg lucideIcon="ban" [size]="14"></svg>
             {{ t('invoice.void') }}
           </button>
         }
         @if (auth.isAdmin() && inv.status === 'void' && !removing()) {
           <button id="inv-delete" type="button" class="btn-ghost btn-ghost-danger btn-sm" [attr.aria-expanded]="false" (click)="askRemove()">
-            <svg lucideTrash2 [size]="14"></svg>
+            <svg lucideIcon="trash" [size]="14"></svg>
             {{ t('invoice.delete') }}
           </button>
         }
         <button type="button" class="btn-primary btn-sm" (click)="print()">
-          <svg lucidePrinter [size]="16"></svg>
+          <svg lucideIcon="printer" [size]="16"></svg>
           {{ t('invoice.print') }}
         </button>
       </div>

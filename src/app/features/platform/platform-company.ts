@@ -1,7 +1,7 @@
 import { Component, Injector, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideBuilding2, LucideCheck, LucideCopy, LucideGlobe, LucideInbox, LucideKeyRound, LucideTriangleAlert } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
 import { agoLabel, fullLabel, moneyLabel } from '../../core/dates';
@@ -33,7 +33,7 @@ interface Revealed {
  */
 @Component({
   selector: 'app-platform-company',
-  imports: [FormField, RouterLink, Avatar, EmptyState, LucideArrowLeft, LucideBuilding2, LucideCheck, LucideCopy, LucideGlobe, LucideInbox, LucideKeyRound, LucideTriangleAlert],
+  imports: [FormField, RouterLink, Avatar, EmptyState, LucideDynamicIcon],
   templateUrl: './platform-company.html',
 })
 export class PlatformCompany {

@@ -1,17 +1,7 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal } from '@angular/core';
 import { I18nKey, t } from '../core/i18n/i18n';
 import { RouterLink } from '@angular/router';
-import {
-  LucideCalendarClock,
-  LucideCheck,
-  LucideInfo,
-  LucideMapPin,
-  LucideMessageCircle,
-  LucidePhone,
-  LucidePhoneMissed,
-  LucideShieldBan,
-  LucideX,
-} from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { Clock } from '../core/clock.service';
 import { dueLabel, dueState, fullLabel, inMinutes, presetDate, stampLabel, timeLabel, toLocalInput } from '../core/dates';
@@ -49,7 +39,7 @@ type SnoozePreset = 'in15m' | 'in1h' | 'in2h' | 'tomorrow' | 'in3' | 'nextWeek';
  */
 @Component({
   selector: 'app-followup-item',
-  imports: [ClashNotice, PhonePipe, SpamConfirm, RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideCheck, LucideInfo, LucideMapPin, LucideCalendarClock, LucidePhone, LucidePhoneMissed, LucideMessageCircle, LucideShieldBan, LucideX],
+  imports: [ClashNotice, PhonePipe, SpamConfirm, RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideDynamicIcon],
   templateUrl: './followup-item.html',
   host: { class: 'block' },
 })

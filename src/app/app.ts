@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { LucideRefreshCw, LucideWifiOff, LucideX } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AppVersionService } from './core/app-version';
 import { t } from './core/i18n/i18n';
 import { IdleService } from './core/idle.service';
@@ -10,7 +10,7 @@ import { UnsavedChanges } from './core/unsaved-changes';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, LucideRefreshCw, LucideWifiOff, LucideX],
+  imports: [RouterOutlet, LucideDynamicIcon],
   template: `
     <router-outlet />
     <div
@@ -22,7 +22,7 @@ import { UnsavedChanges } from './core/unsaved-changes';
            Se queda mientras dure; no se cierra, porque cerrarlo no devuelve la red. -->
       @if (!network.online()) {
         <div class="toast pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-lg bg-ink py-3 pr-4 pl-4 text-sm text-white shadow-lift">
-          <svg lucideWifiOff [size]="18" class="mt-0.5 shrink-0 text-highlight" aria-hidden="true"></svg>
+          <svg lucideIcon="wifi-off" [size]="18" class="mt-0.5 shrink-0 text-highlight" aria-hidden="true"></svg>
           <p class="flex-1">
             <span class="block font-bold">{{ t('network.offlineTitle') }}</span>
             <span class="block text-white/75">{{ t('network.offlineBody') }}</span>
@@ -32,7 +32,7 @@ import { UnsavedChanges } from './core/unsaved-changes';
       <!-- Versión nueva publicada: se queda hasta que se actualiza o se pospone (no compite con el aviso de inactividad) -->
       @if (version.available() && idle.remaining() === null) {
         <div class="toast pointer-events-auto flex w-full max-w-md flex-wrap items-start gap-x-3 gap-y-2 rounded-lg bg-ink py-3 pr-2.5 pl-4 text-sm text-white shadow-lift">
-          <svg lucideRefreshCw [size]="18" class="mt-0.5 shrink-0 text-highlight" aria-hidden="true"></svg>
+          <svg lucideIcon="refresh-cw" [size]="18" class="mt-0.5 shrink-0 text-highlight" aria-hidden="true"></svg>
           <p class="min-w-56 flex-1">
             <span class="block font-bold">{{ t('update.title') }}</span>
             <!-- Con algo a medio escribir, el aviso lo dice (en texto, no solo con color); si no, recargar no pierde nada -->
@@ -69,7 +69,7 @@ import { UnsavedChanges } from './core/unsaved-changes';
             </button>
           }
           <button type="button" class="grid size-7 place-items-center rounded-md text-white/70 hover:bg-white/10 hover:text-white" [attr.aria-label]="t('toast.close')" (click)="toasts.dismiss(toast.id)">
-            <svg lucideX [size]="14"></svg>
+            <svg lucideIcon="x" [size]="14"></svg>
           </button>
         </div>
       }

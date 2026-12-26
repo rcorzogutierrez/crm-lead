@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideCheck } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { LEGAL } from '../../core/legal';
 import { intlLocale, lang, t } from '../../core/i18n/i18n';
 import { LangSwitch } from '../../shared/lang-switch';
@@ -67,7 +67,7 @@ const TABS: readonly SectionTab[] = [
  */
 @Component({
   selector: 'app-legal-page',
-  imports: [RouterLink, LangSwitch, Logo, SectionTabs, LucideCheck, LegalText],
+  imports: [RouterLink, LangSwitch, Logo, SectionTabs, LegalText, LucideDynamicIcon],
   host: { class: 'block min-h-dvh' },
   template: `
     <header
@@ -92,7 +92,7 @@ const TABS: readonly SectionTab[] = [
         <ul class="mt-2.5 grid max-w-prose gap-2 text-body leading-6">
           @for (line of content().summary; track $index) {
             <li class="flex gap-2.5">
-              <svg lucideCheck [size]="16" [strokeWidth]="2.5" class="mt-1 shrink-0 text-ok" aria-hidden="true"></svg>
+              <svg lucideIcon="check" [size]="16" [strokeWidth]="2.5" class="mt-1 shrink-0 text-ok" aria-hidden="true"></svg>
               <span>
                 <app-legal-text [text]="line" />
               </span>

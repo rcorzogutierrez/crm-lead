@@ -1,5 +1,5 @@
 import { Component, ElementRef, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
-import { LucideShieldBan } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { ContactsService } from '../core/contacts.service';
 import { firestoreErrorMessage } from '../core/firestore-utils';
@@ -15,7 +15,7 @@ import { ToastService } from '../core/toast.service';
  */
 @Component({
   selector: 'app-spam-confirm',
-  imports: [LucideShieldBan],
+  imports: [LucideDynamicIcon],
   template: `
     <div
       class="space-y-3 rounded-lg bg-sheet-2 p-3"
@@ -36,7 +36,7 @@ import { ToastService } from '../core/toast.service';
       <div class="flex flex-wrap justify-end gap-2">
         <button type="button" class="btn-ghost btn-sm" [disabled]="busy()" (click)="cancelled.emit()">{{ t('common.cancel') }}</button>
         <button type="button" class="btn-secondary btn-sm" data-confirm [disabled]="busy()" (click)="markSpam()">
-          <svg lucideShieldBan [size]="14" aria-hidden="true"></svg>
+          <svg lucideIcon="shield-ban" [size]="14" aria-hidden="true"></svg>
           {{ busy() ? t('common.saving') : t('fu.spamConfirm') }}
         </button>
       </div>

@@ -1,6 +1,6 @@
 import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { LucideArchive, LucideArchiveRestore, LucideArrowDown, LucideArrowUp, LucideBell, LucideColumns3, LucidePlus } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { CatalogService } from '../../core/catalog.service';
 import {
   FIELD_TYPES,
@@ -43,7 +43,7 @@ const SECTIONS: readonly { target: FieldTarget; title: I18nKey; hint: I18nKey; e
  */
 @Component({
   selector: 'app-fields-page',
-  imports: [NgTemplateOutlet, SectionTabs, FieldTypeIcon, LucidePlus, LucideArrowUp, LucideArrowDown, LucideArchive, LucideArchiveRestore, LucideBell, LucideColumns3],
+  imports: [NgTemplateOutlet, SectionTabs, FieldTypeIcon, LucideDynamicIcon],
   templateUrl: './fields-page.html',
 })
 export class FieldsPage {

@@ -2,21 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, signal } from '@angula
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import {
-  LucideBell,
-  LucideBookUser,
-  LucideBuilding2,
-  LucideCalendarDays,
-  LucideChartColumn,
-  LucideChevronsUpDown,
-  LucideClock,
-  LucideEllipsis,
-  LucideHandshake,
-  LucideKeyRound,
-  LucideLogOut,
-  LucidePlus,
-  LucideSettings,
-} from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { TenantService } from '../../core/tenant.service';
 import { FollowUpsService } from '../../core/followups.service';
@@ -40,27 +26,7 @@ interface NavItem {
 /** Marco de la app: riel pizarra (escritorio) o barra inferior (móvil). */
 @Component({
   selector: 'app-shell',
-  imports: [
-    RouterOutlet,
-    RouterLink,
-    Avatar,
-    CaptureDrawer,
-    Logo,
-    LangSwitch,
-    LucideBell,
-    LucideBookUser,
-    LucideBuilding2,
-    LucideCalendarDays,
-    LucideChartColumn,
-    LucideChevronsUpDown,
-    LucideClock,
-    LucideEllipsis,
-    LucideHandshake,
-    LucideKeyRound,
-    LucideLogOut,
-    LucidePlus,
-    LucideSettings,
-  ],
+  imports: [RouterOutlet, RouterLink, Avatar, CaptureDrawer, Logo, LangSwitch, LucideDynamicIcon],
   templateUrl: './shell.html',
   host: {
     class: 'block min-h-dvh lg:pl-60 print:min-h-0 print:pl-0',

@@ -1,6 +1,6 @@
 <div class="page pt-5 lg:pt-8">
   <a [routerLink]="ui.dealsView()" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-pen">
-    <svg lucideArrowLeft [size]="16"></svg>
+    <svg lucideIcon="arrow-left" [size]="16"></svg>
     {{ t('nav.leads') }}
   </a>
 
@@ -12,7 +12,7 @@
         <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-2">
           @if (title()) {
             <span class="inline-flex max-w-full items-center gap-1.5 rounded-md border border-rule-strong bg-sheet px-2 py-0.5 text-sm font-semibold text-ink">
-              <svg lucidePackage [size]="14" aria-hidden="true" class="shrink-0 text-ink-3"></svg>
+              <svg lucideIcon="package" [size]="14" aria-hidden="true" class="shrink-0 text-ink-3"></svg>
               <span class="break-words">{{ title() }}</span>
             </span>
           }
@@ -24,22 +24,22 @@
       </div>
       <div class="flex flex-wrap gap-2">
         @if (tel()) {
-          <a class="btn-secondary" [href]="tel()"><svg lucidePhone [size]="16"></svg> {{ t('channel.call.verb') }}</a>
+          <a class="btn-secondary" [href]="tel()"><svg lucideIcon="phone" [size]="16"></svg> {{ t('channel.call.verb') }}</a>
         }
         @if (wa()) {
-          <a class="btn-secondary" [href]="wa()" target="_blank" rel="noopener"><svg lucideMessageCircle [size]="16"></svg> WhatsApp</a>
+          <a class="btn-secondary" [href]="wa()" target="_blank" rel="noopener"><svg lucideIcon="message-circle" [size]="16"></svg> WhatsApp</a>
         }
         @if (mail()) {
-          <a class="btn-secondary" [href]="mail()"><svg lucideMail [size]="16"></svg> Email</a>
+          <a class="btn-secondary" [href]="mail()"><svg lucideIcon="mail" [size]="16"></svg> Email</a>
         }
         <!-- Cerrar a la vista, como en los CRM: ganar o perder no se esconde al final de las etapas. -->
         @if (isOpen() && !closing()) {
           <button type="button" class="btn-secondary" (click)="setStage('won')">
-            <svg lucideTrophy [size]="16" aria-hidden="true"></svg>
+            <svg lucideIcon="trophy" [size]="16" aria-hidden="true"></svg>
             {{ t('close.markWon') }}
           </button>
           <button type="button" class="btn-secondary" (click)="setStage('lost')">
-            <svg lucideCircleX [size]="16" aria-hidden="true"></svg>
+            <svg lucideIcon="circle-x" [size]="16" aria-hidden="true"></svg>
             {{ t('detail.markLost') }}
           </button>
         }
@@ -49,7 +49,7 @@
     <!-- Cintillo de spam: que se vea de un vistazo que no es una venta perdida sino basura. -->
     @if (isSpam(lead)) {
       <div class="mt-4 flex items-start gap-3 rounded-lg bg-ink px-4 py-3 text-white">
-        <svg lucideShieldBan [size]="18" aria-hidden="true" class="mt-0.5 shrink-0"></svg>
+        <svg lucideIcon="shield-ban" [size]="18" aria-hidden="true" class="mt-0.5 shrink-0"></svg>
         <div class="min-w-0">
           <p class="font-semibold">
             {{ lead.lostAt ? t('detail.spamBand', { ago: ago(lead.lostAt) }) : t('detail.spamBandNoDate') }}
@@ -93,7 +93,7 @@
 
     @if (locked()) {
       <p id="won-locked" class="mt-2 flex items-center gap-1.5 text-sm text-ink-2">
-        <svg lucideLock [size]="14" aria-hidden="true" class="shrink-0 text-ink-3"></svg>
+        <svg lucideIcon="lock" [size]="14" aria-hidden="true" class="shrink-0 text-ink-3"></svg>
         {{ leadsService.lockMessage(lead) }}
       </p>
     }
@@ -162,7 +162,7 @@
                     aria-controls="spam-box"
                     (click)="toggleSpam()"
                   >
-                    <svg lucideShieldBan [size]="14" aria-hidden="true"></svg>
+                    <svg lucideIcon="shield-ban" [size]="14" aria-hidden="true"></svg>
                     {{ t('fu.spam') }}
                   </button>
                 }
@@ -236,7 +236,7 @@
                     routerLink="/platform/companies"
                     [queryParams]="{ lead: c.lead, tenant: c.tenant, name: c.name, email: c.email, from: c.from }"
                   >
-                    <svg lucideBuilding2 [size]="14" aria-hidden="true"></svg>
+                    <svg lucideIcon="building-complex" [size]="14" aria-hidden="true"></svg>
                     {{ t('access.create') }}
                   </a>
                 </div>
@@ -253,7 +253,7 @@
               @if (pcs.length) {
                 <div class="rounded-lg border border-highlight bg-highlight-soft px-4 py-3" role="alert">
                   <div class="flex gap-2 text-sm">
-                    <svg lucideTriangleAlert [size]="18" class="mt-0.5 shrink-0"></svg>
+                    <svg lucideIcon="triangle-alert" [size]="18" class="mt-0.5 shrink-0"></svg>
                     @if (pcs.length === 1) {
                       <p>{{ t('pricing.changed', { name: pcs[0].name, from: money(pcs[0].from), to: money(pcs[0].to) }) }}</p>
                     } @else {
@@ -453,7 +453,7 @@
                             [title]="t('detail.deleteEntry', { what: activityLabel(a) })"
                             (click)="askRemoveActivity(a)"
                           >
-                            <svg lucideTrash2 [size]="14"></svg>
+                            <svg lucideIcon="trash" [size]="14"></svg>
                           </button>
                         }
                       </div>
@@ -555,7 +555,7 @@
           <div class="mt-6 border-t border-rule pt-4">
             @if (!confirmDelete()) {
               <button type="button" class="btn-ghost btn-ghost-danger btn-sm" (click)="confirmDelete.set(true)">
-                <svg lucideTrash2 [size]="14"></svg>
+                <svg lucideIcon="trash" [size]="14"></svg>
                 {{ t('detail.delete') }}
               </button>
             } @else {

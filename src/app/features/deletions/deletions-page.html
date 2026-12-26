@@ -47,12 +47,12 @@
             <div class="min-w-0 flex-1 border-l border-margin/70 py-3 pr-4 pl-4">
               <p class="flex items-center gap-1.5 text-label font-semibold text-ink-2">
                 @switch (e.kind) {
-                  @case ('contact') { <svg lucideUserRound [size]="14" aria-hidden="true"></svg> }
-                  @case ('lead') { <svg lucideBriefcase [size]="14" aria-hidden="true"></svg> }
-                  @case ('activity') { <svg lucideStickyNote [size]="14" aria-hidden="true"></svg> }
-                  @case ('service') { <svg lucidePackage [size]="14" aria-hidden="true"></svg> }
-                  @case ('member') { <svg lucideUserX [size]="14" aria-hidden="true"></svg> }
-                  @case ('invoice') { <svg lucideReceipt [size]="14" aria-hidden="true"></svg> }
+                  @case ('contact') { <svg lucideIcon="user-round" [size]="14" aria-hidden="true"></svg> }
+                  @case ('lead') { <svg lucideIcon="briefcase" [size]="14" aria-hidden="true"></svg> }
+                  @case ('activity') { <svg lucideIcon="sticky-note" [size]="14" aria-hidden="true"></svg> }
+                  @case ('service') { <svg lucideIcon="package" [size]="14" aria-hidden="true"></svg> }
+                  @case ('member') { <svg lucideIcon="user-x" [size]="14" aria-hidden="true"></svg> }
+                  @case ('invoice') { <svg lucideIcon="receipt" [size]="14" aria-hidden="true"></svg> }
                 }
                 {{ kindLabel(e.kind) }}
                 <span class="font-normal text-ink-3">· {{ t('deletion.by', { name: e.byName || '—' }) }}</span>
@@ -70,7 +70,7 @@
                   <div class="flex items-center justify-between gap-2 border-b border-rule px-3 py-1.5">
                     <span class="truncate text-xs text-ink-3 tabular">{{ t('deletion.ref', { id: e.refId }) }}</span>
                     <button type="button" class="btn-ghost btn-sm -mr-2 h-7 shrink-0" (click)="copy(e)">
-                      <svg lucideCopy [size]="13" aria-hidden="true"></svg>
+                      <svg lucideIcon="copy" [size]="13" aria-hidden="true"></svg>
                       {{ t('deletion.copy') }}
                     </button>
                   </div>

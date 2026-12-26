@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideMapPin, LucideMessageCircle, LucidePhone } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { ContactsService } from '../../core/contacts.service';
 import { agoLabel } from '../../core/dates';
@@ -24,7 +24,7 @@ import { ContactPhones } from '../../shared/contact-phones';
  */
 @Component({
   selector: 'app-contacts-call',
-  imports: [ContactPhones, RouterLink, EmptyState, ListTabs, QueueNav, LucideArrowLeft, LucideMapPin, LucideMessageCircle, LucidePhone],
+  imports: [ContactPhones, RouterLink, EmptyState, ListTabs, QueueNav, LucideDynamicIcon],
   templateUrl: './contacts-call.html',
 })
 export class ContactsCall {

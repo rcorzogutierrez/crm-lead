@@ -1,7 +1,7 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import { FormField, email, form, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { LucideArrowRight, LucideMail, LucideMapPin, LucidePlus } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { ContactsService } from '../core/contacts.service';
 import { firestoreErrorMessage } from '../core/firestore-utils';
 import { t } from '../core/i18n/i18n';
@@ -22,7 +22,7 @@ type Focus = 'name' | 'email' | 'address';
  */
 @Component({
   selector: 'app-deal-client',
-  imports: [FormField, RouterLink, ContactPhones, LucideMail, LucideMapPin, LucidePlus, LucideArrowRight],
+  imports: [FormField, RouterLink, ContactPhones, LucideDynamicIcon],
   template: `
     <div class="flex items-baseline justify-between gap-2">
       <h2 id="client-title" class="section-title">{{ t('client.title') }}</h2>
@@ -70,17 +70,17 @@ type Focus = 'name' | 'email' | 'address';
         }
         <app-contact-phones class="mt-3" [contact]="contact()" idPrefix="lp" />
         <p class="mt-2 flex items-start gap-1.5">
-          <svg lucideMail [size]="16" class="mt-0.5 shrink-0 text-ink-3" aria-hidden="true"></svg>
+          <svg lucideIcon="mail" [size]="16" class="mt-0.5 shrink-0 text-ink-3" aria-hidden="true"></svg>
           @if (contact().email) {
             <a class="min-w-0 break-all hover:text-pen hover:underline" [href]="mail()">{{ contact().email }}</a>
           } @else {
             <button type="button" class="-my-1.5 inline-flex min-h-8 items-center gap-1 font-semibold text-pen hover:underline" (click)="start('email')">
-              <svg lucidePlus [size]="14" aria-hidden="true"></svg>{{ t('client.addEmail') }}
+              <svg lucideIcon="plus" [size]="14" aria-hidden="true"></svg>{{ t('client.addEmail') }}
             </button>
           }
         </p>
         <p class="mt-1.5 flex items-start gap-1.5">
-          <svg lucideMapPin [size]="16" class="mt-0.5 shrink-0 text-ink-3" aria-hidden="true"></svg>
+          <svg lucideIcon="map-pin" [size]="16" class="mt-0.5 shrink-0 text-ink-3" aria-hidden="true"></svg>
           @if (contact().address) {
             <span class="min-w-0 break-words">
               {{ contact().address }}
@@ -88,13 +88,13 @@ type Focus = 'name' | 'email' | 'address';
             </span>
           } @else {
             <button type="button" class="-my-1.5 inline-flex min-h-8 items-center gap-1 font-semibold text-pen hover:underline" (click)="start('address')">
-              <svg lucidePlus [size]="14" aria-hidden="true"></svg>{{ t('client.addAddress') }}
+              <svg lucideIcon="plus" [size]="14" aria-hidden="true"></svg>{{ t('client.addAddress') }}
             </button>
           }
         </p>
         <p class="mt-3 border-t border-rule pt-2.5">
           <a [routerLink]="['/contacts', contact().id]" class="inline-flex min-h-8 items-center gap-1 text-label font-semibold text-pen hover:underline">
-            {{ t('client.open') }} <svg lucideArrowRight [size]="14" aria-hidden="true"></svg>
+            {{ t('client.open') }} <svg lucideIcon="arrow-right" [size]="14" aria-hidden="true"></svg>
           </a>
         </p>
       }

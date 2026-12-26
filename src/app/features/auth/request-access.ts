@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormField, email, form, maxLength, required, submit, validate } from '@angular/forms/signals';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideCircleCheck } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { NgTemplateOutlet } from '@angular/common';
 import { AccessRequestError, sendAccessRequest } from '../../core/access-request';
 import { formatPhone } from '../../core/phone';
@@ -16,7 +16,7 @@ import { I18nKey, lang, t } from '../../core/i18n/i18n';
  */
 @Component({
   selector: 'app-request-access',
-  imports: [FormField, RouterLink, NgTemplateOutlet, PhoneInput, LucideCircleCheck],
+  imports: [FormField, RouterLink, NgTemplateOutlet, PhoneInput, LucideDynamicIcon],
   host: { class: 'grid gap-3.5' },
   template: `
     @if (requestSent(); as who) {
@@ -25,7 +25,7 @@ import { I18nKey, lang, t } from '../../core/i18n/i18n';
         role="status"
       >
         <svg
-          lucideCircleCheck
+          lucideIcon="circle-check"
           [size]="18"
           class="mt-px shrink-0 text-ok"
           aria-hidden="true"

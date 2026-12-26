@@ -2,7 +2,7 @@ import { Component, computed, inject, resource } from '@angular/core';
 import { dealTitle } from '../../core/deal-lines';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideCalendarRange, LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { Clock } from '../../core/clock.service';
 import { addDays, moneyLabel } from '../../core/dates';
 import { FollowUpsService } from '../../core/followups.service';
@@ -35,7 +35,7 @@ const LIST_LIMIT = 15;
  */
 @Component({
   selector: 'app-week-report',
-  imports: [RouterLink, DueChip, ReportRow, RangePicker, ReceivableList, LucideCalendarRange, LucideChevronLeft, LucideChevronRight],
+  imports: [RouterLink, DueChip, ReportRow, RangePicker, ReceivableList, LucideDynamicIcon],
   templateUrl: './week-report.html',
 })
 export class WeekReportView {

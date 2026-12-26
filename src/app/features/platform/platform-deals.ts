@@ -1,7 +1,7 @@
 import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LucideSearch, LucideX } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
 import { agoLabel, moneyLabel } from '../../core/dates';
@@ -24,7 +24,7 @@ const MAX_ROWS = 300;
  */
 @Component({
   selector: 'app-platform-deals',
-  imports: [PhonePipe, DueChip, EmptyState, StageBadge, LucideSearch, LucideX],
+  imports: [PhonePipe, DueChip, EmptyState, StageBadge, LucideDynamicIcon],
   templateUrl: './platform-deals.html',
 })
 export class PlatformDeals {

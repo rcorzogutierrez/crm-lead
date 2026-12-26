@@ -5,7 +5,7 @@ import { Component, ElementRef, Injector, afterNextRender, computed, effect, inj
 import { FormField, email, form, required, submit } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { RouterLink } from '@angular/router';
-import { LucideBadgeCheck, LucideCalendarClock, LucidePlus, LucideUserRound, LucideX } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { CatalogService } from '../../core/catalog.service';
 import { ContactsService } from '../../core/contacts.service';
 import { moneyLabel, qtyLabel, unitPriceLabel } from '../../core/dates';
@@ -65,8 +65,7 @@ function emptyModel(uid: string): CaptureModel {
  */
 @Component({
   selector: 'app-capture-drawer',
-  imports: [PhonePipe, PhoneInput, 
-    CustomFieldsForm,FormField, RouterLink, ChannelPicker, WhenPicker, TierPicker, LinesEditor, LucideX, LucidePlus, LucideUserRound, LucideCalendarClock, LucideBadgeCheck],
+  imports: [PhonePipe, PhoneInput, CustomFieldsForm, FormField, RouterLink, ChannelPicker, WhenPicker, TierPicker, LinesEditor, LucideDynamicIcon],
   templateUrl: './capture-drawer.html',
 })
 export class CaptureDrawer {

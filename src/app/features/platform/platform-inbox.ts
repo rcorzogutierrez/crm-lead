@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideArrowRight, LucideBuilding2, LucideCheck, LucideGlobe, LucideMail } from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
 import { agoLabel, dayDiff, timeLabel } from '../../core/dates';
@@ -27,7 +27,7 @@ import { telHref } from '../../core/phone';
  */
 @Component({
   selector: 'app-platform-inbox',
-  imports: [PhonePipe, EmptyState, StageBadge, RouterLink, LucideArrowRight, LucideBuilding2, LucideCheck, LucideGlobe, LucideMail],
+  imports: [PhonePipe, EmptyState, StageBadge, RouterLink, LucideDynamicIcon],
   templateUrl: './platform-inbox.html',
 })
 export class PlatformInbox {

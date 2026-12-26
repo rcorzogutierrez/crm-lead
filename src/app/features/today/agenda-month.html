@@ -115,7 +115,7 @@
                       (dragend)="onDragEnd()"
                     >
                       @if (it.done) {
-                        <svg lucideCheck [size]="12" class="shrink-0 text-ok"></svg>
+                        <svg lucideIcon="check" [size]="12" class="shrink-0 text-ok"></svg>
                       } @else {
                         <app-channel-icon [type]="it.fu.channel" [size]="12" />
                       }
@@ -146,7 +146,7 @@
                   class="hidden items-center gap-1 text-xs font-medium text-ok tabular sm:flex"
                   aria-hidden="true"
                 >
-                  <svg lucideCheck [size]="13"></svg>{{ d.done }}
+                  <svg lucideIcon="check" [size]="13"></svg>{{ d.done }}
                 </span>
               }
               @if (d.total) {

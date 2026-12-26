@@ -27,7 +27,7 @@
     }
     @if (!showDone() && d.done) {
       <span class="inline-flex items-center gap-0.5 text-xs font-medium text-ok tabular">
-        <svg lucideCheck [size]="13"></svg>{{ d.done }}
+        <svg lucideIcon="check" [size]="13"></svg>{{ d.done }}
       </span>
     }
   </span>
@@ -127,7 +127,7 @@
                     >
                       @if (it.done) {
                         <svg
-                          lucideCheck
+                          lucideIcon="check"
                           [size]="12"
                           class="shrink-0"
                           [class]="it.fu.result ? 'text-ink-3' : 'text-ok'"
@@ -164,7 +164,7 @@
                     [title]="spreadLabel(d, h)"
                     (click)="spread(d, h)"
                   >
-                    <svg lucideAlignVerticalSpaceAround [size]="13" aria-hidden="true"></svg>
+                    <svg lucideIcon="align-vertical-space-around" [size]="13" aria-hidden="true"></svg>
                     {{ t('week.spreadBtn') }}
                   </button>
                 }
@@ -269,7 +269,7 @@
                     "
                   >
                     @if (it.done) {
-                      <svg lucideCheck [size]="14" aria-hidden="true"></svg>
+                      <svg lucideIcon="check" [size]="14" aria-hidden="true"></svg>
                     } @else {
                       <app-channel-icon [type]="it.fu.channel" [size]="14" />
                     }

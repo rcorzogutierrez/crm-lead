@@ -5,7 +5,7 @@
 
   @if (!auth.isAdmin()) {
     <p class="mt-3 flex items-center gap-1.5 text-sm text-ink-2">
-      <svg lucideLock [size]="14" aria-hidden="true" class="shrink-0 text-ink-3"></svg>
+      <svg lucideIcon="lock" [size]="14" aria-hidden="true" class="shrink-0 text-ink-3"></svg>
       {{ t('company.adminOnly') }}
     </p>
   }
@@ -38,7 +38,7 @@
                 @if (auth.isAdmin()) {
                   <div class="flex flex-wrap gap-2">
                     <label class="btn-secondary btn-sm cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-pen" [class.opacity-60]="logoBusy()">
-                      <svg lucideImageUp [size]="16"></svg>
+                      <svg lucideIcon="image-up" [size]="16"></svg>
                       {{ model().logo ? t('company.changeLogo') : t('company.uploadLogo') }}
                       <input
                         type="file"
@@ -51,7 +51,7 @@
                     </label>
                     @if (model().logo) {
                       <button type="button" class="btn-ghost btn-sm" (click)="removeLogo()">
-                        <svg lucideTrash2 [size]="14"></svg>
+                        <svg lucideIcon="trash" [size]="14"></svg>
                         {{ t('company.removeLogo') }}
                       </button>
                     }

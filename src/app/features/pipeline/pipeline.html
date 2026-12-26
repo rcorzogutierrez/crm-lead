@@ -72,7 +72,7 @@
               <div class="flex items-start gap-2">
                 <a [routerLink]="['/leads', lead.id]" class="min-w-0 flex-1 font-semibold leading-snug hover:text-pen hover:underline" draggable="false">{{ title(lead) }}</a>
                 @if (leadsService.locked(lead)) {
-                  <svg lucideLock [size]="13" aria-hidden="true" class="mt-1 shrink-0 text-ink-3"></svg>
+                  <svg lucideIcon="lock" [size]="13" aria-hidden="true" class="mt-1 shrink-0 text-ink-3"></svg>
                 }
                 <app-avatar [name]="members.name(lead.assigneeId)" [photo]="members.byId().get(lead.assigneeId)?.photoURL ?? null" size="sm" />
               </div>
