@@ -355,6 +355,15 @@ describe('Contactos (todo el equipo)', () => {
     await assertSucceeds(deleteDoc(doc(fs, 'contacts/c1')));
   });
 
+  it('una acción y su entrada del historial dicen con quién (otra persona del contacto)', async () => {
+    await assertSucceeds(updateDoc(doc(db(LUIS), 'followups/f-luis'), { personId: 'p1', personName: 'Julio' }));
+    await assertFails(updateDoc(doc(db(LUIS), 'followups/f-luis'), { personName: 'x'.repeat(201) }));
+    await assertFails(updateDoc(doc(db(LUIS), 'followups/f-luis'), { personId: 7 }));
+    const entry = { type: 'call', body: 'Habló con Julio', createdBy: LUIS, createdAt: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(db(LUIS), 'leads/luis-1/activities/con-julio'), { ...entry, personName: 'Julio' }));
+    await assertFails(setDoc(doc(db(LUIS), 'leads/luis-1/activities/con-julio-2'), { ...entry, personName: 'x'.repeat(201) }));
+  });
+
   it('un vendedor no borra el historial ni los follow-ups de otro', async () => {
     await assertFails(deleteDoc(doc(db(LUIS), 'leads/pedro-1/activities/a1')));
     await assertFails(deleteDoc(doc(db(LUIS), 'followups/f-pedro')));

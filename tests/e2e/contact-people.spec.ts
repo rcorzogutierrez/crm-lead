@@ -88,6 +88,28 @@ test('personas del negocio: pasar un teléfono a persona, añadir otra y cambiar
   await expect(people.getByText('Joaquin', { exact: true })).toBeVisible();
   await shot(page, 'people-primary');
 
+  // Una acción con Ana: la fila lo dice y Llamar marca su número.
+  const next = page.locator('section[aria-labelledby="next-title"]');
+  await next.getByRole('button', { name: text('detail.addAnother') }).click();
+  await next.getByRole('radiogroup', { name: text('people.with') }).getByRole('radio', { name: 'Ana' }).click();
+  await next.getByRole('button', { name: text('common.schedule') }).click();
+  await expect(page.getByText(text('next.scheduled'))).toBeVisible();
+  const row = next.locator('app-followup-item').filter({ hasText: text('people.withName', { name: 'Ana' }) });
+  await expect(row).toHaveCount(1);
+  await expect(row.getByRole('link', { name: text('fu.callName', { name: 'Ana' }) })).toHaveAttribute('href', 'tel:+13055551234');
+  await shot(page, 'people-action-with');
+
+  // «Hecho» pregunta con quién se habló (empieza en Ana) y el historial lo apunta.
+  await row.getByRole('button', { name: text('fu.doneBtn') }).click();
+  const who = next.getByRole('radiogroup', { name: text('people.withWho') });
+  await expect(who.getByRole('radio', { name: 'Ana' })).toHaveAttribute('aria-checked', 'true');
+  await next.getByRole('radio', { name: text('fu.nextNone') }).click();
+  await next.getByLabel(text('fu.whatHappened')).fill('Pide precios para enero');
+  await shot(page, 'people-done-with');
+  await next.getByRole('button', { name: text('common.save') }).click();
+  await expect(page.getByText(`${text('channel.call')} ${text('people.withName', { name: 'Ana' })}`).first()).toBeVisible();
+  await shot(page, 'people-history-with');
+
   // En la ficha del contacto están las mismas personas, y buscarlas encuentra el negocio.
   await client.getByRole('link', { name: text('client.open') }).click();
   await expect(page.getByRole('list', { name: text('people.title', { business }) }).getByText('Ana', { exact: true })).toBeVisible();

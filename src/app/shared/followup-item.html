@@ -22,9 +22,12 @@
       <span class="tabular font-semibold" [class.text-ribbon]="state() === 'overdue'">{{ when() }}</span>
       @if (showLead()) {
         · {{ channelName() }}
-        @if (callTel()) {
-          · <a [href]="callTel()" class="tabular font-semibold whitespace-nowrap text-ink hover:text-pen hover:underline" [title]="t('channel.call.verb')">{{ callPhone() | phone }}</a>
-        }
+      }
+      @if (fu().personName) {
+        · <span class="font-semibold text-ink">{{ t('people.withName', { name: fu().personName! }) }}</span>
+      }
+      @if (showLead() && callTel()) {
+        · <a [href]="callTel()" class="tabular font-semibold whitespace-nowrap text-ink hover:text-pen hover:underline" [title]="t('channel.call.verb')">{{ callPhone() | phone }}</a>
       }
       @if (fu().note) {
         · {{ fu().note }}
@@ -82,12 +85,12 @@
       <app-avatar class="mr-1" [name]="members.name(fu().assigneeId)" [photo]="members.byId().get(fu().assigneeId)?.photoURL ?? null" size="sm" />
     }
     @if (tel() && (fu().channel === 'call' || fu().channel === 'meeting')) {
-      <a class="btn-icon btn-ghost size-8 max-sm:size-12 max-sm:text-pen" [href]="tel()" [attr.aria-label]="t('fu.callName', { name: fu().leadName })" [title]="t('channel.call.verb')">
+      <a class="btn-icon btn-ghost size-8 max-sm:size-12 max-sm:text-pen" [href]="tel()" [attr.aria-label]="t('fu.callName', { name: callee() })" [title]="t('channel.call.verb')">
         <svg lucideIcon="phone" [size]="16"></svg>
       </a>
     }
     @if (wa() && fu().channel === 'whatsapp') {
-      <a class="btn-icon btn-ghost size-8 max-sm:size-12 max-sm:text-pen" [href]="wa()" target="_blank" rel="noopener" [attr.aria-label]="t('fu.waName', { name: fu().leadName })" title="WhatsApp">
+      <a class="btn-icon btn-ghost size-8 max-sm:size-12 max-sm:text-pen" [href]="wa()" target="_blank" rel="noopener" [attr.aria-label]="t('fu.waName', { name: callee() })" title="WhatsApp">
         <svg lucideIcon="message-circle" [size]="16"></svg>
       </a>
     }
@@ -394,6 +397,7 @@
       <p class="field-label" [id]="'done-how-' + fu().id">{{ t('fu.doneHow') }}</p>
       <app-channel-picker [value]="doneChannel()" (valueChange)="setDoneChannel($event)" [only]="doneChannels()" [labelledBy]="'done-how-' + fu().id" />
     </div>
+    <app-person-picker [contact]="contact()" [(value)]="donePerson" [idPrefix]="'done-who-' + fu().id" [label]="t('people.withWho')" />
     <div>
       <label class="field-label" [attr.for]="'outcome-' + fu().id">{{ t('fu.whatHappened') }}</label>
       <textarea

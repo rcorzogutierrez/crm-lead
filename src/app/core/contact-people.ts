@@ -160,3 +160,30 @@ export function mapPeople(raw: unknown): Person[] {
 export function peopleText(people: Person[]): string {
   return people.map((p) => `${p.name} ${p.role} ${p.email}`).join(' ');
 }
+
+/** Con quién es una acción: la persona principal (`id` vacío) o una de las demás. */
+export interface PersonRef {
+  id: string;
+  name: string;
+  phone: string;
+}
+
+/** Las personas a elegir en «Con»: la principal primero. */
+export function personOptions(c: Pick<PeopleSet, 'name' | 'phone' | 'people'>): PersonRef[] {
+  return [{ id: '', name: c.name, phone: c.phone }, ...c.people.map((p) => ({ id: p.id, name: p.name, phone: p.phone }))];
+}
+
+/**
+ * La persona de una acción. Sin `personId`, o si esa persona ya no está (se quitó o pasó a
+ * principal), es la principal. Su teléfono es el que marca Llamar; sin número, el principal.
+ */
+export function personFor(c: Pick<PeopleSet, 'name' | 'phone' | 'people'> | null | undefined, personId: string | undefined): PersonRef | null {
+  if (!c) return null;
+  const p = personId ? c.people.find((x) => x.id === personId) : undefined;
+  return p ? { id: p.id, name: p.name, phone: p.phone || c.phone } : { id: '', name: c.name, phone: c.phone };
+}
+
+/** Lo que se guarda en un follow-up o una actividad: nada si es la principal (como antes). */
+export function personFields(p: Pick<PersonRef, 'id' | 'name'> | null | undefined): { personId: string; personName: string } | Record<string, never> {
+  return p?.id ? { personId: p.id, personName: p.name.slice(0, 200) } : {};
+}

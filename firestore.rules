@@ -619,7 +619,8 @@ service cloud.firestore {
             && canSeeLeadAfter(leadId)
             && request.resource.data.createdBy == request.auth.uid
             && request.resource.data.type in activityTypes()
-            && isString(request.resource.data.body, 5000);
+            && isString(request.resource.data.body, 5000)
+            && isString(request.resource.data.get('personName', ''), 200);
           allow update: if isMember() && canSeeLead(leadId)
             && resource.data.createdBy == request.auth.uid
             && request.resource.data.createdBy == resource.data.createdBy
@@ -641,6 +642,11 @@ service cloud.firestore {
         return ['call', 'whatsapp', 'email', 'meeting', 'task'];
       }
 
+      // Con quién es la acción, si no es la persona principal del contacto (id y nombre copiado).
+      function withPerson(d) {
+        return isString(d.get('personId', ''), 40) && isString(d.get('personName', ''), 200);
+      }
+
       match /followups/{followUpId} {
         // Las consultas de un vendedor deben filtrar por assigneeId == su uid.
         allow read: if isAdmin() || (isMember() && isMine(resource.data));
@@ -652,7 +658,8 @@ service cloud.firestore {
           && request.resource.data.status == 'pending'
           && request.resource.data.dueAt is timestamp
           && request.resource.data.channel in followUpChannels()
-          && isString(request.resource.data.note, 1000);
+          && isString(request.resource.data.note, 1000)
+          && withPerson(request.resource.data);
         // Al editar se revisa lo mismo que al crear (fecha, canal, tamaños).
         allow update: if isMember()
           && (adminRole() || (isMine(resource.data) && isMine(request.resource.data)))
@@ -661,6 +668,7 @@ service cloud.firestore {
           && request.resource.data.channel in followUpChannels()
           && isString(request.resource.data.note, 1000)
           && isString(request.resource.data.get('outcome', ''), 5000)
+          && withPerson(request.resource.data)
           && request.resource.data.leadId == resource.data.leadId
           && request.resource.data.createdBy == resource.data.createdBy;
         allow delete: if isAdmin() || (isMember() && isMine(resource.data));

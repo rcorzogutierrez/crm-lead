@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PeopleSet, addPerson, editPerson, looksLikeName, makePrimaryPerson, mapPeople, peopleText, personFromPhone, removePerson } from './contact-people';
+import { PeopleSet, addPerson, editPerson, looksLikeName, makePrimaryPerson, mapPeople, peopleText, personFields, personFor, personFromPhone, personOptions, removePerson } from './contact-people';
 import { allPhones, hasPhone } from './contact-phones';
 
 const joaquin: PeopleSet = {
@@ -118,5 +118,27 @@ describe('mapPeople', () => {
   it('descarta lo que no tiene forma de persona', () => {
     expect(mapPeople([{ id: 'a', name: 'Ana', phone: 3 }, { name: 'sin id' }, null, 'x'])).toEqual([{ id: 'a', name: 'Ana', role: '', phone: '', email: '' }]);
     expect(mapPeople(undefined)).toEqual([]);
+  });
+});
+
+describe('con quién es una acción', () => {
+  const c = { name: 'Joaquin', phone: '+13056914981', people: [{ id: 'a1', name: 'Ana', role: '', phone: '+13055551234', email: '' }, { id: 'b2', name: 'Beto', role: '', phone: '', email: '' }] };
+
+  it('personOptions: la principal primero, con id vacío', () => {
+    expect(personOptions(c).map((p) => [p.id, p.name])).toEqual([['', 'Joaquin'], ['a1', 'Ana'], ['b2', 'Beto']]);
+  });
+
+  it('personFor: la persona y su número; sin número, el principal; si ya no está, la principal', () => {
+    expect(personFor(c, 'a1')).toEqual({ id: 'a1', name: 'Ana', phone: '+13055551234' });
+    expect(personFor(c, 'b2')).toEqual({ id: 'b2', name: 'Beto', phone: '+13056914981' });
+    expect(personFor(c, 'gone')).toEqual({ id: '', name: 'Joaquin', phone: '+13056914981' });
+    expect(personFor(c, undefined)?.id).toBe('');
+    expect(personFor(null, 'a1')).toBeNull();
+  });
+
+  it('personFields: nada para la principal', () => {
+    expect(personFields({ id: '', name: 'Joaquin' })).toEqual({});
+    expect(personFields(null)).toEqual({});
+    expect(personFields({ id: 'a1', name: 'Ana' })).toEqual({ personId: 'a1', personName: 'Ana' });
   });
 });
