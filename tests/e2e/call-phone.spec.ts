@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { es } from '../../src/app/core/i18n/es';
 import { ADMIN, SERVICE } from './seed';
+import { testPhone } from './phones';
 
 type EmulatorWindow = Window & {
   __emulatorSignIn: (email: string, name: string) => Promise<unknown>;
@@ -20,6 +21,7 @@ if (process.env['MOBILE']) test.use({ viewport: { width: 390, height: 844 } });
 // En Hoy, una llamada enseña el número del cliente en la fila (como el teléfono junto a la tarea de llamada
 // en los CRM): se marca sin abrir «Ver detalles». Las demás acciones no lo repiten.
 test('una llamada en Hoy muestra el número para marcarlo', async ({ page }) => {
+  const phone = testPhone();
   const contact = `Número E2E ${Date.now()}`;
 
   await page.addInitScript(() => localStorage.setItem('crm-lead.lang', 'es'));
@@ -39,7 +41,7 @@ test('una llamada en Hoy muestra el número para marcarlo', async ({ page }) => 
   const drawer = page.getByRole('dialog', { name: text('shell.newLead') });
   await drawer.getByRole('combobox', { name: text('capture.who') }).fill(contact);
   await drawer.getByRole('option', { name: text('capture.newContact', { name: contact }) }).click();
-  await drawer.getByLabel(text('field.phoneWa')).fill('3055550188');
+  await drawer.getByLabel(text('field.phoneWa')).fill(phone.digits);
   await drawer.getByLabel(text('field.service'), { exact: true }).selectOption(SERVICE.id);
   await drawer.getByRole('button', { name: text('capture.saveOpen') }).click();
   await expect(page).toHaveURL(/\/leads\/[^/]+$/);
@@ -51,9 +53,9 @@ test('una llamada en Hoy muestra el número para marcarlo', async ({ page }) => 
   });
   await page.goto(`/today?date=${tomorrow}`);
   const row = page.locator('app-followup-item').filter({ hasText: contact });
-  const number = row.getByRole('link', { name: '(305) 555-0188' });
+  const number = row.getByRole('link', { name: phone.display });
   await expect(number).toBeVisible();
-  await expect(number).toHaveAttribute('href', 'tel:+13055550188');
+  await expect(number).toHaveAttribute('href', `tel:${phone.e164}`);
   await shot(page, 'today-call');
 
   // Pasada a WhatsApp, la fila ya no enseña el número.

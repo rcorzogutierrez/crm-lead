@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { es } from '../../src/app/core/i18n/es';
 import { ADMIN, SERVICE } from './seed';
+import { testPhone } from './phones';
 
 // Hecho dice cómo se hizo de verdad: una acción agendada como WhatsApp que acabó en llamada
 // queda en el historial como Llamada (como el tipo de actividad al completar una tarea en los CRM).
@@ -19,6 +20,7 @@ const shot = async (page: import('@playwright/test').Page, name: string) => {
 if (process.env['MOBILE']) test.use({ viewport: { width: 390, height: 844 } });
 
 test('Hecho guarda el canal con el que se hizo, no el agendado', async ({ page }) => {
+  const phone = testPhone();
   const contact = `Canal E2E ${Date.now()}`;
 
   await page.addInitScript(() => localStorage.setItem('crm-lead.lang', 'es'));
@@ -31,7 +33,7 @@ test('Hecho guarda el canal con el que se hizo, no el agendado', async ({ page }
   const drawer = page.getByRole('dialog', { name: text('shell.newLead') });
   await drawer.getByRole('combobox', { name: text('capture.who') }).fill(contact);
   await drawer.getByRole('option', { name: text('capture.newContact', { name: contact }) }).click();
-  await drawer.getByLabel(text('field.phoneWa')).fill('3055550163');
+  await drawer.getByLabel(text('field.phoneWa')).fill(phone.digits);
   await drawer.getByLabel(text('field.service'), { exact: true }).selectOption(SERVICE.id);
   await drawer.getByRole('button', { name: text('capture.saveOpen') }).click();
   await expect(page).toHaveURL(/\/leads\/[^/]+$/);

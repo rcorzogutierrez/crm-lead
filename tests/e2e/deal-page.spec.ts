@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { es } from '../../src/app/core/i18n/es';
 import { ADMIN, SERVICE } from './seed';
+import { testPhone } from './phones';
 
 // La ficha del negocio que no confunde: el título es el cliente, la llamada pendiente pasa a visita
 // sin marcar nada como hecho, y el email del cliente se añade ahí mismo.
@@ -18,6 +19,7 @@ const shot = async (page: import('@playwright/test').Page, name: string) => {
 if (process.env['MOBILE']) test.use({ viewport: { width: 390, height: 844 } });
 
 test('ficha del negocio: cliente arriba, cambiar la acción y editar al cliente', async ({ page }) => {
+  const phone = testPhone();
   const contact = `Mercado E2E ${Date.now()}`;
 
   await page.addInitScript(() => localStorage.setItem('crm-lead.lang', 'es'));
@@ -30,7 +32,7 @@ test('ficha del negocio: cliente arriba, cambiar la acción y editar al cliente'
   const drawer = page.getByRole('dialog', { name: text('shell.newLead') });
   await drawer.getByRole('combobox', { name: text('capture.who') }).fill(contact);
   await drawer.getByRole('option', { name: text('capture.newContact', { name: contact }) }).click();
-  await drawer.getByLabel(text('field.phoneWa')).fill('3055550193');
+  await drawer.getByLabel(text('field.phoneWa')).fill(phone.digits);
   await drawer.getByLabel(text('field.service'), { exact: true }).selectOption(SERVICE.id);
   await drawer.getByRole('button', { name: text('capture.saveOpen') }).click();
   await expect(page).toHaveURL(/\/leads\/[^/]+$/);
