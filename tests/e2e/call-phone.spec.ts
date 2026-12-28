@@ -39,7 +39,7 @@ test('una llamada en Hoy muestra el número para marcarlo', async ({ page }) => 
   const drawer = page.getByRole('dialog', { name: text('shell.newLead') });
   await drawer.getByRole('combobox', { name: text('capture.who') }).fill(contact);
   await drawer.getByRole('option', { name: text('capture.newContact', { name: contact }) }).click();
-  await drawer.getByLabel(text('field.phoneWa')).fill('3055589114');
+  await drawer.getByLabel(text('field.phoneWa')).fill('3055550188');
   await drawer.getByLabel(text('field.service'), { exact: true }).selectOption(SERVICE.id);
   await drawer.getByRole('button', { name: text('capture.saveOpen') }).click();
   await expect(page).toHaveURL(/\/leads\/[^/]+$/);
@@ -51,9 +51,9 @@ test('una llamada en Hoy muestra el número para marcarlo', async ({ page }) => 
   });
   await page.goto(`/today?date=${tomorrow}`);
   const row = page.locator('app-followup-item').filter({ hasText: contact });
-  const number = row.getByRole('link', { name: '(305) 558-9114' });
+  const number = row.getByRole('link', { name: '(305) 555-0188' });
   await expect(number).toBeVisible();
-  await expect(number).toHaveAttribute('href', 'tel:+13055589114');
+  await expect(number).toHaveAttribute('href', 'tel:+13055550188');
   await shot(page, 'today-call');
 
   // Pasada a WhatsApp, la fila ya no enseña el número.
