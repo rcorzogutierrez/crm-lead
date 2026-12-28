@@ -549,7 +549,7 @@ export class LeadDetail {
   }
 
   protected activityLabel(a: Activity): string {
-    return activityLabel(a.type);
+    return a.personName ? `${activityLabel(a.type)} ${t('people.withName', { name: a.personName })}` : activityLabel(a.type);
   }
   /** Los cambios de etapa se muestran en el idioma actual, no en el que se guardaron. */
   protected activityBody(a: Activity): string {

@@ -25,6 +25,8 @@ import { ClashNotice } from './clash-notice';
 import { clashesAt } from '../core/time-clash';
 import { UnsavedChanges } from '../core/unsaved-changes';
 import { PhonePipe } from './phone-pipe';
+import { PersonPicker } from './person-picker';
+import { personFor } from '../core/contact-people';
 import { SpamConfirm } from './spam-confirm';
 
 /** Cómo sigue tras «Hecho»: otra acción, nada por ahora, o no le interesa (cierra el negocio). */
@@ -39,7 +41,7 @@ type SnoozePreset = 'in15m' | 'in1h' | 'in2h' | 'tomorrow' | 'in3' | 'nextWeek';
  */
 @Component({
   selector: 'app-followup-item',
-  imports: [ClashNotice, PhonePipe, SpamConfirm, RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideDynamicIcon],
+  imports: [ClashNotice, PhonePipe, SpamConfirm, RouterLink, Avatar, ChannelIcon, ChannelPicker, WhenPicker, LucideDynamicIcon, PersonPicker],
   templateUrl: './followup-item.html',
   host: { class: 'block' },
 })
@@ -139,8 +141,16 @@ export class FollowUpItem {
   /** Un negocio abierto que entró por la web se puede cerrar como spam desde la agenda. */
   protected readonly canSpam = computed(() => !!this.web() && !!this.lead() && !isClosed(this.lead()!.stage));
   protected readonly mail = computed(() => (this.lead()?.email ? `mailto:${this.lead()!.email}` : ''));
-  protected readonly tel = computed(() => telHref(this.lead()?.phone ?? ''));
-  protected readonly wa = computed(() => whatsappHref(this.lead()?.phone ?? ''));
+  /** El contacto del negocio y la persona con quien es la acción (Llamar marca su número). */
+  protected readonly contact = computed(() => (this.lead()?.contactId ? this.contacts.byId().get(this.lead()!.contactId!) : undefined));
+  protected readonly person = computed(() => personFor(this.contact(), this.fu().personId));
+  /** El número que marca Llamar (y que se ve en la fila): el de la persona de la acción, o el del negocio. */
+  protected readonly dialPhone = computed(() => (this.fu().personId && this.person()?.id ? this.person()!.phone : this.lead()?.phone ?? ''));
+  protected readonly callee = computed(() => (this.fu().personId && this.person()?.id ? this.person()!.name : this.fu().leadName));
+  protected readonly tel = computed(() => telHref(this.dialPhone()));
+  protected readonly wa = computed(() => whatsappHref(this.dialPhone()));
+  /** Con quién se habló, al marcar «Hecho» (vacío = la persona principal). */
+  protected readonly donePerson = signal('');
   /** La dirección vive en el contacto (el negocio no guarda copia). */
   protected readonly address = computed(() => {
     const id = this.lead()?.contactId;
@@ -200,6 +210,7 @@ export class FollowUpItem {
     if (mode === 'complete') {
       this.outcome.set('');
       this.doneChannel.set(this.fu().channel);
+      this.donePerson.set(this.person()?.id ?? '');
       this.nextChannel.set(this.fu().channel);
       this.nextChannelTouched = false;
       this.nextAt.set(presetDate('in3', this.clock.now()));
@@ -239,6 +250,7 @@ export class FollowUpItem {
           ? { dueAt: this.nextAt(), channel: this.nextChannel(), note: this.nextNote() }
           : null,
         stage: this.lead()?.stage,
+        ...(this.contact() ? { person: personFor(this.contact(), this.donePerson()) } : {}),
       });
       const done = this.scheduleNext() ? t('fu.doneNext', { name: this.fu().leadName }) : t('fu.done');
       this.toast.show(advanced ? `${done} ${t('fu.nowContacted')}` : done);

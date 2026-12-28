@@ -18,6 +18,7 @@ function mapActivity(id: string, d: DocumentData): Activity {
     from: d['from'],
     to: d['to'],
     ...(d['result'] ? { result: d['result'] } : {}),
+    ...(typeof d['personName'] === 'string' && d['personName'] ? { personName: d['personName'] } : {}),
   };
 }
 

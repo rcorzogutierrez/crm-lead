@@ -22,6 +22,7 @@ import { toDate } from './firestore-utils';
 import { ActivityType, AgendaAction, AgendaEntry, CallResult, ContactChannel, FollowUp, Lead, Stage } from './models';
 import { advancesOnContact, firstContactActivity } from './first-contact';
 import { teamQuery } from './team-query';
+import { PersonRef, personFields } from './contact-people';
 
 function mapFollowUp(id: string, d: DocumentData): FollowUp {
   return {
@@ -39,6 +40,7 @@ function mapFollowUp(id: string, d: DocumentData): FollowUp {
     outcome: d['outcome'] ?? '',
     result: d['result'] === 'no-answer' || d['result'] === 'voicemail' ? d['result'] : undefined,
     attempt: typeof d['attempt'] === 'number' ? d['attempt'] : 0,
+    ...(typeof d['personId'] === 'string' && d['personId'] ? { personId: d['personId'], personName: d['personName'] ?? '' } : {}),
   };
 }
 
@@ -63,6 +65,8 @@ export interface CompleteInput {
   outcome: string;
   /** Siguiente follow-up, si se programa en el mismo paso. */
   next?: { dueAt: Date; channel: ContactChannel; note: string } | null;
+  /** Con quién se habló (y con quién es la siguiente); sin él, lo que ya tenía el follow-up. */
+  person?: Pick<PersonRef, 'id' | 'name'> | null;
   /** Canal real del contacto, si no fue el previsto (se registró una llamada en vez del WhatsApp agendado). */
   channel?: ContactChannel;
   /** Etapa actual del negocio: si está en «Nuevo» y se habló con el cliente, pasa a «Contactado». */
@@ -175,7 +179,7 @@ export class FollowUpsService {
   /** Programa un follow-up y actualiza la próxima fecha del lead. */
   async schedule(
     lead: Pick<Lead, 'id' | 'name' | 'company' | 'assigneeId'>,
-    dueAt: Date, channel: ContactChannel, note: string): Promise<void> {
+    dueAt: Date, channel: ContactChannel, note: string, person?: Pick<PersonRef, 'id' | 'name'> | null): Promise<void> {
     const batch = writeBatch(this.db);
     batch.set(doc(this.tenant.col('followups')), {
       leadId: lead.id,
@@ -185,6 +189,7 @@ export class FollowUpsService {
       dueAt: Timestamp.fromDate(dueAt),
       channel,
       note: note.trim(),
+      ...personFields(person),
       status: 'pending',
       createdBy: this.auth.uid(),
       createdAt: serverTimestamp(),
@@ -215,7 +220,8 @@ export class FollowUpsService {
   async complete(fu: FollowUp, input: CompleteInput): Promise<boolean> {
     const uid = this.auth.uid();
     const batch = writeBatch(this.db);
-    this.markDone(batch, fu, input.outcome, input.channel);
+    const person = input.person === undefined ? this.personOf(fu) : input.person;
+    this.markDone(batch, fu, input.outcome, input.channel, person);
 
     let next = this.nextDate(fu.leadId, null, fu.id);
     if (input.next) {
@@ -227,6 +233,7 @@ export class FollowUpsService {
         dueAt: Timestamp.fromDate(input.next.dueAt),
         channel: input.next.channel,
         note: input.next.note.trim(),
+        ...personFields(person),
         status: 'pending',
         createdBy: uid,
         createdAt: serverTimestamp(),
@@ -245,12 +252,18 @@ export class FollowUpsService {
     return advance;
   }
 
+  /** La persona que ya tenía el follow-up (sin ella, la principal). */
+  private personOf(fu: FollowUp): Pick<PersonRef, 'id' | 'name'> | null {
+    return fu.personId ? { id: fu.personId, name: fu.personName ?? '' } : null;
+  }
+
   /**
    * Añade al lote el follow-up hecho con su resultado y la actividad del historial (del canal real si se
    * indica). Devuelve el id de la actividad. No toca el negocio: lo hace quien llama, en el mismo lote.
    */
-  markDone(batch: WriteBatch, fu: FollowUp, outcome: string, channel?: ContactChannel): string {
+  markDone(batch: WriteBatch, fu: FollowUp, outcome: string, channel?: ContactChannel, person?: Pick<PersonRef, 'id' | 'name'> | null): string {
     const uid = this.auth.uid();
+    const who = person === undefined ? this.personOf(fu) : person;
     batch.update(this.tenant.doc('followups', fu.id), {
       status: 'done',
       outcome: outcome.trim(),
@@ -258,11 +271,14 @@ export class FollowUpsService {
       completedBy: uid,
       // Se hizo por otro canal que el previsto (se llamó en vez del WhatsApp agendado): Mi actividad lo cuenta así.
       ...(channel && channel !== fu.channel ? { channel } : {}),
+      // Se habló con otra persona que la prevista.
+      ...((who?.id ?? '') !== (fu.personId ?? '') ? (who?.id ? personFields(who) : { personId: deleteField(), personName: deleteField() }) : {}),
     });
     const activity = doc(this.tenant.col('leads', fu.leadId, 'activities'));
     batch.set(activity, {
       type: activityTypeFor(channel ?? fu.channel),
       body: outcome.trim() || fu.note,
+      ...(who?.id ? { personName: who.name.slice(0, 200) } : {}),
       createdBy: uid,
       createdAt: serverTimestamp(),
     });
@@ -275,6 +291,7 @@ export class FollowUpsService {
       status: 'pending',
       dueAt: Timestamp.fromDate(fu.dueAt),
       channel: fu.channel,
+      ...(fu.personId ? personFields({ id: fu.personId, name: fu.personName ?? '' }) : { personId: deleteField(), personName: deleteField() }),
       outcome: deleteField(),
       result: deleteField(),
       completedAt: deleteField(),
@@ -303,6 +320,7 @@ export class FollowUpsService {
       type: activityTypeFor(fu.channel),
       body: input.body,
       result: input.result,
+      ...(fu.personId ? { personName: (fu.personName ?? '').slice(0, 200) } : {}),
       createdBy: uid,
       createdAt: serverTimestamp(),
     });
@@ -315,6 +333,7 @@ export class FollowUpsService {
       dueAt: Timestamp.fromDate(input.dueAt),
       channel: fu.channel,
       note: fu.note,
+      ...(fu.personId ? personFields({ id: fu.personId, name: fu.personName ?? '' }) : {}),
       attempt,
       status: 'pending',
       createdBy: uid,

@@ -284,7 +284,7 @@ export class ContactDetail {
     return agoLabel(d, this.clock.now());
   }
   protected activityLabel(a: Activity): string {
-    return activityLabel(a.type);
+    return a.personName ? `${activityLabel(a.type)} ${t('people.withName', { name: a.personName })}` : activityLabel(a.type);
   }
   protected activityBody(a: HistoryEntry): string {
     if (a.type === 'created' && (a.body === a.lead.serviceName || a.body === dealServices(a.lead))) return '';

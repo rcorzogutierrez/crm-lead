@@ -291,6 +291,9 @@ export interface FollowUp {
   result?: CallResult;
   /** Intentos seguidos sin contestar antes de este follow-up (0 o sin campo = ninguno). */
   attempt?: number;
+  /** Con quién es, si no es la persona principal del contacto (ver `core/contact-people.ts`), y su nombre copiado. */
+  personId?: string;
+  personName?: string;
 }
 
 /**
@@ -310,6 +313,8 @@ export interface Activity {
   to?: Stage;
   /** Llamada sin conversación («No contestó»). */
   result?: CallResult;
+  /** Con quién se habló, si no fue la persona principal. */
+  personName?: string;
 }
 
 export interface StageMeta {
