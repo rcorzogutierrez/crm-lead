@@ -151,6 +151,12 @@ export class FollowUpItem {
   protected readonly wa = computed(() => whatsappHref(this.dialPhone()));
   /** Con quién se habló, al marcar «Hecho» (vacío = la persona principal). */
   protected readonly donePerson = signal('');
+  /**
+   * Número a la vista en las llamadas de la agenda (como el teléfono junto a la tarea de llamada en los CRM):
+   * se marca sin abrir «Ver detalles». Es el de la persona de la acción («con Julio»), o el del negocio.
+   */
+  protected readonly callPhone = computed(() => (this.fu().channel === 'call' ? this.dialPhone() : ''));
+  protected readonly callTel = computed(() => telHref(this.callPhone()));
   /** La dirección vive en el contacto (el negocio no guarda copia). */
   protected readonly address = computed(() => {
     const id = this.lead()?.contactId;

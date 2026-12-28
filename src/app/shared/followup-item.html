@@ -26,6 +26,9 @@
       @if (fu().personName) {
         · <span class="font-semibold text-ink">{{ t('people.withName', { name: fu().personName! }) }}</span>
       }
+      @if (showLead() && callTel()) {
+        · <a [href]="callTel()" class="tabular font-semibold whitespace-nowrap text-ink hover:text-pen hover:underline" [title]="t('channel.call.verb')">{{ callPhone() | phone }}</a>
+      }
       @if (fu().note) {
         · {{ fu().note }}
       }
