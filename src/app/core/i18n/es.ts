@@ -424,6 +424,8 @@ export const es = {
   'fu.scheduleNext': 'Programar el siguiente paso',
   'fu.waName': 'Abrir WhatsApp con {name}',
   'fu.whatHappened': '¿Qué pasó?',
+  'fu.doneHow': '¿Cómo lo hiciste?',
+  'fu.nextChannel': 'Canal de la próxima acción',
   'fu.spam': 'Es spam',
   'fu.spamOf': 'Cerrar {name} como spam',
   'fu.spamTitle': '¿Cerrar {name} como spam?',

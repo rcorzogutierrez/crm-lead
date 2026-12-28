@@ -1,16 +1,16 @@
-import { Component, model } from '@angular/core';
+import { Component, computed, input, model } from '@angular/core';
 import { t } from '../core/i18n/i18n';
 import { CHANNELS, ContactChannel } from '../core/models';
 import { ChannelIcon } from './channel-icon';
 
-/** Canal de la próxima acción (llamada, WhatsApp, email, reunión, tarea). */
+/** Canal de una acción (llamada, WhatsApp, email, reunión, tarea): la próxima o la que se acaba de hacer. */
 @Component({
   selector: 'app-channel-picker',
   host: { class: 'block' },
   imports: [ChannelIcon],
   template: `
-    <div class="flex flex-wrap gap-1.5" role="radiogroup" [attr.aria-label]="t('next.channel')">
-      @for (c of channels; track c.id) {
+    <div class="flex flex-wrap gap-1.5" role="radiogroup" [attr.aria-labelledby]="labelledBy() || null" [attr.aria-label]="labelledBy() ? null : label() || t('next.channel')">
+      @for (c of shown(); track c.id) {
         <button
           type="button"
           role="radio"
@@ -32,6 +32,15 @@ import { ChannelIcon } from './channel-icon';
 })
 export class ChannelPicker {
   readonly value = model<ContactChannel>('call');
-  protected readonly channels = CHANNELS;
+  /** Nombre del grupo para lectores de pantalla (por defecto «Canal»). */
+  readonly label = input('');
+  /** Id de un título visible que nombra el grupo, en vez de `label`. */
+  readonly labelledBy = input('');
+  /** Canales a elegir (por defecto, todos). */
+  readonly only = input<readonly ContactChannel[] | null>(null);
+  protected readonly shown = computed(() => {
+    const only = this.only();
+    return only ? CHANNELS.filter((c) => only.includes(c.id)) : CHANNELS;
+  });
   protected readonly t = t;
 }
