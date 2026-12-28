@@ -97,6 +97,17 @@ export class FollowUpItem {
    */
   protected readonly held = signal<Date | null>(null);
   protected readonly outcome = signal('');
+  /**
+   * Cómo se hizo de verdad (como el tipo de actividad al completar una tarea en los CRM): empieza en el previsto,
+   * pero si se agendó un WhatsApp y se llamó, el historial y Mi actividad dicen «Llamada».
+   */
+  protected readonly doneChannel = signal<ContactChannel>('call');
+  /** Con qué se pudo hacer: las formas de hablar con el cliente, y «Tarea» solo si lo agendado era una tarea. */
+  protected readonly doneChannels = computed<ContactChannel[]>(() =>
+    this.fu().channel === 'task' ? ['call', 'whatsapp', 'email', 'meeting', 'task'] : ['call', 'whatsapp', 'email', 'meeting'],
+  );
+  /** La próxima acción sigue al canal hecho hasta que se elige otro a mano. */
+  private nextChannelTouched = false;
   protected readonly scheduleNext = signal(true);
   protected readonly nextChannel = signal<ContactChannel>('call');
   protected readonly nextAt = signal(presetDate('in3', new Date()));
@@ -188,13 +199,25 @@ export class FollowUpItem {
     }
     if (mode === 'complete') {
       this.outcome.set('');
+      this.doneChannel.set(this.fu().channel);
       this.nextChannel.set(this.fu().channel);
+      this.nextChannelTouched = false;
       this.nextAt.set(presetDate('in3', this.clock.now()));
       this.nextNote.set('');
       this.scheduleNext.set(!this.afterSale());
       this.howNext.set('next');
       this.lostCode.set(null);
     }
+  }
+
+  protected setDoneChannel(channel: ContactChannel): void {
+    this.doneChannel.set(channel);
+    if (!this.nextChannelTouched) this.nextChannel.set(channel);
+  }
+
+  protected setNextChannel(channel: ContactChannel): void {
+    this.nextChannelTouched = true;
+    this.nextChannel.set(channel);
   }
 
   protected setHow(how: HowNext): void {
@@ -211,6 +234,7 @@ export class FollowUpItem {
     try {
       const advanced = await this.followUps.complete(this.fu(), {
         outcome: this.outcome(),
+        channel: this.doneChannel(),
         next: this.scheduleNext()
           ? { dueAt: this.nextAt(), channel: this.nextChannel(), note: this.nextNote() }
           : null,
@@ -236,7 +260,7 @@ export class FollowUpItem {
     this.busy.set(true);
     try {
       const outcome = this.outcome();
-      const undo = await this.leads.loseAfterFollowUp(lead, fu, outcome, { code, detail: outcome });
+      const undo = await this.leads.loseAfterFollowUp(lead, fu, outcome, { code, detail: outcome }, this.doneChannel());
       this.toast.show(t('fu.lostDone', { name: fu.leadName }), {
         action: { label: t('common.undo'), run: () => this.toast.follow(this.leads.undoLose(undo), t('common.undone')) },
       });

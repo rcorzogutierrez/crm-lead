@@ -376,10 +376,16 @@ export class LeadsService {
    * sus otras acciones pendientes. Como cerrar el resultado de una llamada en los CRM. Devuelve lo necesario
    * para deshacerlo.
    */
-  async loseAfterFollowUp(lead: Lead, fu: FollowUp, outcome: string, lost: { code: LostCode; detail: string }): Promise<LoseUndo> {
+  async loseAfterFollowUp(
+    lead: Lead,
+    fu: FollowUp,
+    outcome: string,
+    lost: { code: LostCode; detail: string },
+    channel?: ContactChannel,
+  ): Promise<LoseUndo> {
     if (isClosed(lead.stage)) throw new Error(t('fu.lostAlreadyClosed'));
     const batch = writeBatch(this.db);
-    const callId = this.followUps.markDone(batch, fu, outcome);
+    const callId = this.followUps.markDone(batch, fu, outcome, channel);
     const { activityId, cancelled } = this.stageWrites(batch, lead, 'lost', lost, null, false, { lastContactAt: serverTimestamp() }, fu.id);
     await batch.commit();
     return { lead, fu, cancelled, activityIds: [callId, activityId] };

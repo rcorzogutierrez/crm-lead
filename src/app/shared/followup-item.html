@@ -388,6 +388,10 @@
 @if (mode() === 'complete') {
   <form class="mb-3 ml-11 space-y-3 max-sm:ml-0 rounded-lg border border-rule bg-paper p-3" (submit)="complete($event)">
     <div>
+      <p class="field-label" [id]="'done-how-' + fu().id">{{ t('fu.doneHow') }}</p>
+      <app-channel-picker [value]="doneChannel()" (valueChange)="setDoneChannel($event)" [only]="doneChannels()" [labelledBy]="'done-how-' + fu().id" />
+    </div>
+    <div>
       <label class="field-label" [attr.for]="'outcome-' + fu().id">{{ t('fu.whatHappened') }}</label>
       <textarea
         [id]="'outcome-' + fu().id"
@@ -450,7 +454,7 @@
       </div>
     }
     @if (scheduleNext() && howNext() === 'next') {
-      <app-channel-picker [(value)]="nextChannel" />
+      <app-channel-picker [value]="nextChannel()" (valueChange)="setNextChannel($event)" [label]="t('fu.nextChannel')" />
       <app-when-picker [(value)]="nextAt" [assigneeId]="fu().assigneeId" [excludeId]="fu().id" />
       <input
         class="input"

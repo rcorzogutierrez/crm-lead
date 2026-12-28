@@ -256,6 +256,8 @@ export class FollowUpsService {
       outcome: outcome.trim(),
       completedAt: serverTimestamp(),
       completedBy: uid,
+      // Se hizo por otro canal que el previsto (se llamó en vez del WhatsApp agendado): Mi actividad lo cuenta así.
+      ...(channel && channel !== fu.channel ? { channel } : {}),
     });
     const activity = doc(this.tenant.col('leads', fu.leadId, 'activities'));
     batch.set(activity, {
@@ -272,6 +274,7 @@ export class FollowUpsService {
     batch.update(this.tenant.doc('followups', fu.id), {
       status: 'pending',
       dueAt: Timestamp.fromDate(fu.dueAt),
+      channel: fu.channel,
       outcome: deleteField(),
       result: deleteField(),
       completedAt: deleteField(),

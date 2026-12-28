@@ -426,6 +426,8 @@ export const en: Record<I18nKey, string> = {
   'fu.scheduleNext': 'Schedule the next step',
   'fu.waName': 'Open WhatsApp with {name}',
   'fu.whatHappened': 'What happened?',
+  'fu.doneHow': 'How did you do it?',
+  'fu.nextChannel': 'Next action channel',
   'fu.spam': 'Spam',
   'fu.spamOf': 'Close {name} as spam',
   'fu.spamTitle': 'Close {name} as spam?',
