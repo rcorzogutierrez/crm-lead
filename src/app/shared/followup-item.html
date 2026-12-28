@@ -22,6 +22,9 @@
       <span class="tabular font-semibold" [class.text-ribbon]="state() === 'overdue'">{{ when() }}</span>
       @if (showLead()) {
         · {{ channelName() }}
+        @if (callTel()) {
+          · <a [href]="callTel()" class="tabular font-semibold whitespace-nowrap text-ink hover:text-pen hover:underline" [title]="t('channel.call.verb')">{{ callPhone() | phone }}</a>
+        }
       }
       @if (fu().note) {
         · {{ fu().note }}
