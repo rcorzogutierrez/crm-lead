@@ -1,7 +1,8 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, signal } from '@angular/core';
-import { FormField, email, form, required, submit } from '@angular/forms/signals';
+import { FormField, email, form, maxLength, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
+import { MAX_ROLE } from '../core/contact-people';
 import { ContactsService } from '../core/contacts.service';
 import { firestoreErrorMessage } from '../core/firestore-utils';
 import { t } from '../core/i18n/i18n';
@@ -9,6 +10,7 @@ import { Contact, ContactDraft } from '../core/models';
 import { formatPhone } from '../core/phone';
 import { ToastService } from '../core/toast.service';
 import { UnsavedChanges } from '../core/unsaved-changes';
+import { ContactPeople } from './contact-people';
 import { ContactPhones } from './contact-phones';
 import { mailHref, mapHref } from './contact-links';
 
@@ -22,7 +24,7 @@ type Focus = 'name' | 'email' | 'address';
  */
 @Component({
   selector: 'app-deal-client',
-  imports: [FormField, RouterLink, ContactPhones, LucideDynamicIcon],
+  imports: [FormField, RouterLink, ContactPhones, ContactPeople, LucideDynamicIcon],
   template: `
     <div class="flex items-baseline justify-between gap-2">
       <h2 id="client-title" class="section-title">{{ t('client.title') }}</h2>
@@ -41,6 +43,10 @@ type Focus = 'name' | 'email' | 'address';
             @if (f.name().touched() && f.name().invalid()) {
               <p class="field-error">{{ t($any(f.name().errors()[0].message)) }}</p>
             }
+          </div>
+          <div>
+            <label class="field-label" for="cl-role">{{ t('field.role') }} <span class="font-normal text-ink-3">{{ t('phones.optional') }}</span></label>
+            <input id="cl-role" class="input" autocomplete="off" [formField]="f.role" />
           </div>
           <div>
             <label class="field-label" for="cl-company">{{ t('field.company') }}</label>
@@ -64,7 +70,12 @@ type Focus = 'name' | 'email' | 'address';
           </div>
         </form>
       } @else {
-        <p class="text-base leading-tight font-semibold break-words">{{ contact().name }}</p>
+        <p class="text-base leading-tight break-words">
+          <span class="font-semibold">{{ contact().name }}</span>
+          @if (contact().role) {
+            <span class="text-sm text-ink-2"> · {{ contact().role }}</span>
+          }
+        </p>
         @if (contact().company && contact().company !== contact().name) {
           <p class="mt-0.5 break-words text-ink-2">{{ contact().company }}</p>
         }
@@ -92,6 +103,7 @@ type Focus = 'name' | 'email' | 'address';
             </button>
           }
         </p>
+        <app-contact-people class="mt-3 border-t border-rule pt-2.5" [contact]="contact()" idPrefix="lpp" />
         <p class="mt-3 border-t border-rule pt-2.5">
           <a [routerLink]="['/contacts', contact().id]" class="inline-flex min-h-8 items-center gap-1 text-label font-semibold text-pen hover:underline">
             {{ t('client.open') }} <svg lucideIcon="arrow-right" [size]="14" aria-hidden="true"></svg>
@@ -115,9 +127,10 @@ export class DealClient {
   protected readonly mail = computed(() => mailHref(this.contact().email));
   protected readonly map = computed(() => mapHref(this.contact().address, this.contact().company || this.contact().name));
 
-  protected readonly model = signal<ContactDraft>({ name: '', company: '', email: '', phone: '', address: '', assigneeId: '', notes: '' });
+  protected readonly model = signal<ContactDraft & { role: string }>({ name: '', role: '', company: '', email: '', phone: '', address: '', assigneeId: '', notes: '' });
   protected readonly f = form(this.model, (p) => {
     required(p.name, { message: 'form.nameEmpty' });
+    maxLength(p.role, MAX_ROLE);
     email(p.email, { message: 'form.emailInvalid' });
   });
 
@@ -127,7 +140,7 @@ export class DealClient {
 
   protected start(focus: Focus): void {
     const c = this.contact();
-    this.model.set({ name: c.name, company: c.company, email: c.email, phone: formatPhone(c.phone), address: c.address, assigneeId: c.assigneeId, notes: c.notes });
+    this.model.set({ name: c.name, role: c.role, company: c.company, email: c.email, phone: formatPhone(c.phone), address: c.address, assigneeId: c.assigneeId, notes: c.notes });
     this.f().reset();
     this.editing.set(true);
     this.focus(`#cl-${focus}`);

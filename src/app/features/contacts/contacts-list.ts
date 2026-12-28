@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { allPhones } from '../../core/contact-phones';
+import { peopleText } from '../../core/contact-people';
 import { ContactSummary, ContactsService, normalizeText, phoneDigits } from '../../core/contacts.service';
 import { CustomValues, FieldDef, FieldValue, dueInfo, formatValue } from '../../core/custom-fields';
 import { agoLabel, moneyLabel } from '../../core/dates';
@@ -165,7 +166,7 @@ export class ContactsList {
         const phoneHit = digits.length >= 3 && allPhones(c).some((p) => phoneDigits(p).includes(digits));
         // La búsqueda también mira los campos de texto propios (nº de cliente, referido por…).
         const extra = textCols.map((f) => c.custom[f.id] ?? '').join(' ');
-        if (q && !phoneHit && !normalizeText(`${c.name} ${c.company} ${c.email} ${c.phone} ${c.address} ${extra}`).includes(q)) return false;
+        if (q && !phoneHit && !normalizeText(`${c.name} ${c.role} ${c.company} ${c.email} ${c.phone} ${c.address} ${extra} ${peopleText(c.people)}`).includes(q)) return false;
         if (active.some(({ def, want }) => !this.matches(def, want, c, s.won))) return false;
         return true;
       })

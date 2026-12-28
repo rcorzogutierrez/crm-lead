@@ -1,3 +1,4 @@
+import type { Person } from './contact-people';
 import type { CustomValues } from './custom-fields';
 import { I18nKey, t } from './i18n/i18n';
 import type { DealLine } from './deal-lines';
@@ -81,6 +82,12 @@ export interface Contact {
   otherPhones: string[];
   /** Etiqueta de cada número (Móvil, Oficina, Dueño…), con el número guardado como clave. */
   phoneLabels: Record<string, string>;
+  /** Cargo de la persona principal (Dueño, Encargado…), texto libre. */
+  role: string;
+  /** Las demás personas del negocio, cada una con su teléfono (ver `core/contact-people.ts`). */
+  people: Person[];
+  /** Copia de los teléfonos de `people`, para que la entrada web los encuentre. */
+  peoplePhones: string[];
   /** Dirección postal, en texto libre (llega así de los listados). */
   address: string;
   assigneeId: string;
@@ -121,7 +128,7 @@ export interface ContactStats {
   openBy: Record<string, number>;
 }
 
-export type ContactDraft = Pick<Contact, 'name' | 'company' | 'email' | 'phone' | 'address' | 'assigneeId' | 'notes'>;
+export type ContactDraft = Pick<Contact, 'name' | 'company' | 'email' | 'phone' | 'address' | 'assigneeId' | 'notes'> & Partial<Pick<Contact, 'role'>>;
 
 /** Qué es lo que se vende: un servicio, un producto o un material (sin control de stock). */
 export type ItemKind = 'service' | 'product' | 'material';

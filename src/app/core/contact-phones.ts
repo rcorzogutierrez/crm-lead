@@ -28,13 +28,16 @@ export function phoneEntries(c: PhoneSet): PhoneEntry[] {
   return numbers.map((number, i) => ({ number, label: c.phoneLabels[number] ?? '', primary: i === 0 }));
 }
 
-/** Todos los números del contacto (para buscar y para detectar repetidos). */
-export function allPhones(c: Pick<PhoneSet, 'phone'> & Partial<Pick<PhoneSet, 'otherPhones'>>): string[] {
-  return [c.phone, ...(c.otherPhones ?? [])].filter(Boolean);
+/** Lo mínimo para mirar los números de un contacto: el principal, los demás y los de sus personas. */
+export type PhoneOwner = Pick<PhoneSet, 'phone'> & Partial<Pick<PhoneSet, 'otherPhones'>> & { peoplePhones?: string[] };
+
+/** Todos los números del contacto, también los de sus personas (para buscar y para detectar repetidos). */
+export function allPhones(c: PhoneOwner): string[] {
+  return [c.phone, ...(c.otherPhones ?? []), ...(c.peoplePhones ?? [])].filter(Boolean);
 }
 
-/** ¿Alguno de los números del contacto es este? */
-export function hasPhone(c: Pick<PhoneSet, 'phone'> & Partial<Pick<PhoneSet, 'otherPhones'>>, phone: string): boolean {
+/** ¿Alguno de los números del contacto (o de sus personas) es este? */
+export function hasPhone(c: PhoneOwner, phone: string): boolean {
   return !!phone && allPhones(c).some((p) => samePhone(p, phone));
 }
 

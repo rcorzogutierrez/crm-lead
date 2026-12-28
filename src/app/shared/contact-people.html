@@ -1,0 +1,134 @@
+<ng-template #editor let-person>
+  <form class="my-1 grid gap-3 rounded-lg bg-sheet-2 p-3" novalidate (submit)="submit($event)" [attr.aria-label]="person ? t('people.editTitle', { name: person.name }) : t('people.add')">
+    <div>
+      <label class="field-label" [for]="idPrefix() + '-name'">{{ t('people.name') }}</label>
+      <input
+        #nameInput
+        [id]="idPrefix() + '-name'"
+        class="input"
+        autocomplete="off"
+        maxlength="200"
+        [placeholder]="t('people.nameHint')"
+        [value]="name()"
+        (input)="name.set($any($event.target).value)"
+        [attr.aria-invalid]="error() ? true : null"
+        [attr.aria-describedby]="error() ? idPrefix() + '-error' : null"
+      />
+    </div>
+    <div>
+      <label class="field-label" [for]="idPrefix() + '-role'">
+        {{ t('people.role') }} <span class="font-normal text-ink-3">{{ t('phones.optional') }}</span>
+      </label>
+      <input [id]="idPrefix() + '-role'" class="input" autocomplete="off" maxlength="60" [value]="role()" (input)="role.set($any($event.target).value)" />
+      <div class="mt-2 flex flex-wrap gap-1.5" role="group" [attr.aria-label]="t('people.suggested')">
+        @for (key of roles; track key) {
+          <button
+            type="button"
+            [attr.aria-pressed]="role() === t(key)"
+            (click)="pickRole(key)"
+            class="inline-flex h-8 items-center rounded-md border px-2.5 text-label font-semibold transition-colors"
+            [class]="role() === t(key) ? 'border-pen bg-pen-soft text-pen-strong' : 'border-rule-strong bg-sheet text-ink-2 hover:text-ink'"
+          >
+            {{ t(key) }}
+          </button>
+        }
+      </div>
+    </div>
+    <div>
+      <label class="field-label" [for]="idPrefix() + '-phone'">{{ t('phones.number') }} <span class="font-normal text-ink-3">{{ t('phones.optional') }}</span></label>
+      <input
+        [id]="idPrefix() + '-phone'"
+        class="input tabular"
+        type="tel"
+        autocomplete="off"
+        appPhoneInput
+        [placeholder]="t('field.phoneHint')"
+        [value]="phone()"
+        (input)="phone.set($any($event.target).value)"
+      />
+    </div>
+    <div>
+      <label class="field-label" [for]="idPrefix() + '-email'">
+        {{ t('field.email') }} <span class="font-normal text-ink-3">{{ t('phones.optional') }}</span>
+      </label>
+      <input [id]="idPrefix() + '-email'" class="input" type="email" autocomplete="off" maxlength="200" [value]="email()" (input)="email.set($any($event.target).value)" />
+    </div>
+    @if (error()) {
+      <p [id]="idPrefix() + '-error'" class="text-sm text-ribbon" role="alert">{{ error() }}</p>
+    }
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="submit" class="btn-primary btn-sm" [disabled]="busy()">{{ t('common.save') }}</button>
+      <button type="button" class="btn-ghost btn-sm" (click)="cancel()">{{ t('common.cancel') }}</button>
+    </div>
+    @if (person) {
+      <!-- Lo que la cambia de sitio o la quita: aparte de Guardar, en su propio renglón. -->
+      <div class="-mx-3 border-t border-rule px-3 pt-2">
+        <div class="-ms-2.5 flex flex-wrap items-center gap-1">
+          @if (person.phone) {
+            <button type="button" class="btn-ghost btn-sm text-pen" [disabled]="busy()" (click)="primary(person)">{{ t('people.makePrimary') }}</button>
+          }
+          <button type="button" class="btn-ghost btn-ghost-danger btn-sm" [disabled]="busy()" (click)="remove(person)">{{ t('people.remove') }}</button>
+        </div>
+        <p class="mt-1 text-xs text-ink-3">{{ person.phone ? t('people.primaryHint') : t('people.primaryNeedsPhone') }}</p>
+      </div>
+    }
+  </form>
+</ng-template>
+
+@if (showTitle()) {
+  <h3 [id]="idPrefix() + '-title'" class="text-xs text-ink-3">{{ t('people.title', { business: business() }) }}</h3>
+}
+@if (people().length) {
+  <ul
+    class="divide-y divide-rule"
+    [attr.aria-labelledby]="showTitle() ? idPrefix() + '-title' : null"
+    [attr.aria-label]="showTitle() ? null : t('people.title', { business: business() })"
+  >
+    @for (p of people(); track p.id) {
+      <li>
+        @if (open() === p.id) {
+          <ng-container *ngTemplateOutlet="editor; context: { $implicit: p }" />
+        } @else {
+          <div class="flex min-h-11 items-center gap-1 py-1">
+            <div class="min-w-0 flex-1">
+              <p class="break-words">
+                <span class="font-semibold">{{ p.name }}</span>
+                @if (p.role) {
+                  <span class="text-ink-2"> · {{ p.role }}</span>
+                }
+              </p>
+              @if (p.phone) {
+                @if (tel(p.phone); as href) {
+                  <a [href]="href" class="inline-flex min-h-6 items-center font-semibold text-pen tabular hover:underline">{{ format(p.phone) }}</a>
+                } @else {
+                  <span class="font-semibold tabular">{{ format(p.phone) }}</span>
+                }
+              }
+              @if (p.email) {
+                <p class="break-all text-label text-ink-2">{{ p.email }}</p>
+              }
+            </div>
+            @if (p.phone && wa(p.phone); as href) {
+              <a class="btn-ghost btn-icon btn-sm size-8" [href]="href" target="_blank" rel="noopener" [attr.aria-label]="t('people.waAria', { name: p.name })">
+                <svg lucideIcon="message-circle" [size]="16" aria-hidden="true"></svg>
+              </a>
+            }
+            <button type="button" [id]="idPrefix() + '-edit-' + p.id" class="btn-ghost btn-icon btn-sm size-8" (click)="startEdit(p)" [attr.aria-label]="t('people.editAria', { name: p.name })">
+              <svg lucideIcon="pencil" [size]="15" aria-hidden="true"></svg>
+            </button>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}
+
+@if (open() === 'add') {
+  <ng-container *ngTemplateOutlet="editor; context: { $implicit: null }" />
+} @else if (!full()) {
+  <!-- Siempre a la vista, también mientras se edita otra persona: así se ve dónde apuntar a alguien nuevo. -->
+  <button type="button" [id]="idPrefix() + '-add'" class="btn-ghost btn-sm -ms-2.5 text-pen" (click)="startAdd()">
+    <svg lucideIcon="user-plus" [size]="15" aria-hidden="true"></svg>
+    {{ t('people.add') }}
+  </button>
+}

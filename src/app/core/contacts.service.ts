@@ -8,6 +8,7 @@ import {
   serverTimestamp,
   updateDoc,
   writeBatch,
+  type WriteBatch,
 } from 'firebase/firestore';
 import { AuthService } from './auth.service';
 import { STATS_VERSION } from './contact-stats';
@@ -25,6 +26,7 @@ import { Contact, ContactDraft, ContactStats, Lead, isClosed, wonDate } from './
 import { teamQuery } from './team-query';
 import { PhoneSet, allPhones, hasPhone, mapPhoneFields, replacePrimary } from './contact-phones';
 import { ProspectingService } from './prospecting.service';
+import { MAX_ROLE, PeoplePatch, PrimaryPatch, mapPeople, peopleText } from './contact-people';
 
 function mapContact(id: string, d: DocumentData): Contact {
   return {
@@ -34,6 +36,9 @@ function mapContact(id: string, d: DocumentData): Contact {
     email: d['email'] ?? '',
     phone: d['phone'] ?? '',
     ...mapPhoneFields(d),
+    role: typeof d['role'] === 'string' ? d['role'] : '',
+    people: mapPeople(d['people']),
+    peoplePhones: Array.isArray(d['peoplePhones']) ? d['peoplePhones'].filter((p: unknown): p is string => typeof p === 'string' && !!p) : [],
     address: d['address'] ?? '',
     assigneeId: d['assigneeId'] ?? '',
     notes: d['notes'] ?? '',
@@ -304,7 +309,7 @@ export class ContactsService {
     const digits = phoneDigits(text);
     return this.contacts()
       .filter((c) => {
-        if (normalizeText(`${c.name} ${c.company} ${c.email}`).includes(q)) return true;
+        if (normalizeText(`${c.name} ${c.company} ${c.email} ${peopleText(c.people)}`).includes(q)) return true;
         return digits.length >= 3 && allPhones(c).some((p) => phoneDigits(p).includes(digits));
       })
       .sort((a, b) => {
@@ -343,12 +348,18 @@ export class ContactsService {
     const batch = writeBatch(this.db);
     batch.update(this.tenant.doc('contacts', contact.id), {
       ...data,
+      ...(patch.role !== undefined ? { role: patch.role.trim().slice(0, MAX_ROLE) } : {}),
       ...(phones ? { otherPhones: phones.otherPhones, phoneLabels: phones.phoneLabels } : {}),
       ...(custom ? { custom } : {}),
       updatedAt: serverTimestamp(),
     });
-    const leads = this.leadsService.leads().filter((l) => l.contactId === contact.id);
-    for (const l of leads) {
+    this.copyToLeads(batch, contact, data);
+    await batch.commit();
+  }
+
+  /** La copia del contacto en cada lead suyo y en sus follow-ups pendientes, en el mismo lote. */
+  private copyToLeads(batch: WriteBatch, contact: Contact, data: Pick<Contact, 'name' | 'company' | 'email' | 'phone'>): void {
+    for (const l of this.leadsService.leads().filter((l) => l.contactId === contact.id)) {
       batch.update(this.tenant.doc('leads', l.id), {
         name: data.name,
         company: data.company,
@@ -360,6 +371,17 @@ export class ContactsService {
         batch.update(this.tenant.doc('followups', fu.id), { leadName: data.name, company: data.company });
       }
     }
+  }
+
+  /**
+   * Guarda las personas del contacto (añadir, editar, quitar, pasar un teléfono a persona). Si
+   * cambia la principal, el contacto toma su nombre, teléfono y email, y lo copia a sus negocios
+   * en el mismo lote, como `update`.
+   */
+  async savePeople(contact: Contact, next: PeoplePatch | PrimaryPatch | (PeoplePatch & Pick<PhoneSet, 'otherPhones' | 'phoneLabels'>)): Promise<void> {
+    const batch = writeBatch(this.db);
+    batch.update(this.tenant.doc('contacts', contact.id), { ...next, updatedAt: serverTimestamp() });
+    if ('name' in next) this.copyToLeads(batch, contact, { name: next.name, company: contact.company, email: next.email, phone: next.phone });
     await batch.commit();
   }
 
@@ -602,6 +624,9 @@ export class ContactsService {
           phone: l.phone,
           otherPhones: [],
           phoneLabels: {},
+          role: '',
+          people: [],
+          peoplePhones: [],
           address: '',
           assigneeId: l.assigneeId,
           notes: '',

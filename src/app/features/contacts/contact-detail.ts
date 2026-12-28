@@ -1,12 +1,13 @@
 import { Component, Injector, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { dealServices, dealTitle } from '../../core/deal-lines';
-import { FormField, email, form, required, submit } from '@angular/forms/signals';
+import { FormField, email, form, maxLength, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { CloseDeal } from '../../shared/close-deal';
 import { ActivitiesService } from '../../core/activities.service';
 import { AuthService } from '../../core/auth.service';
 import { Clock } from '../../core/clock.service';
+import { MAX_ROLE } from '../../core/contact-people';
 import { ContactsService } from '../../core/contacts.service';
 import { agoLabel, fullLabel, moneyLabel } from '../../core/dates';
 import { LiveQuery, firestoreErrorMessage } from '../../core/firestore-utils';
@@ -28,6 +29,7 @@ import { FieldDef, dueInfo, formatValue, fromInput, invalidInput, mergeValues, m
 import { FieldsService } from '../../core/fields.service';
 import { CustomFieldsForm } from '../../shared/custom-fields-form';
 import { CustomValuesList } from '../../shared/custom-values';
+import { ContactPeople } from '../../shared/contact-people';
 import { ContactPhones } from '../../shared/contact-phones';
 import { PhoneInput } from '../../shared/phone-input';
 import { formatPhone } from '../../core/phone';
@@ -40,7 +42,7 @@ interface HistoryEntry extends Activity {
 /** Ficha del cliente: sus negocios abiertos, lo que ya compró y todo su historial junto. */
 @Component({
   selector: 'app-contact-detail',
-  imports: [CloseDeal, ScheduleForm, ContactPhones, PhoneInput, RouterLink, FormField, ChannelIcon, EmptyState, FollowUpItem, StageBadge, CustomFieldsForm, CustomValuesList, LucideDynamicIcon],
+  imports: [CloseDeal, ScheduleForm, ContactPhones, ContactPeople, PhoneInput, RouterLink, FormField, ChannelIcon, EmptyState, FollowUpItem, StageBadge, CustomFieldsForm, CustomValuesList, LucideDynamicIcon],
   templateUrl: './contact-detail.html',
 })
 export class ContactDetail {
@@ -125,9 +127,10 @@ export class ContactDetail {
   protected readonly historyError = computed(() => this.histories().map(({ q }) => q.error()).find(Boolean) ?? null);
   protected readonly historyLimit = signal(15);
 
-  protected readonly model = signal<ContactDraft>({ name: '', company: '', email: '', phone: '', address: '', assigneeId: '', notes: '' });
+  protected readonly model = signal<ContactDraft & { role: string }>({ name: '', role: '', company: '', email: '', phone: '', address: '', assigneeId: '', notes: '' });
   protected readonly f = form(this.model, (p) => {
     required(p.name, { message: 'form.nameEmpty' });
+    maxLength(p.role, MAX_ROLE);
     email(p.email, { message: 'form.emailInvalid' });
   });
 
@@ -151,7 +154,7 @@ export class ContactDetail {
   protected startEdit(): void {
     const c = this.contact();
     if (!c) return;
-    this.model.set({ name: c.name, company: c.company, email: c.email, phone: formatPhone(c.phone), address: c.address, assigneeId: c.assigneeId, notes: c.notes });
+    this.model.set({ name: c.name, role: c.role, company: c.company, email: c.email, phone: formatPhone(c.phone), address: c.address, assigneeId: c.assigneeId, notes: c.notes });
     this.f().reset();
     const raw: Record<string, string> = {};
     for (const def of this.fields.contact()) raw[def.id] = toInput(def, c.custom[def.id]);

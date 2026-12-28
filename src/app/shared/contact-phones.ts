@@ -2,6 +2,7 @@ import { Component, ElementRef, Injector, afterNextRender, computed, inject, inp
 import { NgTemplateOutlet } from '@angular/common';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { MAX_PHONES, PhoneError, PhoneSet, addPhone, editPhone, makePrimary, phoneEntries, removePhone } from '../core/contact-phones';
+import { looksLikeName, personFromPhone } from '../core/contact-people';
 import { ContactsService } from '../core/contacts.service';
 import { firestoreErrorMessage } from '../core/firestore-utils';
 import { t } from '../core/i18n/i18n';
@@ -83,9 +84,48 @@ export class ContactPhones {
     this.focusAfter(was === 'add' ? 'add' : was);
   }
 
+  /**
+   * Una etiqueta sugerida reemplaza a otra sugerida, pero lo que se escribió a mano (un nombre)
+   * se conserva: «Julio» + Móvil = «Julio · Móvil». Tocarla otra vez la quita.
+   */
   protected pickLabel(key: I18nKey): void {
-    const text = t(key);
-    this.label.set(this.label() === text ? '' : text);
+    const tag = t(key);
+    const parts = this.label().split(' · ').map((s) => s.trim()).filter(Boolean);
+    const tags = this.suggestions.map((k) => t(k));
+    const free = parts.filter((p) => !tags.includes(p));
+    const had = parts.includes(tag);
+    this.label.set([...free, ...(had ? [] : [tag])].join(' · '));
+  }
+
+  protected hasTag(key: I18nKey): boolean {
+    return this.label().split(' · ').map((s) => s.trim()).includes(t(key));
+  }
+
+  /** ¿La etiqueta lleva el nombre de alguien? Solo si no es únicamente tipos (Móvil, Oficina…). */
+  protected isName(label: string): boolean {
+    const tags = this.suggestions.map((k) => t(k));
+    return label.split(' · ').some((p) => looksLikeName(p, tags));
+  }
+
+  /** El número con un nombre en la etiqueta pasa a ser una persona del contacto. */
+  protected async toPerson(index: number): Promise<void> {
+    const c = this.contact();
+    const e = this.entries()[index];
+    const tags = this.suggestions.map((k) => t(k));
+    // De «Julio · Móvil» la persona se llama Julio.
+    const name = e?.label.split(' · ').map((s) => s.trim()).filter((p) => looksLikeName(p, tags)).join(' ') ?? '';
+    const next = e ? personFromPhone({ ...c, phoneLabels: { ...c.phoneLabels, [e.number]: name } }, index, crypto.randomUUID().slice(0, 8)) : null;
+    if (!next || this.busy()) return;
+    this.busy.set(true);
+    try {
+      await this.contacts.savePeople(c, next);
+      this.toast.show(t('people.fromPhoneDone', { name }));
+      this.focusAfter('add');
+    } catch (err) {
+      this.toast.error(firestoreErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async submit(event: Event): Promise<void> {
