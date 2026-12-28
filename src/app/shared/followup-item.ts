@@ -141,6 +141,13 @@ export class FollowUpItem {
   protected readonly mail = computed(() => (this.lead()?.email ? `mailto:${this.lead()!.email}` : ''));
   protected readonly tel = computed(() => telHref(this.lead()?.phone ?? ''));
   protected readonly wa = computed(() => whatsappHref(this.lead()?.phone ?? ''));
+  /**
+   * Número a la vista en las llamadas de la agenda (como el teléfono junto a la tarea de llamada en los CRM):
+   * se marca sin abrir «Ver detalles». Hoy es el principal del contacto; si la acción llega a decir con qué
+   * persona es, aquí se cambia por el de esa persona.
+   */
+  protected readonly callPhone = computed(() => (this.fu().channel === 'call' ? (this.lead()?.phone ?? '') : ''));
+  protected readonly callTel = computed(() => telHref(this.callPhone()));
   /** La dirección vive en el contacto (el negocio no guarda copia). */
   protected readonly address = computed(() => {
     const id = this.lead()?.contactId;
