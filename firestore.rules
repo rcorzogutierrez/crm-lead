@@ -376,6 +376,11 @@ service cloud.firestore {
           // Los demás teléfonos (el principal es `phone`) y la etiqueta de cada número.
           && d.get('otherPhones', []) is list && d.get('otherPhones', []).size() <= 5
           && d.get('phoneLabels', {}) is map && d.get('phoneLabels', {}).size() <= 6
+          // Cargo de la persona principal y las demás personas del negocio (≤ 10), con la copia
+          // de sus teléfonos que usa la entrada web.
+          && isString(d.get('role', ''), 60)
+          && d.get('people', []) is list && d.get('people', []).size() <= 10
+          && d.get('peoplePhones', []) is list && d.get('peoplePhones', []).size() <= 10
           && isString(d.notes, 5000)
           && isString(d.get('address', ''), 500)
           && d.assigneeId is string

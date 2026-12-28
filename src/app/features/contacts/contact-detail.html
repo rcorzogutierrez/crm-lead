@@ -10,6 +10,10 @@
         <h1 class="page-title break-words">{{ c.name }}</h1>
         <!-- En móvil la línea se parte: sin separadores para que ningún "·" quede colgando. -->
         <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-2 sm:gap-x-2">
+          @if (c.role) {
+            <span>{{ c.role }}</span>
+            <span class="max-sm:hidden" aria-hidden="true">·</span>
+          }
           @if (c.company) {
             <span>{{ c.company }}</span>
             <span class="max-sm:hidden" aria-hidden="true">·</span>
@@ -279,6 +283,10 @@
                 }
               </div>
               <div>
+                <label class="field-label" for="k-role">{{ t('field.role') }} <span class="font-normal text-ink-3">{{ t('phones.optional') }}</span></label>
+                <input id="k-role" class="input" autocomplete="off" [formField]="f.role" />
+              </div>
+              <div>
                 <label class="field-label" for="k-company">{{ t('field.company') }}</label>
                 <input id="k-company" class="input" [formField]="f.company" />
               </div>
@@ -326,6 +334,10 @@
               <div>
                 <dt class="text-xs text-ink-3">{{ t('phones.title') }}</dt>
                 <dd><app-contact-phones [contact]="c" idPrefix="cp" /></dd>
+              </div>
+              <div>
+                <dt class="text-xs text-ink-3">{{ t('people.title', { business: c.company || c.name }) }}</dt>
+                <dd><app-contact-people [contact]="c" idPrefix="cpp" [showTitle]="false" /></dd>
               </div>
               <div><dt class="text-xs text-ink-3">{{ t('field.email') }}</dt><dd class="break-all">{{ c.email || '—' }}</dd></div>
               <!-- Siempre a la vista, como el email: si falta, se ve que falta y se añade en "Editar". -->

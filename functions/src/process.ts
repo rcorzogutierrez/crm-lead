@@ -86,6 +86,8 @@ async function run(db: Firestore, tenantId: string, keyId: string, secret: strin
     if (!contactSnap && p.phone) contactSnap = (await tx.get(contacts.where('phone', '==', p.phone).limit(1))).docs[0];
     // Otro de sus teléfonos (la app guarda los demás en `otherPhones`).
     if (!contactSnap && p.phone) contactSnap = (await tx.get(contacts.where('otherPhones', 'array-contains', p.phone).limit(1))).docs[0];
+    // O el de una de sus personas (la app copia sus teléfonos en `peoplePhones`).
+    if (!contactSnap && p.phone) contactSnap = (await tx.get(contacts.where('peoplePhones', 'array-contains', p.phone).limit(1))).docs[0];
 
     const members = base.collection('members');
     const candidates = [contactSnap?.get('assigneeId'), key['assigneeId']].filter(

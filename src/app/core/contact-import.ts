@@ -289,9 +289,9 @@ export function missingKey(m: Missing): 'complete.missingPhone' | null {
  */
 export function planImport(
   rows: ImportRow[],
-  existing: (Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'address'> & Partial<Pick<Contact, 'otherPhones'>>)[],
+  existing: (Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'address'> & Partial<Pick<Contact, 'otherPhones' | 'peoplePhones'>>)[],
 ): PlannedRow[] {
-  const seen: (Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'address'> & Partial<Pick<Contact, 'otherPhones'>>)[] = [...existing];
+  const seen: (Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'address'> & Partial<Pick<Contact, 'otherPhones' | 'peoplePhones'>>)[] = [...existing];
   const filled = new Set<string>();
   return rows.map((row) => {
     if (!row.business) return { row, fate: 'empty', match: null };
@@ -312,7 +312,7 @@ export function planImport(
 }
 
 function sameContact(
-  c: Pick<Contact, 'name' | 'company' | 'email' | 'phone' | 'address'> & Partial<Pick<Contact, 'otherPhones'>>,
+  c: Pick<Contact, 'name' | 'company' | 'email' | 'phone' | 'address'> & Partial<Pick<Contact, 'otherPhones' | 'peoplePhones'>>,
   r: ImportRow,
 ): boolean {
   if (r.email && c.email && c.email.toLowerCase() === r.email) return true;
@@ -329,7 +329,7 @@ function sameContact(
  * mayúsculas ni acentos; el teléfono por dígitos (desde 3). Vacío = todos.
  */
 export function queueMatch(
-  c: Pick<Contact, 'name' | 'company' | 'address' | 'email' | 'phone'> & Partial<Pick<Contact, 'otherPhones'>>,
+  c: Pick<Contact, 'name' | 'company' | 'address' | 'email' | 'phone'> & Partial<Pick<Contact, 'otherPhones' | 'peoplePhones'>>,
   query: string,
 ): boolean {
   const q = normalizeText(query.trim());

@@ -33,10 +33,10 @@
         @for (key of suggestions; track key) {
           <button
             type="button"
-            [attr.aria-pressed]="label() === t(key)"
+            [attr.aria-pressed]="hasTag(key)"
             (click)="pickLabel(key)"
             class="inline-flex h-8 items-center rounded-md border px-2.5 text-label font-semibold transition-colors"
-            [class]="label() === t(key) ? 'border-pen bg-pen-soft text-pen-strong' : 'border-rule-strong bg-sheet text-ink-2 hover:text-ink'"
+            [class]="hasTag(key) ? 'border-pen bg-pen-soft text-pen-strong' : 'border-rule-strong bg-sheet text-ink-2 hover:text-ink'"
           >
             {{ t(key) }}
           </button>
@@ -89,7 +89,21 @@
                 }
               </div>
               @if (e.label) {
-                <p class="text-label break-words text-ink-2">{{ e.label }}</p>
+                <p class="text-label break-words text-ink-2">
+                  {{ e.label }}
+                  <!-- Un número con el nombre de alguien (de antes de que hubiera personas) se pasa a persona. -->
+                  @if (!e.primary && isName(e.label)) {
+                    <button
+                      type="button"
+                      class="-my-1 ms-1 inline-flex min-h-8 items-center gap-1 font-semibold text-pen hover:underline"
+                      [disabled]="busy()"
+                      (click)="toPerson(i)"
+                      [attr.aria-label]="t('people.fromPhoneAria', { number: format(e.number), name: e.label })"
+                    >
+                      <svg lucideIcon="user-plus" [size]="14" aria-hidden="true"></svg>{{ t('people.fromPhone') }}
+                    </button>
+                  }
+                </p>
               }
             </div>
             @if (wa(e.number); as href) {
@@ -101,7 +115,6 @@
               type="button"
               [id]="idPrefix() + '-edit-' + i"
               class="btn-ghost btn-icon btn-sm size-8"
-              [disabled]="open() !== null"
               (click)="startEdit(i)"
               [attr.aria-label]="t('phones.editAria', { number: format(e.number) })"
             >
@@ -121,7 +134,8 @@
 
 @if (open() === 'add') {
   <ng-container *ngTemplateOutlet="editor; context: { $implicit: null }" />
-} @else if (!full() && open() === null) {
+} @else if (!full()) {
+  <!-- Siempre a la vista, también mientras se edita otro número (si no, no se ve dónde añadir uno nuevo). -->
   <button type="button" [id]="idPrefix() + '-add'" class="btn-ghost btn-sm -ms-2.5 text-pen" (click)="startAdd()">
     <svg lucideIcon="plus" [size]="15" aria-hidden="true"></svg>
     {{ t('phones.add') }}
