@@ -219,6 +219,7 @@ export const es = {
   'contact.notFound': 'Este contacto no existe',
   'contact.openTitle': 'Negocios abiertos',
   'contact.opened': 'abierta {ago}',
+  'contact.firstSource': 'Llegó por',
   'contact.othersOpen': '{names} también tiene un negocio abierto con este cliente. Coordínate antes de ofrecerle algo.',
   'contact.scheduleOne': 'Programar una',
   'contact.soldBy': 'Vendió',

@@ -100,7 +100,7 @@
                     <h3 class="font-bold"><a [routerLink]="['/leads', l.id]" class="hover:text-pen hover:underline">{{ dealTitle(l) }}</a></h3>
                     <p class="text-label text-ink-2">
                       @if (l.detail) { {{ l.detail }} · }
-                      {{ t('contact.opened', { ago: ago(l.createdAt) }) }}
+                      {{ t('contact.opened', { ago: ago(l.createdAt) }) }} · {{ sourceOf(l) }}
                     </p>
                   </div>
                   <div class="flex flex-wrap items-center gap-2">
@@ -354,6 +354,7 @@
                   }
                 </dd>
               </div>
+              <div><dt class="text-xs text-ink-3">{{ t('contact.firstSource') }}</dt><dd class="break-words">{{ firstSource() || '—' }}</dd></div>
               <div><dt class="text-xs text-ink-3">{{ t('list.lastContact') }}</dt><dd>{{ ago(summary().lastContactAt) }}</dd></div>
               <app-custom-values [defs]="fields.contact()" [values]="c.custom" />
               @if (c.notes) {
