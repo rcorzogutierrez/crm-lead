@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPhone, formatPhoneTyping, normalizePhone, telHref, whatsappHref } from './phone';
+import { formatPhone, formatPhoneTyping, normalizePhone, looksLikePhone, telHref, whatsappHref } from './phone';
 import { samePhone } from './text';
 
 describe('normalizePhone', () => {
@@ -83,5 +83,18 @@ describe('samePhone', () => {
     expect(samePhone('305 558 9114', '(305) 558-9114')).toBe(true);
     expect(samePhone('+13055589114', '305.558.9114')).toBe(true);
     expect(samePhone('305 558 9114', '305 558 9115')).toBe(false);
+  });
+});
+
+describe('looksLikePhone', () => {
+  it('reconoce un teléfono escrito de cualquier forma', () => {
+    for (const s of ['+17863202915', '(305) 558-9114', '305.558.9114', '305 558 9114', '00 52 55 1234 5678', '5581234']) {
+      expect(looksLikePhone(s)).toBe(true);
+    }
+  });
+  it('deja pasar nombres, aunque lleven cifras', () => {
+    for (const s of ['Ktrachos Mini Market', '7-Eleven', 'Tienda 24', '1-800-Flowers', '305 Market', '', '123', '2024']) {
+      expect(looksLikePhone(s)).toBe(false);
+    }
   });
 });

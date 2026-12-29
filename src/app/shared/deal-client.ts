@@ -12,6 +12,7 @@ import { ToastService } from '../core/toast.service';
 import { UnsavedChanges } from '../core/unsaved-changes';
 import { ContactPeople } from './contact-people';
 import { ContactPhones } from './contact-phones';
+import { CompanyPhone, companyNotPhone } from './company-phone';
 import { mailHref, mapHref } from './contact-links';
 
 /** Campo que abre el formulario con el foco puesto (p. ej. «+ Añadir email»). */
@@ -24,7 +25,7 @@ type Focus = 'name' | 'email' | 'address';
  */
 @Component({
   selector: 'app-deal-client',
-  imports: [FormField, RouterLink, ContactPhones, ContactPeople, LucideDynamicIcon],
+  imports: [FormField, RouterLink, ContactPhones, CompanyPhone, ContactPeople, LucideDynamicIcon],
   template: `
     <div class="flex items-baseline justify-between gap-2">
       <h2 id="client-title" class="section-title">{{ t('client.title') }}</h2>
@@ -50,7 +51,8 @@ type Focus = 'name' | 'email' | 'address';
           </div>
           <div>
             <label class="field-label" for="cl-company">{{ t('field.company') }}</label>
-            <input id="cl-company" class="input" [formField]="f.company" />
+            <input id="cl-company" class="input" [attr.aria-invalid]="f.company().invalid() || null" [attr.aria-describedby]="f.company().invalid() ? 'cl-company-err' : null" [formField]="f.company" />
+            <app-company-phone companyId="cl-company" [company]="f.company" [phone]="f.phone" [others]="otherPhones()" />
           </div>
           <div>
             <label class="field-label" for="cl-email">{{ t('field.email') }}</label>
@@ -121,6 +123,8 @@ export class DealClient {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly contact = input.required<Contact>();
+  /** Los números del contacto aparte del principal (los demás y los de sus personas). */
+  protected readonly otherPhones = computed(() => [...this.contact().otherPhones, ...this.contact().peoplePhones]);
 
   protected readonly t = t;
   protected readonly editing = signal(false);
@@ -131,6 +135,7 @@ export class DealClient {
   protected readonly f = form(this.model, (p) => {
     required(p.name, { message: 'form.nameEmpty' });
     maxLength(p.role, MAX_ROLE);
+    companyNotPhone(p.company);
     email(p.email, { message: 'form.emailInvalid' });
   });
 
@@ -157,7 +162,7 @@ export class DealClient {
     await submit(this.f, async () => {
       try {
         // Teléfono, responsable y notas del contacto no se tocan aquí: van tal como estaban.
-        await this.contacts.update(c, { ...this.model(), phone: c.phone, assigneeId: c.assigneeId, notes: c.notes });
+        await this.contacts.update(c, { ...this.model(), phone: c.phone || this.model().phone, assigneeId: c.assigneeId, notes: c.notes });
         this.editing.set(false);
         this.toast.show(t('detail.saved'));
         this.focus('#client-edit');

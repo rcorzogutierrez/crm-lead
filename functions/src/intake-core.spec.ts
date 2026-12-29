@@ -63,6 +63,15 @@ describe('validatePayload', () => {
     expect(r.ok && r.data.phone).toBe('+13055550101');
   });
 
+  it('un teléfono en la empresa pasa al teléfono (si no vino) y la empresa queda vacía', () => {
+    const r = validatePayload({ name: 'Ktrachos', company: '+1 786 320 2915' });
+    expect(r.ok && [r.data.company, r.data.phone]).toEqual(['', '+17863202915']);
+    const both = validatePayload({ name: 'Ana', company: '786-320-2915', phone: '(305) 555-0101' });
+    expect(both.ok && [both.data.company, both.data.phone]).toEqual(['', '+13055550101']);
+    const name = validatePayload({ name: 'Ana', company: '7-Eleven', phone: '(305) 555-0101' });
+    expect(name.ok && name.data.company).toBe('7-Eleven');
+  });
+
   it('rechaza formatos y tamaños inválidos', () => {
     expect(validatePayload(null)).toEqual({ ok: false, error: 'body' });
     expect(validatePayload([ok])).toEqual({ ok: false, error: 'body' });

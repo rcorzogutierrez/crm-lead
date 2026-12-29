@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { normalizePhone } from './phone.js';
+import { looksLikePhone, normalizePhone } from './phone.js';
 
 /**
  * Lógica pura de la entrada de leads desde sitios web (sin Firestore): leer el token,
@@ -135,6 +135,11 @@ export function validatePayload(body: unknown): ValidationResult {
     data[key] = value;
   }
   data.email = data.email.toLowerCase();
+  // Un teléfono en la empresa no es un nombre: pasa al teléfono si no vino, y la empresa queda vacía.
+  if (looksLikePhone(data.company)) {
+    if (!data.phone) data.phone = data.company;
+    data.company = '';
+  }
   if (data.name.length < 2) return { ok: false, error: 'name' };
   if (data.email && !EMAIL.test(data.email)) return { ok: false, error: 'email' };
   if (data.phone && !/\d{6,}/.test(data.phone.replace(/\D/g, ''))) return { ok: false, error: 'phone' };

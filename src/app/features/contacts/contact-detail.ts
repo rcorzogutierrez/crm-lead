@@ -32,6 +32,7 @@ import { CustomValuesList } from '../../shared/custom-values';
 import { ContactPeople } from '../../shared/contact-people';
 import { ContactPhones } from '../../shared/contact-phones';
 import { PhoneInput } from '../../shared/phone-input';
+import { CompanyPhone, companyNotPhone } from '../../shared/company-phone';
 import { formatPhone } from '../../core/phone';
 
 
@@ -42,7 +43,7 @@ interface HistoryEntry extends Activity {
 /** Ficha del cliente: sus negocios abiertos, lo que ya compró y todo su historial junto. */
 @Component({
   selector: 'app-contact-detail',
-  imports: [CloseDeal, ScheduleForm, ContactPhones, ContactPeople, PhoneInput, RouterLink, FormField, ChannelIcon, EmptyState, FollowUpItem, StageBadge, CustomFieldsForm, CustomValuesList, LucideDynamicIcon],
+  imports: [CloseDeal, ScheduleForm, ContactPhones, CompanyPhone, ContactPeople, PhoneInput, RouterLink, FormField, ChannelIcon, EmptyState, FollowUpItem, StageBadge, CustomFieldsForm, CustomValuesList, LucideDynamicIcon],
   templateUrl: './contact-detail.html',
 })
 export class ContactDetail {
@@ -67,6 +68,11 @@ export class ContactDetail {
   protected readonly tierName = tierLabel;
 
   protected readonly contact = computed(() => this.contacts.byId().get(this.id()));
+  /** Los números del contacto aparte del principal del formulario (los demás y los de sus personas). */
+  protected readonly otherPhones = computed(() => {
+    const c = this.contact();
+    return c ? [...c.otherPhones, ...c.peoplePhones] : [];
+  });
   protected readonly map = computed(() => mapHref(this.contact()?.address ?? '', this.contact()?.company || this.contact()?.name));
   protected readonly loading = this.contacts.loading;
   protected readonly loadError = this.contacts.error;
@@ -151,6 +157,7 @@ export class ContactDetail {
   protected readonly f = form(this.model, (p) => {
     required(p.name, { message: 'form.nameEmpty' });
     maxLength(p.role, MAX_ROLE);
+    companyNotPhone(p.company);
     email(p.email, { message: 'form.emailInvalid' });
   });
 

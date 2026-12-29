@@ -131,7 +131,8 @@
           </div>
           <div class="sm:col-span-2">
             <label class="field-label" for="c-company">{{ t('field.company') }}</label>
-            <input id="c-company" class="input" autocomplete="off" [placeholder]="t('common.optional')" [formField]="f.company" />
+            <input id="c-company" class="input" autocomplete="off" [placeholder]="t('common.optional')" [attr.aria-invalid]="f.company().invalid() || null" [attr.aria-describedby]="f.company().invalid() ? 'c-company-err' : null" [formField]="f.company" />
+            <app-company-phone companyId="c-company" phoneId="c-phone" [company]="f.company" [phone]="f.phone" />
           </div>
           <div class="sm:col-span-2">
             <label class="field-label" for="c-address">{{ t('field.address') }}</label>

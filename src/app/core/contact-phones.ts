@@ -3,7 +3,7 @@
 // añadieron, y la etiqueta de cada número (Móvil, Oficina, Dueño…) en `phoneLabels`, con el
 // número guardado como clave. Todo normalizado con `normalizePhone`.
 
-import { normalizePhone } from './phone';
+import { looksLikePhone, normalizePhone } from './phone';
 import { samePhone } from './text';
 
 /** Principal + 5 más: bastan para un negocio con dueño, encargado, oficina y algún móvil. */
@@ -115,4 +115,28 @@ export function mapPhoneFields(d: Record<string, unknown>): Pick<PhoneSet, 'othe
     for (const [k, v] of Object.entries(labels)) if (typeof v === 'string' && v) phoneLabels[k] = v;
   }
   return { otherPhones, phoneLabels };
+}
+
+/**
+ * Un teléfono escrito en la empresa: qué se puede hacer con él de un toque. `move` si el contacto
+ * aún no tiene teléfono (pasa al principal), `clear` si ya es uno de sus números (sobra), `null`
+ * si la empresa no es un teléfono o es otro número distinto (se avisa y la persona decide).
+ */
+export function companyPhoneFix(company: string, phones: readonly string[]): 'move' | 'clear' | null {
+  if (!looksLikePhone(company)) return null;
+  const known = phones.filter((p) => p.trim());
+  if (!known.length) return 'move';
+  return known.some((p) => samePhone(p, company)) ? 'clear' : null;
+}
+
+/**
+ * Arreglo de un contacto guardado con un teléfono en la empresa (de antes de impedirlo): la empresa
+ * queda vacía y el número pasa a sus teléfonos (de principal si no tenía), salvo que ya estuviera.
+ * `null` si no hay nada que arreglar o no cabe otro número (entonces lo marca el formulario).
+ */
+export function companyPhoneCleanup(c: PhoneSet & { company: string; peoplePhones?: string[] }): ({ company: '' } & Partial<PhoneSet>) | null {
+  if (!looksLikePhone(c.company)) return null;
+  if (hasPhone(c, c.company)) return { company: '' };
+  const next = addPhone(c, c.company, '');
+  return typeof next === 'string' ? null : { company: '', ...next };
 }

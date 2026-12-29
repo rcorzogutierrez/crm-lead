@@ -24,7 +24,7 @@ import { ImportRow, customFromRow, readyToCall } from './contact-import';
 import type { FieldDef } from './custom-fields';
 import { Contact, ContactDraft, ContactStats, Lead, isClosed, wonDate } from './models';
 import { teamQuery } from './team-query';
-import { PhoneSet, allPhones, hasPhone, mapPhoneFields, replacePrimary } from './contact-phones';
+import { PhoneSet, allPhones, companyPhoneCleanup, hasPhone, mapPhoneFields, replacePrimary } from './contact-phones';
 import { ProspectingService } from './prospecting.service';
 import { MAX_ROLE, PeoplePatch, PrimaryPatch, mapPeople, peopleText } from './contact-people';
 
@@ -172,6 +172,7 @@ export class ContactsService {
       timer = setTimeout(() => {
         void this.syncStats(contacts, leads).catch((err) => console.error(err));
         void this.normalizePhones(contacts, leads).catch((err) => console.error(err));
+        void this.fixPhoneCompanies(contacts, leads).catch((err) => console.error(err));
       }, 2000);
       onCleanup(() => clearTimeout(timer));
     });
@@ -275,6 +276,26 @@ export class ContactsService {
    * los pasa a "+13055589114" en contactos y negocios. Solo escribe los que cambian, así que
    * tras la primera pasada no hace nada. No toca `updatedAt`: no es un cambio de la persona.
    */
+  /**
+   * Contactos guardados con un teléfono en la empresa (antes de que el formulario lo impidiera):
+   * un admin deja la empresa vacía y pasa el número a sus teléfonos, también en la copia de sus
+   * negocios y acciones pendientes. Como `normalizePhones`, no toca `updatedAt` y tras la primera
+   * pasada no hace nada; el que las reglas rechacen no se reintenta en esta sesión.
+   */
+  private async fixPhoneCompanies(contacts: Contact[], leads: Lead[]): Promise<void> {
+    for (const c of contacts) {
+      const fix = this.phoneSkip.has(`company/${c.id}`) ? null : companyPhoneCleanup(c);
+      if (!fix) continue;
+      const batch = writeBatch(this.db);
+      batch.update(this.tenant.doc('contacts', c.id), fix);
+      for (const l of leads.filter((l) => l.contactId === c.id)) {
+        batch.update(this.tenant.doc('leads', l.id), { company: '', ...(fix.phone && fix.phone !== c.phone ? { phone: fix.phone } : {}) });
+        for (const fu of this.followUps.forLead(l.id)) batch.update(this.tenant.doc('followups', fu.id), { company: '' });
+      }
+      await batch.commit().catch(() => this.phoneSkip.add(`company/${c.id}`));
+    }
+  }
+
   private async normalizePhones(contacts: Contact[], leads: Lead[]): Promise<void> {
     const writes: { col: 'contacts' | 'leads'; id: string; phone: string }[] = [];
     for (const c of contacts) {

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   PhoneSet,
   addPhone,
+  companyPhoneCleanup,
+  companyPhoneFix,
   allPhones,
   editPhone,
   hasPhone,
@@ -120,5 +122,38 @@ describe('mapPhoneFields', () => {
   it('ignora lo que no tiene la forma esperada', () => {
     expect(mapPhoneFields({})).toEqual({ otherPhones: [], phoneLabels: {} });
     expect(mapPhoneFields({ otherPhones: ['+1305', 3, ''], phoneLabels: { a: 'x', b: 2 } })).toEqual({ otherPhones: ['+1305'], phoneLabels: { a: 'x' } });
+  });
+});
+
+describe('companyPhoneFix (un teléfono en la empresa)', () => {
+  it('sin teléfono, lo pasa al teléfono', () => {
+    expect(companyPhoneFix('+17863202915', [])).toBe('move');
+    expect(companyPhoneFix('(786) 320-2915', ['', ' '])).toBe('move');
+  });
+  it('si ya es uno de sus números, sobra', () => {
+    expect(companyPhoneFix('+17863202915', ['(786) 320-2915'])).toBe('clear');
+    expect(companyPhoneFix('786 320 2915', ['+13055550101', '+17863202915'])).toBe('clear');
+  });
+  it('otro número distinto o una empresa de verdad: nada automático', () => {
+    expect(companyPhoneFix('786 320 2915', ['+13055550101'])).toBeNull();
+    expect(companyPhoneFix('Ktrachos Mini Market', [])).toBeNull();
+    expect(companyPhoneFix('', [])).toBeNull();
+  });
+});
+
+describe('companyPhoneCleanup (contactos guardados con un teléfono en la empresa)', () => {
+  const base = { company: '+17863202915', phone: '', otherPhones: [] as string[], phoneLabels: {} };
+  it('sin teléfono, pasa a principal', () => {
+    expect(companyPhoneCleanup(base)).toEqual({ company: '', phone: '+17863202915', otherPhones: [], phoneLabels: {} });
+  });
+  it('si ya era suyo, solo vacía la empresa', () => {
+    expect(companyPhoneCleanup({ ...base, phone: '+17863202915' })).toEqual({ company: '' });
+    expect(companyPhoneCleanup({ ...base, phone: '+13055550101', peoplePhones: ['+17863202915'] })).toEqual({ company: '' });
+  });
+  it('otro número: se añade a los demás', () => {
+    expect(companyPhoneCleanup({ ...base, phone: '+13055550101' })).toMatchObject({ company: '', phone: '+13055550101', otherPhones: ['+17863202915'] });
+  });
+  it('una empresa de verdad no se toca', () => {
+    expect(companyPhoneCleanup({ ...base, company: '7-Eleven' })).toBeNull();
   });
 });

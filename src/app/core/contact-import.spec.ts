@@ -83,6 +83,14 @@ describe('buildRows / planImport', () => {
     expect(rows[1]).toMatchObject({ business: 'Taller Luna', person: 'Marta', phone: '305 555 0101' });
   });
 
+  it('un teléfono en la columna del negocio pasa al teléfono (o a las notas si ya hay otro)', () => {
+    const f = guessFields(['Negocio', 'Contacto', 'Teléfono']);
+    const [a, b] = buildRows([['Negocio', 'Contacto', 'Teléfono'], ['+17863202915', 'Ktrachos Mini Market', ''], ['786-320-2915', 'Luis', '305 555 0101']], f, true);
+    expect(a).toMatchObject({ business: 'Ktrachos Mini Market', person: '', phone: '+17863202915' });
+    expect(b).toMatchObject({ business: 'Luis', person: '', phone: '305 555 0101' });
+    expect(b.notes).toContain('786-320-2915');
+  });
+
   it('decide qué entra listo, qué falta, qué se repite y qué no tiene nombre', () => {
     const existing = [{ id: 'c1', name: 'Juan', company: 'Café Mar', email: '', phone: '+1 305 555 0199', address: '' }];
     const plan = planImport(rows, existing);
