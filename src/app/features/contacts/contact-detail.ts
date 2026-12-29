@@ -14,7 +14,7 @@ import { LiveQuery, firestoreErrorMessage } from '../../core/firestore-utils';
 import { FollowUpsService } from '../../core/followups.service';
 import { intlLocale, t } from '../../core/i18n/i18n';
 import { MembersService } from '../../core/members.service';
-import { Activity, Contact, ContactDraft, Lead, activityLabel, lostReasonLabel, stageMeta, tierLabel, wonDate } from '../../core/models';
+import { Activity, Contact, ContactDraft, Lead, activityLabel, lostReasonLabel, sourceLabel, stageMeta, tierLabel, wonDate } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { UiService } from '../../core/ui.service';
 import { ChannelIcon } from '../../shared/channel-icon';
@@ -70,7 +70,27 @@ export class ContactDetail {
   protected readonly map = computed(() => mapHref(this.contact()?.address ?? '', this.contact()?.company || this.contact()?.name));
   protected readonly loading = this.contacts.loading;
   protected readonly loadError = this.contacts.error;
+  /** Origen de un negocio; si entró por un sitio web, con el nombre del sitio. */
+  protected sourceOf(l: Lead): string {
+    const label = sourceLabel(l.source);
+    return l.source === 'web' && l.origin?.site ? `${label} · ${l.origin.site}` : label;
+  }
+
   protected readonly summary = computed(() => this.contacts.summary(this.id()));
+  /**
+   * Por dónde llegó el contacto: el origen de su primer negocio (como el «Original source» del
+   * contacto en HubSpot); cada negocio muestra además el suyo. Sin negocios, un contacto cargado
+   * de un listado llegó por el listado.
+   */
+  protected readonly firstSource = computed(() => {
+    const s = this.summary();
+    const first = [...s.open, ...s.won, ...s.lost]
+      .filter((l) => l.createdAt)
+      .sort((a, b) => a.createdAt!.getTime() - b.createdAt!.getTime())[0];
+    if (first) return this.sourceOf(first);
+    const c = this.contact();
+    return c && (c.toCall || c.toComplete) ? sourceLabel('list') : '';
+  });
   /** Negocio abierto que se está cerrando desde su tarjeta (el mismo panel que en la ficha y el tablero). */
   protected readonly closing = signal<{ id: string; to: 'won' | 'lost' } | null>(null);
   /** Negocio abierto sin próxima acción cuyo formulario para programarla está abierto en su tarjeta. */

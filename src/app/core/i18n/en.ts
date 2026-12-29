@@ -221,6 +221,7 @@ export const en: Record<I18nKey, string> = {
   'contact.notFound': 'This contact doesn\'t exist',
   'contact.openTitle': 'Open deals',
   'contact.opened': 'opened {ago}',
+  'contact.firstSource': 'Came from',
   'contact.othersOpen': '{names} also has an open deal with this customer. Coordinate before offering anything.',
   'contact.scheduleOne': 'Schedule one',
   'contact.soldBy': 'Sold by',
