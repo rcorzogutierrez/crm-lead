@@ -412,6 +412,8 @@ describe('Contactos (todo el equipo)', () => {
     batch.set(doc(fs, 'followups/f-3'), followUp('luis-3', LUIS));
     await assertSucceeds(batch.commit());
     await assertFails(setDoc(doc(fs, 'leads/luis-4'), lead(LUIS, { source: 'listado' })));
+    // Creado a mano en la captura.
+    await assertSucceeds(setDoc(doc(fs, 'leads/luis-5'), lead(LUIS, { source: 'manual' })));
   });
 
   it('del listado: "no me sirve" lo archiva el admin; el vendedor solo lo saca de la cola', async () => {

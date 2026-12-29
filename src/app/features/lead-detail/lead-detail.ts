@@ -29,7 +29,7 @@ import {
   activityLabel,
   Lead,
   LeadDraft,
-  SOURCES,
+  pickableSources,
   SaleTier,
   STAGES,
   Stage,
@@ -94,7 +94,7 @@ export class LeadDetail {
 
   protected readonly t = t;
   protected readonly stages = STAGES;
-  protected readonly sources = SOURCES;
+  protected readonly sources = computed(() => pickableSources(this.lead()?.source));
   protected readonly logTypes = LOG_TYPES;
   protected readonly lostLabel = lostReasonLabel;
   protected readonly isSpam = isSpam;
@@ -285,7 +285,7 @@ export class LeadDetail {
     company: '',
     email: '',
     phone: '',
-    source: 'web',
+    source: 'manual',
     stage: 'new',
     value: 0,
     assigneeId: '',

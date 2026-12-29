@@ -1374,6 +1374,7 @@ export const en: Record<I18nKey, string> = {
   'when.label': 'When',
   'when.nextWeek': 'Next week',
   'source.list': 'List',
+  'source.manual': 'Added manually',
   'field.address': 'Address',
   'field.person': 'Contact person',
   'contacts.import': 'Import list',

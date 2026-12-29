@@ -16,6 +16,9 @@ export type LeadSource =
   | 'email'
   // Cargado de un listado de contactos (Contactos → Cargar listado).
   | 'list'
+  // Creado a mano en la captura sin decir por dónde llegó (como «Manually created» en Pipedrive
+  // u «Offline sources» en HubSpot). «Formulario web» queda solo para lo que entra por /api/intake.
+  | 'manual'
   | 'other';
 
 export type ContactChannel = 'call' | 'whatsapp' | 'email' | 'meeting' | 'task';
@@ -353,8 +356,29 @@ export const SOURCES: readonly { id: LeadSource; readonly label: string }[] = [
   { id: 'event', get label() { return t('source.event'); } },
   { id: 'email', get label() { return t('source.email'); } },
   { id: 'list', get label() { return t('source.list'); } },
+  { id: 'manual', get label() { return t('source.manual'); } },
   { id: 'other', get label() { return t('source.other'); } },
 ];
+
+/**
+ * Orígenes que una persona elige al crear o editar un negocio. «Formulario web» no: lo pone
+ * solo la entrada de los sitios (`/api/intake`), que guarda además `origin`. Si el negocio ya
+ * es web, se mantiene en la lista para no perderlo al editar.
+ */
+export function pickableSources(current?: LeadSource): readonly { id: LeadSource; readonly label: string }[] {
+  return SOURCES.filter((s) => s.id !== 'web' || current === 'web');
+}
+
+/**
+ * Origen de un negocio leído de Firestore. Hasta el 29 dic 2026 la captura proponía
+ * «Formulario web» por defecto, así que un negocio `web` sin `origin` (lo que deja la entrada
+ * de los sitios) se creó a mano.
+ */
+export function leadSourceOf(source: unknown, hasOrigin: boolean): LeadSource {
+  if (typeof source !== 'string' || !source) return 'other';
+  if (source === 'web' && !hasOrigin) return 'manual';
+  return source as LeadSource;
+}
 
 export function sourceLabel(source: LeadSource): string {
   return SOURCES.find((s) => s.id === source)?.label ?? t('source.other');

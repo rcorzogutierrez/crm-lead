@@ -511,7 +511,7 @@
           <div>
             <label class="field-label" for="d-source">{{ t('field.source') }}</label>
             <select id="d-source" class="input" [formField]="f.source">
-              @for (s of sources; track s.id) {
+              @for (s of sources(); track s.id) {
                 <option [value]="s.id">{{ s.label }}</option>
               }
             </select>
