@@ -16,7 +16,7 @@ import { t } from '../../core/i18n/i18n';
 import { LeadsService } from '../../core/leads.service';
 import { MembersService } from '../../core/members.service';
 import { EditLine, linesOfficial, linesPricing, linesValue, pricedLines } from '../../core/deal-lines';
-import { Contact, ContactChannel, LeadSource, OPEN_STAGES, SOURCES, SaleTier, Stage } from '../../core/models';
+import { Contact, ContactChannel, LeadSource, OPEN_STAGES, pickableSources, SaleTier, Stage } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { UiService } from '../../core/ui.service';
 import { ChannelPicker } from '../../shared/channel-picker';
@@ -49,7 +49,7 @@ function emptyModel(uid: string): CaptureModel {
     address: '',
     phone: '',
     email: '',
-    source: 'web',
+    source: 'manual',
     stage: 'new',
     assigneeId: uid,
     notes: '',
@@ -83,7 +83,7 @@ export class CaptureDrawer {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly t = t;
-  protected readonly sources = SOURCES;
+  protected readonly sources = pickableSources();
   protected readonly stages = OPEN_STAGES;
 
   protected readonly model = signal<CaptureModel>(emptyModel(''));

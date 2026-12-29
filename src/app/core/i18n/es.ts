@@ -1372,6 +1372,7 @@ export const es = {
   'when.label': 'Cuándo',
   'when.nextWeek': 'Próx. semana',
   'source.list': 'Listado',
+  'source.manual': 'Agregado a mano',
   'field.address': 'Dirección',
   'field.person': 'Persona de contacto',
   'contacts.import': 'Cargar listado',

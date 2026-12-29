@@ -24,7 +24,7 @@ import { t } from './i18n/i18n';
 import { FollowUpsService } from './followups.service';
 import { DealLine, dealServices, dealTitle } from './deal-lines';
 import { CascadeCounts, DeletionsService, cascadeDetail } from './deletions.service';
-import { ContactChannel, ContactDraft, FollowUp, Lead, LeadDraft, LeadOrigin, LeadPricing, LeadSource, LostCode, SaleTier, Stage, isClosed, lostReasonLabel, stageMeta } from './models';
+import { ContactChannel, ContactDraft, FollowUp, Lead, LeadDraft, LeadOrigin, LeadPricing, LeadSource, LostCode, SaleTier, Stage, isClosed, leadSourceOf, lostReasonLabel, stageMeta } from './models';
 import { teamQuery } from './team-query';
 import { normalizePhone } from './phone';
 import { normEmail } from './text';
@@ -36,7 +36,7 @@ export function mapLead(id: string, d: DocumentData): Lead {
     company: d['company'] ?? '',
     email: d['email'] ?? '',
     phone: d['phone'] ?? '',
-    source: d['source'] ?? 'other',
+    source: leadSourceOf(d['source'], !!mapOrigin(d['origin'])),
     stage: d['stage'] ?? 'new',
     value: Number(d['value'] ?? 0),
     assigneeId: d['assigneeId'] ?? '',

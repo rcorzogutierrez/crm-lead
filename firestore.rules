@@ -465,7 +465,7 @@ service cloud.firestore {
               || d.lostCode in ['price', 'competitor', 'hasIt', 'noResponse', 'timing', 'notFit', 'spam', 'other'])
           && d.stage in ['new', 'contacted', 'qualified', 'proposal', 'negotiation', 'won', 'lost']
           // Una sola expresión (matches) en lugar de una lista: las reglas de leads van justas del tope.
-          && d.source is string && d.source.matches('web|whatsapp|phone|referral|social|event|email|list|other')
+          && d.source is string && d.source.matches('web|whatsapp|phone|referral|social|event|email|list|manual|other')
           && d.value is number && d.value >= 0
           && validExtras(d)
           && d.assigneeId is string
