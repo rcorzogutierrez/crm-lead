@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { es } from '../../src/app/core/i18n/es';
 import { ADMIN, SERVICE } from './seed';
+import { testPhone } from './phones';
 
 // Recorrido principal del CRM: un negocio nuevo con su próxima acción, se gana y se factura.
 // Los textos salen de es.ts para que cambiar una etiqueta no rompa la prueba.
@@ -12,6 +13,7 @@ const text = (key: keyof typeof es, params: Record<string, string> = {}) =>
   Object.entries(params).reduce((s, [k, v]) => s.replace(`{${k}}`, v), es[key] as string);
 
 test('crear un negocio, ganarlo y facturarlo', async ({ page }) => {
+  const phone = testPhone();
   const contact = `Cliente E2E ${Date.now()}`;
 
   // Entrar: en el emulador, sin la ventana de Google. La invitación sembrada lo hace admin.
@@ -32,7 +34,7 @@ test('crear un negocio, ganarlo y facturarlo', async ({ page }) => {
   const drawer = page.getByRole('dialog', { name: text('shell.newLead') });
   await drawer.getByRole('combobox', { name: text('capture.who') }).fill(contact);
   await drawer.getByRole('option', { name: text('capture.newContact', { name: contact }) }).click();
-  await drawer.getByLabel(text('field.phoneWa')).fill('3055589114');
+  await drawer.getByLabel(text('field.phoneWa')).fill(phone.digits);
   await drawer.getByLabel(text('field.address')).fill('6767 Pembroke Rd, Pembroke Pines, FL 33023');
   await drawer.getByLabel(text('field.service'), { exact: true }).selectOption(SERVICE.id);
   await expect(drawer.getByText(text('capture.interested'))).toBeVisible();

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { es } from '../../src/app/core/i18n/es';
 import { ADMIN, SERVICE } from './seed';
+import { testPhone } from './phones';
 
 // Lo que un vendedor hace a diario sin pensar en etapas: hablar con el cliente lo pasa de Nuevo a
 // Contactado, cerrar está a la vista en la ficha, y un negocio sin próxima acción se programa desde el contacto.
@@ -20,6 +21,7 @@ const shot = async (page: import('@playwright/test').Page, name: string) => {
 if (process.env['MOBILE']) test.use({ viewport: { width: 390, height: 844 } });
 
 test('primer contacto, cerrar a la vista y programar desde el contacto', async ({ page }) => {
+  const phone = testPhone();
   const contact = `Contacto E2E ${Date.now()}`;
 
   await page.addInitScript(() => localStorage.setItem('crm-lead.lang', 'es'));
@@ -32,7 +34,7 @@ test('primer contacto, cerrar a la vista y programar desde el contacto', async (
   const drawer = page.getByRole('dialog', { name: text('shell.newLead') });
   await drawer.getByRole('combobox', { name: text('capture.who') }).fill(contact);
   await drawer.getByRole('option', { name: text('capture.newContact', { name: contact }) }).click();
-  await drawer.getByLabel(text('field.phoneWa')).fill('3055550142');
+  await drawer.getByLabel(text('field.phoneWa')).fill(phone.digits);
   await drawer.getByLabel(text('field.service'), { exact: true }).selectOption(SERVICE.id);
   await drawer.getByRole('button', { name: text('capture.saveOpen') }).click();
   await expect(page).toHaveURL(/\/leads\/[^/]+$/);
