@@ -12,7 +12,8 @@ import { moneyLabel, qtyLabel, unitPriceLabel } from '../../core/dates';
 import { AuthService } from '../../core/auth.service';
 import { firestoreErrorMessage } from '../../core/firestore-utils';
 import { FollowUpsService } from '../../core/followups.service';
-import { t } from '../../core/i18n/i18n';
+import { I18nKey, t } from '../../core/i18n/i18n';
+import { IconName } from '../../shared/icons';
 import { LeadsService } from '../../core/leads.service';
 import { MembersService } from '../../core/members.service';
 import { EditLine, linesOfficial, linesPricing, linesValue, pricedLines } from '../../core/deal-lines';
@@ -128,9 +129,23 @@ export class CaptureDrawer {
   protected readonly qty = qtyLabel;
   protected readonly value = computed(() => linesValue(this.priced(), this.catalog.rate(this.tier())));
 
-  /** Cómo quedó: "open" = le interesa (sigue con próxima acción), "won" = ya compró. */
-  protected readonly outcome = signal<'open' | 'won'>('open');
+  /**
+   * Cómo quedó: "prospect" = aún no contactado (va a la cola Por llamar, sin negocio, como el
+   * lead sin calificar de los CRM), "open" = le interesa (sigue con próxima acción), "won" = ya compró.
+   */
+  protected readonly outcome = signal<'prospect' | 'open' | 'won'>('open');
   protected readonly sold = computed(() => this.outcome() === 'won');
+  protected readonly outcomes = [
+    { id: 'prospect', icon: 'phone', label: 'capture.prospect', hint: 'capture.prospectHint' },
+    { id: 'open', icon: 'calendar-clock', label: 'capture.interested', hint: 'capture.interestedHint' },
+    { id: 'won', icon: 'badge-check', label: 'capture.sold', hint: 'capture.soldHint' },
+  ] as const satisfies readonly { id: 'prospect' | 'open' | 'won'; icon: IconName; label: I18nKey; hint: I18nKey }[];
+  protected readonly prospect = computed(() => this.outcome() === 'prospect');
+  /** Aún no contactado: sin teléfono no se puede llamar, así que queda por completar. */
+  protected readonly prospectQueue = computed<'call' | 'complete'>(() => {
+    const phone = this.targetContact()?.phone ?? this.model().phone;
+    return phone.trim() ? 'call' : 'complete';
+  });
   protected readonly postSale = signal(true);
   private readonly fields = inject(FieldsService);
   /** Vendido: los campos de la venta (Ajustes → Campos) de los servicios elegidos. */
@@ -139,7 +154,7 @@ export class CaptureDrawer {
   protected readonly customErrors = signal(false);
   /** Una venta necesita saber qué se vendió (si hay catálogo). */
   /** Un negocio es un servicio para un contacto: con catálogo, siempre se elige al menos uno. */
-  protected readonly needService = computed(() => this.catalog.active().length > 0 && !this.priced().length);
+  protected readonly needService = computed(() => !this.prospect() && this.catalog.active().length > 0 && !this.priced().length);
   protected readonly showNeedService = signal(false);
 
   protected readonly scheduleNext = signal(true);
@@ -276,6 +291,10 @@ export class CaptureDrawer {
         return;
       }
     }
+    if (this.prospect()) {
+      await submit(this.f, () => this.saveProspect(openAfter));
+      return;
+    }
     await submit(this.f, async () => {
       try {
         const m = this.model();
@@ -313,6 +332,39 @@ export class CaptureDrawer {
       }
       return undefined;
     });
+  }
+
+  /**
+   * Aún no contactado: el contacto entra en Por llamar (o Por completar, sin teléfono) sin
+   * abrir negocio; «Le interesa» en esa cola lo abrirá cuando hable con él.
+   */
+  private async saveProspect(openAfter: boolean): Promise<undefined> {
+    try {
+      const m = this.model();
+      const existing = this.targetContact();
+      const queue = this.prospectQueue();
+      let id: string;
+      if (existing) {
+        await this.contacts.queueToCall(existing);
+        id = existing.id;
+      } else {
+        id = await this.contacts.addProspect(
+          { business: m.company, person: m.name, phone: m.phone, email: m.email, address: m.address, notes: m.notes },
+          m.assigneeId,
+        );
+      }
+      const path = queue === 'call' ? '/contacts/call' : '/contacts/complete';
+      const open = () => this.router.navigate([path], { queryParams: { id } });
+      const name = existing?.name ?? m.name;
+      this.toast.show(t(queue === 'call' ? 'capture.savedToCall' : 'capture.savedToComplete', { name }), {
+        action: openAfter ? undefined : { label: t('common.open'), run: () => void open() },
+      });
+      this.close();
+      if (openAfter) void open();
+    } catch (err) {
+      this.saveError.set(firestoreErrorMessage(err));
+    }
+    return undefined;
   }
 
   /** Vendido: la postventa (si se deja marcada). Le interesa: la próxima acción elegida. */

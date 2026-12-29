@@ -14,7 +14,7 @@
     (submit)="save($event, false)"
   >
     <header class="flex items-center justify-between border-b border-rule px-5 py-3.5">
-      <h2 id="capture-title" class="date-face text-lg font-bold">{{ fixedContact() ? t('capture.newDeal') : t('shell.newLead') }}</h2>
+      <h2 id="capture-title" class="date-face text-lg font-bold">{{ prospect() ? t('capture.newProspect') : fixedContact() ? t('capture.newDeal') : t('shell.newLead') }}</h2>
       <button type="button" class="btn-icon btn-ghost" (click)="requestClose()" [attr.aria-label]="t('common.close')">
         <svg lucideIcon="x" [size]="18"></svg>
       </button>
@@ -154,7 +154,7 @@
             </p>
             <div class="mt-2.5 flex flex-wrap gap-2 pl-7" role="radiogroup" [attr.aria-label]="t('capture.matchChoice')">
               <button type="button" role="radio" [attr.aria-checked]="useMatch()" class="btn-sm btn" [class]="useMatch() ? 'bg-pen text-white' : 'border border-rule-strong bg-sheet text-ink'" (click)="useMatch.set(true)">
-                {{ t('capture.matchUse', { name: mc.name }) }}
+                {{ t(prospect() ? 'capture.matchUseProspect' : 'capture.matchUse', { name: mc.name }) }}
               </button>
               <button type="button" role="radio" [attr.aria-checked]="!useMatch()" class="btn-sm btn" [class]="!useMatch() ? 'bg-pen text-white' : 'border border-rule-strong bg-sheet text-ink'" (click)="useMatch.set(false)">
                 {{ t('capture.matchOther') }}
@@ -164,9 +164,9 @@
         }
       }
 
-      <!-- Qué quiere comprar -->
+      <!-- Qué quiere comprar (aún no contactado: no hay negocio, así que no se pregunta). -->
       <!-- La línea va en el contenedor: en un <fieldset> con borde la leyenda queda montada sobre ella. -->
-      <div class="border-t border-rule pt-5">
+      <div class="border-t border-rule pt-5" [hidden]="prospect()">
         <fieldset class="space-y-3">
           <legend class="text-sm font-bold">{{ t('capture.whatTitle') }}</legend>
           @if (catalog.active().length) {
@@ -229,32 +229,28 @@
       <fieldset class="rounded-lg border border-rule bg-paper px-4 pt-3 pb-4">
         <legend class="sr-only">{{ t('capture.outcome') }}</legend>
         <p class="text-sm font-bold" aria-hidden="true">{{ t('capture.outcome') }}</p>
-        <div class="mt-2.5 grid grid-cols-2 gap-2">
-          <label
-            class="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-pen"
-            [class]="sold() ? 'border-rule-strong bg-sheet text-ink-2 hover:text-ink' : 'border-pen bg-pen-soft text-pen-strong'"
-          >
-            <input type="radio" name="c-outcome" class="sr-only" value="open" [checked]="!sold()" (change)="outcome.set('open')" />
-            <svg lucideIcon="calendar-clock" [size]="18" class="shrink-0"></svg>
-            <span class="min-w-0 leading-tight">
-              <span class="block text-sm font-semibold">{{ t('capture.interested') }}</span>
-              <span class="block text-xs font-normal">{{ t('capture.interestedHint') }}</span>
-            </span>
-          </label>
-          <label
-            class="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-pen"
-            [class]="sold() ? 'border-ok bg-ok-soft text-ok' : 'border-rule-strong bg-sheet text-ink-2 hover:text-ink'"
-          >
-            <input type="radio" name="c-outcome" class="sr-only" value="won" [checked]="sold()" (change)="outcome.set('won')" />
-            <svg lucideIcon="badge-check" [size]="18" class="shrink-0"></svg>
-            <span class="min-w-0 leading-tight">
-              <span class="block text-sm font-semibold">{{ t('capture.sold') }}</span>
-              <span class="block text-xs font-normal">{{ t('capture.soldHint') }}</span>
-            </span>
-          </label>
+        <div class="mt-2.5 grid gap-2 sm:grid-cols-3">
+          @for (o of outcomes; track o.id) {
+            <label
+              class="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-pen sm:flex-col sm:items-start sm:gap-1.5"
+              [class]="outcome() !== o.id ? 'border-rule-strong bg-sheet text-ink-2 hover:text-ink' : o.id === 'won' ? 'border-ok bg-ok-soft text-ok' : 'border-pen bg-pen-soft text-pen-strong'"
+            >
+              <input type="radio" name="c-outcome" class="sr-only" [value]="o.id" [checked]="outcome() === o.id" (change)="outcome.set(o.id)" />
+              <svg [lucideIcon]="o.icon" [size]="18" class="shrink-0"></svg>
+              <span class="min-w-0 leading-tight">
+                <span class="block text-sm font-semibold">{{ t(o.label) }}</span>
+                <span class="block text-xs font-normal">{{ t(o.hint) }}</span>
+              </span>
+            </label>
+          }
         </div>
 
-        @if (sold()) {
+        @if (prospect()) {
+          <p class="mt-3 flex gap-2 border-t border-rule pt-3 text-sm text-ink-2">
+            <svg lucideIcon="phone" [size]="16" class="mt-0.5 shrink-0"></svg>
+            <span>{{ prospectQueue() === 'call' ? t('capture.prospectCall') : t('capture.prospectComplete') }}</span>
+          </p>
+        } @else if (sold()) {
           <div class="mt-3 space-y-2.5">
             <p class="text-sm text-ink-2">
               {{ value() ? t('capture.soldValue', { value: money(value()) }) : t('capture.soldNoValue') }}
@@ -303,7 +299,7 @@
           {{ t('capture.more') }}
         </summary>
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
-          @if (!sold()) {
+          @if (!sold() && !prospect()) {
             <div>
               <label class="field-label" for="c-stage">{{ t('field.stage') }}</label>
               <select id="c-stage" class="input" [formField]="f.stage">
@@ -313,14 +309,16 @@
               </select>
             </div>
           }
-          <div>
-            <label class="field-label" for="c-source">{{ t('field.source') }}</label>
-            <select id="c-source" class="input" [formField]="f.source">
-              @for (s of sources; track s.id) {
-                <option [value]="s.id">{{ s.label }}</option>
-              }
-            </select>
-          </div>
+          @if (!prospect()) {
+            <div>
+              <label class="field-label" for="c-source">{{ t('field.source') }}</label>
+              <select id="c-source" class="input" [formField]="f.source">
+                @for (s of sources; track s.id) {
+                  <option [value]="s.id">{{ s.label }}</option>
+                }
+              </select>
+            </div>
+          }
           @if (auth.isAdmin()) {
             <div class="sm:col-span-2">
               <label class="field-label" for="c-assignee">{{ t('field.assignee') }}</label>
@@ -354,7 +352,7 @@
           {{ t('capture.saveOpen') }}
         </button>
         <button type="submit" class="btn-primary" [disabled]="f().submitting()">
-          {{ f().submitting() ? t('common.saving') : sold() ? t('capture.saveSale') : t('capture.save') }}
+          {{ f().submitting() ? t('common.saving') : prospect() ? (prospectQueue() === 'call' ? t('capture.saveToCall') : t('capture.saveToComplete')) : sold() ? t('capture.saveSale') : t('capture.save') }}
         </button>
       }
     </footer>

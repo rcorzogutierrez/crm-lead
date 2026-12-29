@@ -488,35 +488,67 @@ export class ContactsService {
     for (let i = 0; i < rows.length; i += 100) {
       const batch = writeBatch(this.db);
       for (const r of rows.slice(i, i + 100)) {
-        const complete = readyToCall(r);
-        const custom = customFromRow(r, customDefs).values;
-        batch.set(doc(this.tenant.col('contacts')), {
-          statsV: STATS_VERSION,
-          wonCount: 0,
-          wonTotal: 0,
-          firstWonAt: null,
-          openBy: {},
-          // Sin persona, el contacto se llama como el negocio hasta que se sepa con quién hablar.
-          name: r.person || r.business,
-          company: r.person ? r.business : '',
-          email: normEmail(r.email),
-          phone: normalizePhone(r.phone),
-          address: r.address.trim(),
-          notes: r.notes.trim(),
-          assigneeId: owner,
-          toComplete: !complete,
-          toCall: complete,
-          callAttempts: 0,
-          ...(Object.keys(custom).length ? { custom } : {}),
-          createdBy: uid,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
+        batch.set(doc(this.tenant.col('contacts')), this.prospectData(r, owner, customFromRow(r, customDefs).values));
       }
       await batch.commit();
       onProgress?.(Math.min(rows.length, i + 100));
     }
     return rows.length;
+  }
+
+  /**
+   * Un prospecto suelto, aún sin hablar con él (p. ej. sacado de Google Maps): entra en las
+   * colas como una fila de un listado, sin negocio. Con teléfono queda "por llamar"; sin él,
+   * "por completar". Devuelve su id.
+   */
+  async addProspect(r: Omit<ImportRow, 'line' | 'custom'>, assigneeId: string): Promise<string> {
+    const owner = (this.auth.isAdmin() && assigneeId) || this.auth.uid();
+    const ref = doc(this.tenant.col('contacts'));
+    const batch = writeBatch(this.db);
+    batch.set(ref, this.prospectData({ ...r, line: 1, custom: {} }, owner, {}));
+    await batch.commit();
+    return ref.id;
+  }
+
+  /**
+   * Un contacto que ya existe vuelve a la cola para llamarlo (o completarlo si no tiene
+   * teléfono), sin abrir negocio. Si estaba archivado, se reactiva.
+   */
+  async queueToCall(contact: Contact): Promise<void> {
+    const ready = readyToCall(contact);
+    await updateDoc(this.tenant.doc('contacts', contact.id), {
+      toCall: ready,
+      toComplete: !ready,
+      ...(contact.archived ? { archived: false, archivedAt: null } : {}),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  /** Datos de un contacto nuevo de las colas (listado o prospecto suelto). */
+  private prospectData(r: ImportRow, owner: string, custom: CustomValues): Record<string, unknown> {
+    const complete = readyToCall(r);
+    return {
+      statsV: STATS_VERSION,
+      wonCount: 0,
+      wonTotal: 0,
+      firstWonAt: null,
+      openBy: {},
+      // Sin persona, el contacto se llama como el negocio hasta que se sepa con quién hablar.
+      name: r.person || r.business,
+      company: r.person ? r.business : '',
+      email: normEmail(r.email),
+      phone: normalizePhone(r.phone),
+      address: r.address.trim(),
+      notes: r.notes.trim(),
+      assigneeId: owner,
+      toComplete: !complete,
+      toCall: complete,
+      callAttempts: 0,
+      ...(Object.keys(custom).length ? { custom } : {}),
+      createdBy: this.auth.uid(),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
   }
 
   /**
