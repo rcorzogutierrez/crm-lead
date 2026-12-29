@@ -62,3 +62,15 @@ export function formatPhoneTyping(value: string): string {
   if (digits.length > 6) out += `-${end}`;
   return plusOne ? `+1 ${out}` : out;
 }
+
+/**
+ * Texto que es un teléfono y nada más ("+17863202915", "(305) 558-9114", "305.558.9114"): solo
+ * cifras y signos de teléfono, con 7 a 15 cifras. Sirve para que un nombre o una empresa no se
+ * guarden con un número en vez del nombre (un "7-Eleven" o "Tienda 24" sí son nombres).
+ */
+export function looksLikePhone(text: string): boolean {
+  const s = text.trim();
+  if (!/^\+?[\d\s()./-]+$/.test(s)) return false;
+  const digits = s.replace(/\D/g, '').length;
+  return digits >= 7 && digits <= 15;
+}

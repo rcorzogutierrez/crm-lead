@@ -36,3 +36,11 @@ export function telHref(phone: string): string | null {
   const target = n.startsWith('+') ? n : n.replace(/[^\d+]/g, '');
   return target.replace(/\D/g, '').length >= 6 ? `tel:${target}` : null;
 }
+
+/** Texto que es un teléfono y nada más (copia de `looksLikePhone` de la app). */
+export function looksLikePhone(text: string): boolean {
+  const s = text.trim();
+  if (!/^\+?[\d\s()./-]+$/.test(s)) return false;
+  const digits = s.replace(/\D/g, '').length;
+  return digits >= 7 && digits <= 15;
+}

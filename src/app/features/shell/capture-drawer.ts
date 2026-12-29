@@ -27,6 +27,7 @@ import { presetDate } from '../../core/dates';
 import { UnsavedChanges } from '../../core/unsaved-changes';
 import { PhonePipe } from '../../shared/phone-pipe';
 import { PhoneInput } from '../../shared/phone-input';
+import { CompanyPhone, companyNotPhone } from '../../shared/company-phone';
 import { formatPhone } from '../../core/phone';
 
 interface CaptureModel {
@@ -65,7 +66,7 @@ function emptyModel(uid: string): CaptureModel {
  */
 @Component({
   selector: 'app-capture-drawer',
-  imports: [PhonePipe, PhoneInput, CustomFieldsForm, FormField, RouterLink, ChannelPicker, WhenPicker, TierPicker, LinesEditor, LucideDynamicIcon],
+  imports: [PhonePipe, PhoneInput, CompanyPhone, CustomFieldsForm, FormField, RouterLink, ChannelPicker, WhenPicker, TierPicker, LinesEditor, LucideDynamicIcon],
   templateUrl: './capture-drawer.html',
 })
 export class CaptureDrawer {
@@ -89,6 +90,7 @@ export class CaptureDrawer {
   protected readonly model = signal<CaptureModel>(emptyModel(''));
   protected readonly f = form(this.model, (p) => {
     required(p.name, { message: 'form.nameRequired' });
+    companyNotPhone(p.company);
     email(p.email, { message: 'form.emailInvalid' });
   });
 

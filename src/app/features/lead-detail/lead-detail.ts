@@ -55,6 +55,7 @@ import { DealInvoice } from '../../shared/deal-invoice';
 import { CloseDeal } from '../../shared/close-deal';
 import { UnsavedChanges } from '../../core/unsaved-changes';
 import { PhoneInput } from '../../shared/phone-input';
+import { CompanyPhone, companyNotPhone } from '../../shared/company-phone';
 import { formatPhone } from '../../core/phone';
 import { DealClient } from '../../shared/deal-client';
 import { PhonePipe } from '../../shared/phone-pipe';
@@ -71,7 +72,7 @@ const LOG_TYPES: { id: ActivityType; label: I18nKey }[] = [
 /** Ficha del lead: próxima acción, historial tipo diario y datos editables. */
 @Component({
   selector: 'app-lead-detail',
-  imports: [DealClient, PhonePipe, PhoneInput, CustomFieldsForm, CustomValuesList, RouterLink, FormField, ChannelIcon, EmptyState, FollowUpItem, ScheduleForm, TierPicker, LinesEditor, CloseDeal, SpamConfirm, DealInvoice, LucideDynamicIcon],
+  imports: [DealClient, PhonePipe, PhoneInput, CompanyPhone, CustomFieldsForm, CustomValuesList, RouterLink, FormField, ChannelIcon, EmptyState, FollowUpItem, ScheduleForm, TierPicker, LinesEditor, CloseDeal, SpamConfirm, DealInvoice, LucideDynamicIcon],
   templateUrl: './lead-detail.html',
 })
 export class LeadDetail {
@@ -293,6 +294,7 @@ export class LeadDetail {
   });
   protected readonly f = form(this.model, (p) => {
     required(p.name, { message: 'form.nameEmpty' });
+    companyNotPhone(p.company);
     email(p.email, { message: 'form.emailInvalid' });
     min(p.value, 0, { message: 'form.valueNegative' });
   });

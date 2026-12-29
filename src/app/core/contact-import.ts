@@ -5,7 +5,8 @@
 import { CustomValues, FieldDef, fromInput, isIsoDate } from './custom-fields';
 import type { Contact } from './models';
 import { t } from './i18n/i18n';
-import { isEmail, normEmail, normalizeText, phoneDigits } from './text';
+import { isEmail, normEmail, normalizeText, phoneDigits, samePhone } from './text';
+import { looksLikePhone } from './phone';
 import { allPhones, hasPhone } from './contact-phones';
 
 /** Datos fijos del contacto a los que puede ir una columna. */
@@ -178,7 +179,10 @@ export function buildRows(table: string[][], fields: ImportField[], hasHeader: b
         .filter(Boolean)
         .join(f === 'address' ? ', ' : ' ')
         .trim();
-    const business = pick('business');
+    // Un teléfono en la columna del negocio no es un nombre: pasa al teléfono si no hay otro.
+    const businessCell = pick('business');
+    const misplaced = looksLikePhone(businessCell) ? businessCell : '';
+    const business = misplaced ? '' : businessCell;
     const person = pick('person');
     const custom: Record<string, string> = {};
     fields.forEach((f, col) => {
@@ -188,13 +192,17 @@ export function buildRows(table: string[][], fields: ImportField[], hasHeader: b
     // Lo que no es un email ("no tiene", "pedir") no se guarda como email: va a las notas.
     const email = normEmail(pick('email'));
     const badEmail = email && !isEmail(email) ? pick('email') : '';
-    const notes = [pick('notes'), badEmail && t('import.badEmailNote', { value: badEmail })].filter(Boolean).join('\n');
+    const phone = pick('phone');
+    const extraPhone = misplaced && phone && !samePhone(phone, misplaced) ? misplaced : '';
+    const notes = [pick('notes'), badEmail && t('import.badEmailNote', { value: badEmail }), extraPhone && t('import.extraPhoneNote', { value: extraPhone })]
+      .filter(Boolean)
+      .join('\n');
     return {
       line: i + 1,
       // Sin negocio, el nombre del contacto es la persona.
       business: business || person,
       person: business ? person : '',
-      phone: pick('phone'),
+      phone: phone || misplaced,
       email: badEmail ? '' : email,
       address: pick('address'),
       notes,

@@ -288,7 +288,8 @@
               </div>
               <div>
                 <label class="field-label" for="k-company">{{ t('field.company') }}</label>
-                <input id="k-company" class="input" [formField]="f.company" />
+                <input id="k-company" class="input" [attr.aria-invalid]="f.company().invalid() || null" [attr.aria-describedby]="f.company().invalid() ? 'k-company-err' : null" [formField]="f.company" />
+                <app-company-phone companyId="k-company" phoneId="k-phone" [company]="f.company" [phone]="f.phone" [others]="otherPhones()" />
               </div>
               <div>
                 <label class="field-label" for="k-address">{{ t('field.address') }}</label>
