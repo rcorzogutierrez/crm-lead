@@ -41,6 +41,8 @@ test('una llamada en Hoy muestra el número para marcarlo', async ({ page }) => 
   const drawer = page.getByRole('dialog', { name: text('shell.newLead') });
   await drawer.getByRole('combobox', { name: text('capture.who') }).fill(contact);
   await drawer.getByRole('option', { name: text('capture.newContact', { name: contact }) }).click();
+  // La app pasa el foco a Teléfono justo después de pintar; escribir antes lo mandaría ahí.
+  await expect(drawer.getByLabel(text('field.phoneWa'))).toBeFocused();
   await drawer.getByLabel(text('field.phoneWa')).fill(phone.digits);
   await drawer.getByLabel(text('field.service'), { exact: true }).selectOption(SERVICE.id);
   await drawer.getByRole('button', { name: text('capture.saveOpen') }).click();

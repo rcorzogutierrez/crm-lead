@@ -37,6 +37,8 @@ test('aún no contactado: va a Por llamar sin abrir negocio', async ({ page }) =
   const drawer = page.getByRole('dialog');
   await drawer.getByRole('combobox', { name: text('capture.who') }).fill(contact);
   await drawer.getByRole('option', { name: text('capture.newContact', { name: contact }) }).click();
+  // La app pasa el foco a Teléfono justo después de pintar; escribir antes lo mandaría ahí.
+  await expect(drawer.getByLabel(text('field.phoneWa'))).toBeFocused();
   await drawer.getByLabel(text('field.address')).fill('2900 W 12th Ave, Hialeah, FL 33012');
 
   // Sin teléfono no se puede llamar: iría a Por completar.

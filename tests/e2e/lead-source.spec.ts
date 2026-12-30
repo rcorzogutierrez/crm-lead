@@ -30,6 +30,8 @@ test('origen: lo creado a mano es «Agregado a mano» y se ve en la ficha del co
   const drawer = page.getByRole('dialog', { name: text('shell.newLead') });
   await drawer.getByRole('combobox', { name: text('capture.who') }).fill(name);
   await drawer.getByRole('option', { name: text('capture.newContact', { name }) }).click();
+  // La app pasa el foco a Teléfono justo después de pintar; escribir antes lo mandaría ahí.
+  await expect(drawer.getByLabel(text('field.phoneWa'))).toBeFocused();
   await drawer.getByLabel(text('field.phoneWa')).fill(testPhone().digits);
   await drawer.getByLabel(text('field.service'), { exact: true }).selectOption(SERVICE.id);
   // «Formulario web» no se ofrece al crear a mano.

@@ -33,6 +33,8 @@ test('personas del negocio: pasar un teléfono a persona, añadir otra y cambiar
   const drawer = page.getByRole('dialog', { name: text('shell.newLead') });
   await drawer.getByRole('combobox', { name: text('capture.who') }).fill('Joaquin');
   await drawer.getByRole('option', { name: text('capture.newContact', { name: 'Joaquin' }) }).click();
+  // La app pasa el foco a Teléfono justo después de pintar; escribir antes lo mandaría ahí.
+  await expect(drawer.getByLabel(text('field.phoneWa'))).toBeFocused();
   await drawer.getByLabel(text('field.phoneWa')).fill(main.digits);
   await drawer.getByLabel(text('field.company')).fill(business);
   await drawer.getByLabel(text('field.service'), { exact: true }).selectOption(SERVICE.id);
