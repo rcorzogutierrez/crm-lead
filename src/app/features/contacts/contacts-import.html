@@ -16,11 +16,14 @@
         @if (d.n) {
           {{ d.n === 1 ? t('import.done1') : t('import.doneN', { n: d.n }) }}
         } @else {
-          {{ d.filled === 1 ? t('import.filled1') : t('import.filledN', { n: d.filled }) }}
+          {{ d.updated === 1 ? t('import.filled1') : t('import.filledN', { n: d.updated }) }}
         }
       </p>
-      @if (d.n && d.filled) {
-        <p class="mt-1 text-sm text-ink-2">{{ d.filled === 1 ? t('import.filled1') : t('import.filledN', { n: d.filled }) }}</p>
+      @if (d.n && d.updated) {
+        <p class="mt-1 text-sm text-ink-2">{{ d.updated === 1 ? t('import.filled1') : t('import.filledN', { n: d.updated }) }}</p>
+      }
+      @if (d.nowToCall) {
+        <p class="mt-1 text-sm text-ink-2">{{ d.nowToCall === 1 ? t('import.nowToCall1') : t('import.nowToCallN', { n: d.nowToCall }) }}</p>
       }
       @if (d.toComplete) {
         <p class="mt-1 text-sm text-ink-2">{{ t('import.doneToComplete', { n: d.toComplete }) }}</p>
@@ -32,6 +35,8 @@
         @if (d.toComplete) {
           <a routerLink="/contacts/complete" class="btn-primary">{{ t('import.startComplete') }}</a>
           <a routerLink="/contacts" [queryParams]="{ type: 'to-complete' }" class="btn-secondary">{{ t('import.seeContacts') }}</a>
+        } @else if (d.nowToCall) {
+          <a routerLink="/contacts/call" class="btn-primary">{{ t('import.startCall') }}</a>
         } @else if (!d.n) {
           <a routerLink="/contacts" class="btn-primary">{{ t('import.seeContacts') }}</a>
         } @else {
@@ -156,6 +161,9 @@
               @if (counts().duplicate) {
                 <li class="text-ink-2"><strong class="tabular text-ink">{{ counts().duplicate }}</strong> {{ t('import.duplicates') }}</li>
               }
+              @if (suspects().length) {
+                <li><strong class="tabular">{{ suspects().length }}</strong> {{ t('import.suspects') }}</li>
+              }
               @if (fills().length) {
                 <li><strong class="tabular">{{ fills().length }}</strong> {{ t(fills().length === 1 ? 'import.fill1' : 'import.fillN') }}</li>
               }
@@ -191,7 +199,10 @@
                       <span class="inline-flex h-6 items-center rounded-md bg-pen-soft px-2 text-xs font-semibold text-pen-strong">{{ t(missingKey(rowMissing(p.row))!) }}</span>
                     }
                     @case ('duplicate') {
-                      <span class="block h-6 max-w-full truncate rounded-md border border-rule-strong px-2 text-xs leading-[1.375rem] font-semibold text-ink-2">{{ t(p.fillAddress ? 'import.dupFill' : 'import.dupOf', { name: p.match?.name ?? '' }) }}</span>
+                      <span class="block h-6 max-w-full truncate rounded-md border border-rule-strong px-2 text-xs leading-[1.375rem] font-semibold text-ink-2">{{ t(p.fillAddress || (p.phone && phoneMode(p) !== 'keep') ? 'import.dupFill' : 'import.dupOf', { name: p.match?.name ?? '' }) }}</span>
+                    }
+                    @case ('suspect') {
+                      <span class="block h-6 max-w-full truncate rounded-md border border-highlight bg-highlight-soft px-2 text-xs leading-[1.375rem] font-semibold text-ink">{{ t('import.dupSuspect', { name: p.match?.name ?? '' }) }}</span>
                     }
                     @default {
                       <span class="inline-flex h-6 items-center rounded-md border border-rule-strong px-2 text-xs font-semibold text-ink-2">{{ t('import.noName') }}</span>
@@ -222,6 +233,95 @@
               </div>
             }
 
+            @if (suspects().length) {
+              <!-- Posibles repetidos: se parecen a un contacto guardado sin coincidir del todo -->
+              <section class="border-t border-rule px-4 py-4" aria-labelledby="suspects-title">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+                  <h3 id="suspects-title" class="text-sm font-bold">{{ t('import.suspectTitle') }} <span class="tabular font-semibold text-ink-2">({{ suspects().length }})</span></h3>
+                  @if (suspects().length > 1) {
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" class="btn-ghost btn-sm" (click)="chooseAllSuspects('same')">{{ t('import.allSame') }}</button>
+                      <button type="button" class="btn-ghost btn-sm" (click)="chooseAllSuspects('other')">{{ t('import.allOther') }}</button>
+                    </div>
+                  }
+                </div>
+                <p class="mt-1 text-label text-ink-2">{{ t('import.suspectLead') }}</p>
+                <ul class="mt-3 divide-y divide-rule rounded-lg border border-rule">
+                  @for (p of suspects(); track p.row.line) {
+                    <li class="grid gap-x-4 gap-y-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center">
+                      <div class="min-w-0">
+                        <p class="text-xs font-semibold text-ink-3">{{ t('import.inList') }}</p>
+                        <p class="truncate font-semibold">{{ p.row.business }}</p>
+                        <p class="truncate text-xs text-ink-2">{{ p.row.address || (p.row.phone | phone) || '—' }}</p>
+                      </div>
+                      <div class="min-w-0">
+                        <p class="text-xs font-semibold text-ink-3">{{ t('import.youHave') }} · {{ t(reasonKey(p)) }}</p>
+                        <a class="block truncate font-semibold text-pen hover:underline" [routerLink]="['/contacts', p.match?.id]" target="_blank">{{ p.match?.company || p.match?.name }}</a>
+                        <p class="truncate text-xs text-ink-2">{{ p.match?.address || '—' }}</p>
+                      </div>
+                      <div class="segmented w-fit" role="radiogroup" [attr.aria-label]="t('import.suspectAsk', { name: p.row.business })">
+                        <button type="button" role="radio" class="segment" [attr.aria-checked]="suspectChoice(p.row.line) === 'same'" (click)="chooseSuspect(p.row.line, 'same')">{{ t('import.isSame') }}</button>
+                        <button type="button" role="radio" class="segment" [attr.aria-checked]="suspectChoice(p.row.line) === 'other'" (click)="chooseSuspect(p.row.line, 'other')">{{ t('import.isOther') }}</button>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
+            @if (conflicts().length) {
+              <!-- Ya existen con otro teléfono: nada se reemplaza sin elegirlo -->
+              <section class="border-t border-rule px-4 py-4" aria-labelledby="phones-title">
+                <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <h3 id="phones-title" class="text-sm font-bold">{{ t('import.phoneTitle') }} <span class="tabular font-semibold text-ink-2">({{ conflicts().length }})</span></h3>
+                  @if (conflicts().length > 1) {
+                    <label class="flex items-center gap-2 text-sm font-semibold text-ink-2">
+                      {{ t('import.phoneAll') }}
+                      <select class="input h-9 w-auto" [value]="allPhonesMode() ?? ''" (change)="chooseAllPhones($any($event.target).value)">
+                        @if (!allPhonesMode()) {
+                          <option value="" disabled selected>{{ t('import.phoneMixed') }}</option>
+                        }
+                        @for (m of phoneModes; track m) {
+                          <option [value]="m" [selected]="allPhonesMode() === m">{{ t(modeKey(m)) }}</option>
+                        }
+                      </select>
+                    </label>
+                  }
+                </div>
+                <p class="mt-1 text-label text-ink-2">{{ t('import.phoneLead') }}</p>
+                <ul class="mt-3 divide-y divide-rule rounded-lg border border-rule">
+                  @for (p of conflicts(); track p.row.line) {
+                    <li class="grid gap-x-4 gap-y-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                      <div class="min-w-0">
+                        <a class="block truncate font-semibold text-pen hover:underline" [routerLink]="['/contacts', p.match?.id]" target="_blank">{{ p.match?.company || p.match?.name }}</a>
+                        <p class="text-sm text-ink-2 tabular">
+                          {{ t('import.phoneHas') }} <span class="font-semibold whitespace-nowrap text-ink">{{ p.phone!.current | phone }}</span> · {{ t('import.phoneBrings') }}
+                          <span class="font-semibold whitespace-nowrap text-ink">{{ p.phone!.incoming | phone }}</span>
+                        </p>
+                        @if (!p.phone!.canAdd) {
+                          <p class="text-xs text-ink-3">{{ t('import.phoneFull') }}</p>
+                        }
+                      </div>
+                      <div class="segmented flex w-fit max-w-full max-sm:grid max-sm:w-full max-sm:grid-cols-3" role="radiogroup" [attr.aria-label]="t('import.phoneAsk', { name: p.match?.company || p.match?.name || '' })">
+                        @for (m of phoneModes; track m) {
+                          <button
+                            type="button"
+                            role="radio"
+                            class="segment max-sm:justify-center max-sm:px-1.5"
+                            [attr.aria-checked]="phoneMode(p) === m"
+                            [disabled]="m === 'add' && !p.phone!.canAdd"
+                            (click)="choosePhone(p.row.line, m)"
+                          >
+                            {{ t(modeKey(m)) }}
+                          </button>
+                        }
+                      </div>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
             <div class="space-y-3 border-t border-rule px-4 py-4">
               @if (auth.isAdmin()) {
                 <div class="max-w-sm">
@@ -240,24 +340,27 @@
               @if (saveError()) {
                 <p class="text-sm text-ribbon" role="alert">{{ saveError() }}</p>
               }
+              @if (undecided()) {
+                <p class="text-sm font-semibold text-ink" aria-live="polite">{{ undecided() === 1 ? t('import.decide1') : t('import.decideN', { n: undecided() }) }}</p>
+              }
               <div class="flex flex-wrap items-center justify-end gap-3">
                 @if (saving()) {
                   <p class="text-sm text-ink-2 tabular" aria-live="polite">{{ t('import.saving', { done: progress(), n: toLoad().length }) }}</p>
                 }
                 @if (toLoad().length) {
                   @if (fills().length) {
-                    <button type="button" class="btn-secondary" [disabled]="saving()" (click)="load(true)">
+                    <button type="button" class="btn-secondary" [disabled]="saving() || !!undecided()" (click)="load(true)">
                       {{ fills().length === 1 ? t('import.onlyFill1') : t('import.onlyFillN', { n: fills().length }) }}
                     </button>
                   }
-                  <button type="button" class="btn-primary" [disabled]="saving()" (click)="load()">
+                  <button type="button" class="btn-primary" [disabled]="saving() || !!undecided()" (click)="load()">
                     {{ toLoad().length === 1 ? t('import.do1') : t('import.doN', { n: toLoad().length }) }}
                   </button>
                 } @else if (fills().length) {
-                  <button type="button" class="btn-primary" [disabled]="saving()" (click)="load()">
+                  <button type="button" class="btn-primary" [disabled]="saving() || !!undecided()" (click)="load()">
                     {{ fills().length === 1 ? t('import.doFill1') : t('import.doFillN', { n: fills().length }) }}
                   </button>
-                } @else {
+                } @else if (!undecided()) {
                   <p class="text-sm text-ink-2">{{ t('import.nothing') }}</p>
                 }
               </div>

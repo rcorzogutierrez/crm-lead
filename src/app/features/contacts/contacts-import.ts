@@ -8,6 +8,7 @@ import {
   customId,
   ImportField,
   MAX_IMPORT_ROWS,
+  PhoneMode,
   PlannedRow,
   buildRows,
   cleanTable,
@@ -67,8 +68,13 @@ export class ContactsImport {
   protected readonly saving = signal(false);
   protected readonly progress = signal(0);
   protected readonly saveError = signal('');
-  /** Resultado de la carga: cuántos entraron y cuántos quedan por completar. */
-  protected readonly done = signal<{ n: number; toComplete: number; toCall: number; filled: number } | null>(null);
+  /** Resultado de la carga: cuántos entraron, cuántos quedan por completar y cuántos ya existían y se completaron. */
+  protected readonly done = signal<{ n: number; toComplete: number; toCall: number; updated: number; nowToCall: number } | null>(null);
+  /** Lo que se decidió de cada posible repetido, por número de fila. */
+  protected readonly suspectChoices = signal<ReadonlyMap<number, 'same' | 'other'>>(new Map());
+  /** Qué hacer con cada teléfono distinto, por número de fila (sin elegir: añadirlo si cabe). */
+  protected readonly phoneChoices = signal<ReadonlyMap<number, PhoneMode>>(new Map());
+  protected readonly phoneModes: readonly PhoneMode[] = ['add', 'replace', 'keep'];
 
   /** Columnas: título (o "Columna N") y un ejemplo de la primera fila con dato. */
   protected readonly columns = computed(() => {
@@ -92,17 +98,29 @@ export class ContactsImport {
     if (frozen) return frozen;
     const src = this.source();
     if (!src || !this.hasName()) return [];
-    return planImport(buildRows(src.table, this.fields(), this.hasHeader()), this.contacts.contacts());
+    return planImport(buildRows(src.table, this.fields(), this.hasHeader()), this.contacts.contacts(), this.suspectChoices());
   });
   protected readonly toLoad = computed(() => this.plan().filter((p) => p.fate === 'ready' || p.fate === 'toComplete'));
   protected readonly counts = computed(() => {
-    const c = { ready: 0, toComplete: 0, duplicate: 0, empty: 0 };
+    const c = { ready: 0, toComplete: 0, duplicate: 0, suspect: 0, empty: 0 };
     for (const p of this.plan()) c[p.fate]++;
     return c;
   });
   protected readonly duplicates = computed(() => this.plan().filter((p) => p.fate === 'duplicate'));
-  /** Contactos que ya existían sin dirección y a los que el listado se la añade. */
-  protected readonly fills = computed(() => this.plan().filter((p) => p.fillAddress && p.match));
+  /** Filas que se parecen a un contacto guardado: todas, también las ya decididas (para poder cambiar de idea). */
+  protected readonly suspects = computed(() => {
+    const src = this.source();
+    if (!src || !this.hasName() || this.frozen()) return [];
+    return planImport(buildRows(src.table, this.fields(), this.hasHeader()), this.contacts.contacts()).filter((p) => p.fate === 'suspect');
+  });
+  /** Posibles repetidos sin decidir: mientras haya alguno no se carga. */
+  protected readonly undecided = computed(() => this.counts().suspect);
+  /** Contactos que ya existían con otro teléfono: la persona elige qué hacer con el del listado. */
+  protected readonly conflicts = computed(() => this.plan().filter((p) => p.phone?.kind === 'conflict'));
+  /** Contactos que ya existían y que el listado completa (dirección o teléfono), con lo elegido. */
+  protected readonly fills = computed(() =>
+    this.plan().filter((p) => p.match && (p.fillAddress || (p.phone && this.phoneMode(p) !== 'keep'))),
+  );
   protected readonly preview = computed(() => this.plan().slice(0, 8));
   /** Datos de campos propios que no se entienden (una fecha escrita de otra forma…) y se quedarán fuera. */
   protected readonly unreadable = computed(() =>
@@ -175,6 +193,8 @@ export class ContactsImport {
     this.fields.set(header ? guessFields(src.table[0], this.customOptions()) : src.table[0].map((_, i) => (i === 0 ? 'business' : 'skip')));
     this.source.set(src);
     this.showDuplicates.set(false);
+    this.suspectChoices.set(new Map());
+    this.phoneChoices.set(new Map());
     this.saveError.set('');
   }
 
@@ -185,16 +205,68 @@ export class ContactsImport {
     this.fields.set([]);
     this.done.set(null);
     this.readError.set('');
+    this.suspectChoices.set(new Map());
+    this.phoneChoices.set(new Map());
   }
+
+  protected reasonKey(p: PlannedRow): I18nKey {
+    return `import.suspectReason.${p.suspect ?? 'sameName'}`;
+  }
+
+  protected modeKey(m: PhoneMode): I18nKey {
+    return `import.phone.${m}`;
+  }
+
+  protected suspectChoice(line: number): 'same' | 'other' | undefined {
+    return this.suspectChoices().get(line);
+  }
+
+  protected chooseSuspect(line: number, choice: 'same' | 'other'): void {
+    this.suspectChoices.update((m) => new Map(m).set(line, choice));
+  }
+
+  /** Lo mismo para todos los posibles repetidos. */
+  protected chooseAllSuspects(choice: 'same' | 'other'): void {
+    this.suspectChoices.set(new Map(this.suspects().map((p) => [p.row.line, choice])));
+  }
+
+  /** Qué se hace con el teléfono de la fila: lo elegido o, si no, añadirlo (o dejarlo si ya no cabe). */
+  protected phoneMode(p: PlannedRow): PhoneMode | 'fill' {
+    if (p.phone?.kind === 'fill') return 'fill';
+    const mode = this.phoneChoices().get(p.row.line) ?? 'add';
+    return mode === 'add' && !p.phone?.canAdd ? 'keep' : mode;
+  }
+
+  protected choosePhone(line: number, mode: PhoneMode): void {
+    this.phoneChoices.update((m) => new Map(m).set(line, mode));
+  }
+
+  /** Lo mismo para todos los teléfonos distintos (`add` donde no cabe queda en dejarlo). */
+  protected chooseAllPhones(mode: PhoneMode): void {
+    this.phoneChoices.set(new Map(this.conflicts().map((p) => [p.row.line, mode])));
+  }
+
+  /** El modo común de todos los teléfonos distintos, o null si no coinciden. */
+  protected readonly allPhonesMode = computed<PhoneMode | null>(() => {
+    const modes = new Set(this.conflicts().map((p) => this.phoneMode(p)));
+    return modes.size === 1 ? ([...modes][0] as PhoneMode) : null;
+  });
 
   protected setField(index: number, value: string): void {
     this.fields.update((f) => f.map((x, i) => (i === index ? (value as ImportField) : x)));
   }
 
-  /** `onlyFill`: solo las direcciones de los que ya existen, sin cargar los nuevos. */
+  /** `onlyFill`: solo completar los que ya existen, sin cargar los nuevos. */
   protected async load(onlyFill = false): Promise<void> {
+    if (this.undecided()) return;
     const rows = onlyFill ? [] : this.toLoad().map((p) => p.row);
-    const fills = this.fills().map((p) => ({ id: p.match!.id, address: p.fillAddress! }));
+    const byId = new Map(this.contacts.contacts().map((c) => [c.id, c]));
+    const fills = this.fills().flatMap((p) => {
+      const contact = byId.get(p.match!.id);
+      if (!contact) return [];
+      const mode = this.phoneMode(p);
+      return [{ contact, address: p.fillAddress, phone: p.phone && mode !== 'keep' ? { number: p.phone.incoming, mode } : undefined }];
+    });
     if (!rows.length && !fills.length) return;
     // Se cuenta antes: al cargar, las filas pasan a ser contactos que "ya existen".
     const { toComplete, ready: toCall } = onlyFill ? { toComplete: 0, ready: 0 } : this.counts();
@@ -204,8 +276,8 @@ export class ContactsImport {
     this.progress.set(0);
     try {
       const n = rows.length ? await this.contacts.importRows(rows, this.owner(), (d) => this.progress.set(d), this.customOptions()) : 0;
-      const filled = fills.length ? await this.contacts.fillAddresses(fills) : 0;
-      this.done.set({ n, toComplete, toCall, filled });
+      const { updated, toCall: nowToCall } = fills.length ? await this.contacts.updateFromList(fills) : { updated: 0, toCall: 0 };
+      this.done.set({ n, toComplete, toCall, updated, nowToCall });
     } catch (err) {
       // Lo que llegó a cargarse sale ya como "ya existe": se puede volver a intentar sin duplicar.
       this.frozen.set(null);

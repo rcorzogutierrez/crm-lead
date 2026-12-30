@@ -20,7 +20,7 @@ import { toDate } from './firestore-utils';
 import { FollowUpsService } from './followups.service';
 import { t } from './i18n/i18n';
 import { LeadsService } from './leads.service';
-import { ImportRow, customFromRow, readyToCall } from './contact-import';
+import { ImportRow, PhoneMode, customFromRow, phonePatch, readyToCall } from './contact-import';
 import type { FieldDef } from './custom-fields';
 import { Contact, ContactDraft, ContactStats, Lead, isClosed, wonDate } from './models';
 import { teamQuery } from './team-query';
@@ -573,18 +573,38 @@ export class ContactsService {
   }
 
   /**
-   * Añade la dirección a contactos que ya existían y no la tenían (al cargar un listado).
-   * La dirección no se copia a los negocios, así que basta con el contacto. Lotes de 100.
+   * Completa contactos que ya existían con lo que trae un listado: la dirección si no tenían, y
+   * el teléfono elegido (ver `phonePatch`). Un contacto por completar que recibe teléfono pasa a
+   * "Por llamar", como al completarlo a mano. Un teléfono principal nuevo se copia a sus negocios
+   * en el mismo lote, como `update`. Lotes de 40 contactos (cada uno arrastra sus negocios).
+   * Devuelve cuántos cambiaron y cuántos pasaron a "Por llamar".
    */
-  async fillAddresses(fills: readonly { id: string; address: string }[]): Promise<number> {
-    for (let i = 0; i < fills.length; i += 100) {
+  async updateFromList(updates: readonly { contact: Contact; address?: string; phone?: { number: string; mode: PhoneMode | 'fill' } }[]): Promise<{ updated: number; toCall: number }> {
+    let updated = 0;
+    let toCall = 0;
+    for (let i = 0; i < updates.length; i += 40) {
       const batch = writeBatch(this.db);
-      for (const f of fills.slice(i, i + 100)) {
-        batch.update(this.tenant.doc('contacts', f.id), { address: f.address.trim().slice(0, 500), updatedAt: serverTimestamp() });
+      let writes = 0;
+      for (const u of updates.slice(i, i + 40)) {
+        const c = u.contact;
+        const address = c.address.trim() ? '' : (u.address ?? '').trim().slice(0, 500);
+        const phones = u.phone ? phonePatch(c, normalizePhone(u.phone.number), u.phone.mode) : null;
+        if (!address && !phones) continue;
+        const ready = !!phones?.phone && c.toComplete && !c.archived;
+        batch.update(this.tenant.doc('contacts', c.id), {
+          ...(address ? { address } : {}),
+          ...(phones ?? {}),
+          ...(ready ? { toComplete: false, toCall: true } : {}),
+          updatedAt: serverTimestamp(),
+        });
+        if (phones && phones.phone !== c.phone) this.copyToLeads(batch, c, { name: c.name, company: c.company, email: c.email, phone: phones.phone });
+        updated++;
+        writes++;
+        if (ready) toCall++;
       }
-      await batch.commit();
+      if (writes) await batch.commit();
     }
-    return fills.length;
+    return { updated, toCall };
   }
 
   /**

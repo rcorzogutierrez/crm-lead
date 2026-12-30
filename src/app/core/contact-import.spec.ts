@@ -9,6 +9,8 @@ import {
   missingKey,
   parseDelimited,
   planImport,
+  nameCore,
+  phonePatch,
   queueMatch,
   who,
 } from './contact-import';
@@ -125,6 +127,66 @@ describe('buildRows / planImport', () => {
     expect(plan.map((p) => p.fate)).toEqual(['toComplete', 'toComplete']);
   });
 
+  it('a un contacto que ya existe le pone el teléfono si no tenía, o pregunta si tenía otro', () => {
+    const existing = [
+      { id: 'c1', name: '100 Fuegos Minimarket', company: '', email: '', phone: '', address: '2116 Palm Ave, Hialeah, FL 33010', toComplete: true },
+      { id: 'c2', name: 'El Ahorro', company: '', email: '', phone: '+13055550100', address: '1880 Palm Ave' },
+      { id: 'c3', name: 'Lleno', company: '', email: '', phone: '+13055550001', otherPhones: ['+13055550002', '+13055550003', '+13055550004', '+13055550005', '+13055550006'], address: '' },
+    ];
+    const plan = planImport(
+      buildRows(
+        [
+          ['100 Fuegos Minimarket', '2116 Palm Ave, Hialeah, FL 33010', '(305) 805-5899'],
+          ['El Ahorro', '1880 Palm Ave', '305 555 0100'],
+          ['El Ahorro', '1880 Palm Ave', '305 555 0199'],
+          ['Lleno', '', '305 555 0777'],
+        ],
+        ['business', 'address', 'phone'],
+        false,
+      ),
+      existing,
+    );
+    expect(plan.map((p) => p.fate)).toEqual(['duplicate', 'duplicate', 'duplicate', 'duplicate']);
+    expect(plan[0].phone).toEqual({ kind: 'fill', incoming: '+13058055899', current: '', canAdd: true });
+    expect(plan[1].phone).toBeUndefined();
+    expect(plan[2].phone).toEqual({ kind: 'conflict', incoming: '+13055550199', current: '+13055550100', canAdd: true });
+    expect(plan[3].phone?.canAdd).toBe(false);
+  });
+
+  it('avisa de los posibles repetidos y respeta lo que se decide', () => {
+    const existing = [
+      { id: 'g', name: 'Gaby Grocery Discount', company: '', email: '', phone: '', address: '1 W 1st St, Hialeah' },
+      { id: 'p', name: 'Presidente Supermarket', company: '', email: '', phone: '', address: '5 W 49th St, Hialeah' },
+      { id: 'a', name: 'Amy Supermarket', company: '', email: '', phone: '', address: '908 E 25th St, Hialeah' },
+      { id: 'x', name: 'Bodega Vieja', company: '', email: '', phone: '', address: '300 Palm Ave, Hialeah' },
+    ];
+    const rows = buildRows(
+      [
+        ['Gaby Grocery Discount (E 17th St)', '70 E 17th St, Hialeah', '305 555 0101'],
+        ['Presidente Supermarket #14', '5 W 49th St, Hialeah', ''],
+        ['Amy Supermarket', '976 E 25th St, Hialeah', ''],
+        ['Bodega Nueva', '300 Palm Ave, Hialeah, FL 33010', ''],
+        ['Otro Market', '9 Main St', ''],
+      ],
+      ['business', 'address', 'phone'],
+      false,
+    );
+    const plan = planImport(rows, existing);
+    expect(plan.map((p) => p.fate)).toEqual(['suspect', 'suspect', 'suspect', 'suspect', 'toComplete']);
+    expect(plan.map((p) => p.suspect)).toEqual(['similarName', 'similarName', 'sameName', 'sameAddress', undefined]);
+    expect(plan.map((p) => p.match?.id ?? '')).toEqual(['g', 'p', 'a', 'x', '']);
+
+    const decided = planImport(rows, existing, new Map([[1, 'same'], [3, 'other']]));
+    expect(decided.map((p) => p.fate)).toEqual(['duplicate', 'suspect', 'toComplete', 'suspect', 'toComplete']);
+    expect(decided[0].phone).toEqual({ kind: 'fill', incoming: '+13055550101', current: '', canAdd: true });
+  });
+
+  it('nameCore quita la sucursal y lo de entre paréntesis', () => {
+    expect(nameCore('Gaby Grocery Discount (E 17th St)')).toBe(nameCore('Gaby Grocery Discount'));
+    expect(nameCore('Presidente Supermarket #14')).toBe('presidentesupermarket');
+    expect(nameCore('Sedano’s Store 12')).toBe(nameCore('Sedanos'));
+  });
+
   it('sin columna de negocio, el nombre es la persona', () => {
     const [r] = buildRows([['Ana Pérez', '305 555 0101']], ['person', 'phone'], false);
     expect(r).toMatchObject({ business: 'Ana Pérez', person: '' });
@@ -215,5 +277,15 @@ describe('queueMatch', () => {
     expect(queueMatch(c, '(305) 558')).toBe(true);
     expect(queueMatch(c, '558-9114')).toBe(true);
     expect(queueMatch({ ...c, phone: '' }, '9114')).toBe(false);
+  });
+});
+
+describe('phonePatch', () => {
+  const c = { phone: '+13055550100', otherPhones: ['+13055550200'], phoneLabels: { '+13055550100': 'Oficina' } };
+  it('añade, reemplaza o deja el teléfono', () => {
+    expect(phonePatch(c, '+13055550300', 'add')).toEqual({ phone: '+13055550100', otherPhones: ['+13055550200', '+13055550300'], phoneLabels: { '+13055550100': 'Oficina' } });
+    expect(phonePatch(c, '+13055550300', 'replace')).toEqual({ phone: '+13055550300', otherPhones: ['+13055550200'], phoneLabels: {} });
+    expect(phonePatch(c, '+13055550300', 'keep')).toBeNull();
+    expect(phonePatch({ phone: '', otherPhones: [], phoneLabels: {} }, '+13055550300', 'fill')).toEqual({ phone: '+13055550300', otherPhones: [], phoneLabels: {} });
   });
 });

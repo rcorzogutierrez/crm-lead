@@ -6,8 +6,8 @@ import { CustomValues, FieldDef, fromInput, isIsoDate } from './custom-fields';
 import type { Contact } from './models';
 import { t } from './i18n/i18n';
 import { isEmail, normEmail, normalizeText, phoneDigits, samePhone } from './text';
-import { looksLikePhone } from './phone';
-import { allPhones, hasPhone } from './contact-phones';
+import { looksLikePhone, normalizePhone } from './phone';
+import { MAX_PHONES, allPhones, hasPhone } from './contact-phones';
 
 /** Datos fijos del contacto a los que puede ir una columna. */
 export type BaseImportField = 'skip' | 'business' | 'person' | 'phone' | 'email' | 'address' | 'notes';
@@ -35,21 +35,53 @@ export interface ImportRow {
   custom: Record<string, string>;
 }
 
-/** Qué pasa con cada fila al cargar. */
-export type RowFate = 'ready' | 'toComplete' | 'duplicate' | 'empty';
+/**
+ * Qué pasa con cada fila al cargar. `suspect`: se parece a un contacto que ya existe sin
+ * coincidir del todo (nombre parecido, mismo nombre en otra dirección, misma dirección): no se
+ * carga hasta que la persona dice si es el mismo o es otro.
+ */
+export type RowFate = 'ready' | 'toComplete' | 'duplicate' | 'suspect' | 'empty';
+
+/** Por qué una fila parece repetida. */
+export type SuspectReason = 'sameName' | 'similarName' | 'sameAddress';
+
+/** Lo que el importador mira de un contacto que ya existe. */
+export type ExistingContact = Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'address'> &
+  Partial<Pick<Contact, 'otherPhones' | 'peoplePhones' | 'toComplete'>>;
+
+/**
+ * Teléfono del listado para un contacto que ya existe y no tiene ese número. `fill`: no tenía
+ * ninguno y se le pone. `conflict`: ya tiene otro; la persona elige añadirlo, reemplazar el
+ * principal o dejarlo (nunca se reemplaza sin preguntar). `canAdd`: le queda sitio para otro.
+ */
+export interface PhoneUpdate {
+  kind: 'fill' | 'conflict';
+  incoming: string;
+  current: string;
+  canAdd: boolean;
+}
+
+/** Qué hacer con el teléfono distinto de un contacto que ya existe. */
+export type PhoneMode = 'add' | 'replace' | 'keep';
 
 export interface PlannedRow {
   row: ImportRow;
   fate: RowFate;
-  /** Contacto que ya existe, si es duplicado. */
-  match: Pick<Contact, 'id' | 'name' | 'company'> | null;
+  /** Contacto que ya existe, si es duplicado o se le parece. */
+  match: Pick<Contact, 'id' | 'name' | 'company' | 'address'> | null;
+  /** Por qué se parece (solo en `suspect`). */
+  suspect?: SuspectReason;
   /**
-   * Dirección que el listado le añade a ese contacto porque no tenía ninguna (como el
-   * "actualizar los que ya existen" de los importadores de los CRM, pero solo rellena huecos:
-   * nunca cambia un dato que ya estaba). Vacío = nada que añadir.
+   * Lo que el listado le añade a ese contacto (como el "actualizar los que ya existen" de los
+   * importadores de los CRM): la dirección si no tenía, y el teléfono si no tenía ninguno o, si
+   * tenía otro, lo que la persona elija. Nunca cambia un dato sin que se vea antes de cargar.
    */
   fillAddress?: string;
+  phone?: PhoneUpdate;
 }
+
+/** Lo que la persona decidió de los posibles repetidos, por número de fila. */
+export type SuspectChoices = ReadonlyMap<number, 'same' | 'other'>;
 
 /** Máximo de filas por carga: un equipo pequeño cabe en memoria y la carga va en lotes. */
 export const MAX_IMPORT_ROWS = 1000;
@@ -292,44 +324,117 @@ export function missingKey(m: Missing): 'complete.missingPhone' | null {
 
 /**
  * Decide qué pasa con cada fila: sin nombre se salta; si ya existe un contacto con el mismo
- * email, teléfono o (nombre + dirección), o se repite dentro del propio listado, es duplicado;
- * si no, entra listo para llamar (con teléfono) o por completar.
+ * email, teléfono o (nombre + dirección), o se repite dentro del propio listado, es duplicado
+ * (y completa lo que le falte a ese contacto); si se parece a uno guardado sin coincidir, es un
+ * posible repetido hasta que `choices` diga si es el mismo o es otro; si no, entra listo para
+ * llamar (con teléfono) o por completar.
  */
-export function planImport(
-  rows: ImportRow[],
-  existing: (Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'address'> & Partial<Pick<Contact, 'otherPhones' | 'peoplePhones'>>)[],
-): PlannedRow[] {
-  const seen: (Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'address'> & Partial<Pick<Contact, 'otherPhones' | 'peoplePhones'>>)[] = [...existing];
-  const filled = new Set<string>();
+export function planImport(rows: ImportRow[], existing: ExistingContact[], choices: SuspectChoices = new Map()): PlannedRow[] {
+  const seen: ExistingContact[] = [...existing];
+  const addressDone = new Set<string>();
+  const phoneDone = new Set<string>();
+  /** Lo que la fila completa del contacto que ya existe. Solo a uno guardado y una vez cada dato. */
+  const duplicateOf = (row: ImportRow, match: ExistingContact): PlannedRow => {
+    const planned: PlannedRow = { row, fate: 'duplicate', match: brief(match) };
+    if (!match.id) return planned;
+    const address = row.address.trim();
+    if (address && !match.address.trim() && !addressDone.has(match.id)) {
+      addressDone.add(match.id);
+      planned.fillAddress = address;
+    }
+    const incoming = normalizePhone(row.phone);
+    if (incoming && !hasPhone(match, incoming) && !phoneDone.has(match.id)) {
+      phoneDone.add(match.id);
+      const own = [match.phone, ...(match.otherPhones ?? [])].filter(Boolean);
+      planned.phone = allPhones(match).length
+        ? { kind: 'conflict', incoming, current: match.phone || own[0] || allPhones(match)[0], canAdd: own.length < MAX_PHONES }
+        : { kind: 'fill', incoming, current: '', canAdd: true };
+    }
+    return planned;
+  };
   return rows.map((row) => {
     if (!row.business) return { row, fate: 'empty', match: null };
-    const match = seen.find((c) => sameContact(c, row)) ?? null;
-    if (match) {
-      const planned: PlannedRow = { row, fate: 'duplicate', match: { id: match.id, name: match.name, company: match.company } };
-      // Solo a un contacto guardado (no a otra fila del listado) y una vez.
-      const address = row.address.trim();
-      if (match.id && address && !match.address.trim() && !filled.has(match.id)) {
-        filled.add(match.id);
-        planned.fillAddress = address;
-      }
-      return planned;
+    const match = seen.find((c) => sameContact(c, row));
+    if (match) return duplicateOf(row, match);
+    const like = existing.map((c) => ({ c, reason: looksAlike(c, row) })).find((x) => x.reason);
+    if (like?.reason) {
+      const choice = choices.get(row.line);
+      if (choice === 'same') return duplicateOf(row, like.c);
+      if (!choice) return { row, fate: 'suspect', match: brief(like.c), suspect: like.reason };
     }
     seen.push({ id: '', name: row.business, company: row.person ? row.business : '', email: row.email, phone: row.phone, address: row.address });
     return { row, fate: readyToCall(row) ? 'ready' : 'toComplete', match: null };
   });
 }
 
-function sameContact(
-  c: Pick<Contact, 'name' | 'company' | 'email' | 'phone' | 'address'> & Partial<Pick<Contact, 'otherPhones' | 'peoplePhones'>>,
-  r: ImportRow,
-): boolean {
+function brief(c: ExistingContact): PlannedRow['match'] {
+  return { id: c.id, name: c.name, company: c.company, address: c.address };
+}
+
+const key = (s: string) => normalizeText(s).replace(/[^a-z0-9]/g, '');
+
+function sameContact(c: ExistingContact, r: ImportRow): boolean {
   if (r.email && c.email && c.email.toLowerCase() === r.email) return true;
   if (hasPhone(c, r.phone)) return true;
-  const key = (s: string) => normalizeText(s).replace(/[^a-z0-9]/g, '');
   const names = [c.name, c.company].map(key).filter(Boolean);
   if (!names.includes(key(r.business))) return false;
   // Mismo nombre: es el mismo si la dirección coincide o si alguno no la tiene.
   return !r.address || !c.address || key(c.address) === key(r.address);
+}
+
+/**
+ * El núcleo del nombre de un negocio, sin lo que suele distinguir una sucursal o una forma de
+ * escribirlo: lo que va entre paréntesis, el número de tienda (#14, No. 3, Store 2) y los signos.
+ * «Gaby Grocery Discount (E 17th St)» y «Presidente Supermarket #14» quedan como el nombre sin más.
+ */
+export function nameCore(name: string): string {
+  const n = normalizeText(name)
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/#\s*\d+\b/g, ' ')
+    .replace(/\b(no|num|store|tienda|sucursal|location|loc)\.?\s*\d+\b/g, ' ');
+  return key(n);
+}
+
+/** La calle con su número (lo de antes de la primera coma), para ver si dos filas son el mismo sitio. */
+function streetKey(address: string): string {
+  const street = key(address.split(',')[0] ?? '');
+  return /\d/.test(street) && street.length >= 6 ? street : '';
+}
+
+/**
+ * ¿La fila se parece a este contacto sin ser claramente el mismo? Como la regla de "posibles
+ * duplicados" de los CRM: un nombre igual en otra dirección (¿otra sucursal o se mudó?), un nombre
+ * que solo cambia en la sucursal o lo de entre paréntesis, o la misma calle y número con otro nombre.
+ */
+export function looksAlike(c: ExistingContact, r: ImportRow): SuspectReason | null {
+  const names = [c.name, c.company].filter((n) => n.trim());
+  if (names.some((n) => key(n) === key(r.business))) return 'sameName';
+  const core = nameCore(r.business);
+  if (core.length >= 4 && names.some((n) => nameCore(n) === core)) return 'similarName';
+  const street = streetKey(r.address);
+  if (street && street === streetKey(c.address)) return 'sameAddress';
+  return null;
+}
+
+/**
+ * Cómo queda el teléfono de un contacto que ya existe: `fill` lo pone como principal (no tenía),
+ * `add` lo añade a los demás, `replace` lo pone de principal y quita el anterior. Null = nada.
+ */
+export function phonePatch(
+  c: Pick<Contact, 'phone' | 'otherPhones' | 'phoneLabels'>,
+  number: string,
+  mode: PhoneMode | 'fill',
+): Pick<Contact, 'phone' | 'otherPhones' | 'phoneLabels'> | null {
+  if (!number || mode === 'keep') return null;
+  if (mode === 'fill') return { phone: number, otherPhones: c.otherPhones.filter((p) => !samePhone(p, number)), phoneLabels: c.phoneLabels };
+  if (mode === 'add') {
+    if (!c.phone) return { phone: number, otherPhones: c.otherPhones, phoneLabels: c.phoneLabels };
+    if (1 + c.otherPhones.length >= MAX_PHONES) return null;
+    return { phone: c.phone, otherPhones: [...c.otherPhones, number], phoneLabels: c.phoneLabels };
+  }
+  // Reemplazar: el número nuevo es el principal; el anterior se va (y su etiqueta con él).
+  const { [c.phone]: _old, ...phoneLabels } = c.phoneLabels;
+  return { phone: number, otherPhones: c.otherPhones.filter((p) => !samePhone(p, number)), phoneLabels };
 }
 
 /**
