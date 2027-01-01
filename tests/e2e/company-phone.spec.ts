@@ -34,6 +34,8 @@ test('un teléfono en Empresa no se guarda: se pasa a Teléfono o se quita', asy
   const drawer = page.getByRole('dialog', { name: text('shell.newLead') });
   await drawer.getByRole('combobox', { name: text('capture.who') }).fill(name);
   await drawer.getByRole('option', { name: text('capture.newContact', { name }) }).click();
+  // La app pasa el foco a Teléfono justo después de pintar; escribir antes lo mandaría ahí.
+  await expect(drawer.getByLabel(text('field.phoneWa'))).toBeFocused();
   await drawer.getByLabel(text('field.company')).fill(phone.e164);
   await expect(drawer.getByText(text('form.companyIsPhone'))).toBeVisible();
   await expect(drawer.getByLabel(text('field.company'))).toHaveAttribute('aria-invalid', 'true');
